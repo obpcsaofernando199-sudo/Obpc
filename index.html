@@ -356,7 +356,7 @@ body.com-mini .wpp-flutua{bottom:84px}
 .card-pe{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-top:.8rem;padding-top:.7rem;border-top:1px solid var(--linha)}
 .hero-sh{position:relative;margin-top:1rem;background:none;border:none;color:var(--ouro2);font-weight:800;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:underline;text-underline-offset:4px}
 .hero-sh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-.vers-sh{margin-top:1rem}
+.vers-sh{margin-top:1rem;margin-right:.5rem}
 .pulsa{animation:pulsa 1.2s ease 3;border-color:var(--ouro)!important}
 @keyframes pulsa{50%{box-shadow:0 0 0 6px rgba(242,193,78,.45),0 0 40px rgba(242,193,78,.5)}}
 .shf{position:fixed;inset:0;z-index:300;display:none;align-items:flex-end;justify-content:center}
@@ -615,6 +615,7 @@ footer li a{display:inline-flex;align-items:center}
 @media(max-width:380px){.atalho.dq{font-size:.85rem}.atalho.dq span{width:58px;height:58px}.atalho.dq span .ic3d{width:42px;height:42px}}
 /* a agenda só aparece no dia de culto (ou quando a pessoa abre) */
 .agenda[hidden]{display:none!important}
+.versiculo[hidden]{display:none!important}
 </style>
 <style id="como-chegar-css">
 .mapa-cx{border:5px solid #E2B04A;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px #9C6B1C,0 18px 36px -16px rgba(0,0,0,.9);background:#0D1530;aspect-ratio:16/10}
@@ -693,6 +694,7 @@ footer li a{display:inline-flex;align-items:center}
     <q id="vers-txt"></q>
     <cite id="vers-ref"></cite>
     <button class="bt-sh vers-sh" onclick="compartilhar('versiculo:hoje')" aria-label="Compartilhar o versículo"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar o versículo</span></button>
+    <button type="button" class="bt-sh vers-sh" onclick="agTudo(true)"><span>📅 Ver a agenda do mês</span></button>
   </div>
 
   <!-- BOTÕES EM DESTAQUE -->
@@ -1157,6 +1159,7 @@ function rAgendaMes(){
   var hojeL=todas.filter(function(r){return r.dt===hs;});
   var mostrar=_agTudo?(doMesTodo.length?doMesTodo:l):hojeL; /* fechada: só a escala de HOJE, e só se hoje tem culto */
   var sec=document.getElementById('agenda');if(sec)sec.hidden=!_agTudo&&!hojeL.length;
+  var vs=document.getElementById('versiculo');if(vs)vs.hidden=_agTudo||hojeL.length>0; /* dia com culto ou agenda aberta: agenda em destaque; senão, versículo */
   var h2=sec&&sec.querySelector('h2'),sm=sec&&sec.querySelector('.cab-ic small');
   if(h2)h2.innerHTML=_agTudo?'Agenda de <em id="ag-mes">'+MESES[h.getMonth()]+'</em>':'Hoje tem <em id="ag-mes">culto</em>';
   if(sm)sm.textContent=_agTudo?'Consulte sempre':'Escala de hoje';
