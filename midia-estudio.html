@@ -159,6 +159,10 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 .envio-c[hidden]{display:none}
 .envio-c input{width:24px;height:24px;flex:none;margin-top:1px}
 .envio-b{flex:1;width:100%;border:0;border-radius:28px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;color:#3A2A00;background:linear-gradient(180deg,#FFD968,#F5B82E);box-shadow:0 8px 0 #B9801A,0 18px 30px -10px rgba(0,0,0,.5);font-family:var(--sans)}
+.env-dica{font:900 clamp(22px,7vw,30px)/1 var(--sans);letter-spacing:.5px;color:#fff;background:var(--verde);border:3px solid #fff;border-radius:999px;padding:12px 24px;box-shadow:0 5px 0 #082B1E;animation:dica 1.1s ease-in-out infinite}
+.envio-b:disabled .env-dica{display:none}
+@keyframes dica{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.env-dica{animation:none}}
 .envio-b:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 #B9801A}
 .envio-b:disabled{cursor:default;background:linear-gradient(180deg,#E9D9A6,#D9BF72);box-shadow:0 8px 0 #A58B45}
 .envio-b svg{width:clamp(64px,22vw,110px);height:auto}
@@ -339,9 +343,9 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg>
     <b id="env-txt">Enviar para o site</b>
     <small id="env-sub"></small>
+    <span class="env-dica" id="env-dica" aria-hidden="true">👆 CLIQUE AQUI</span>
   </button>
   <div class="envio-p" id="env-prog" hidden><i id="env-bar"></i></div>
-  <button type="button" class="btn ouro" id="env-baixar" hidden style="min-height:60px;font-size:17px;flex-direction:column;gap:2px"><span id="env-baixar-t">⬇️ Salvar o vídeo no celular (Downloads)</span><small id="env-baixar-s" style="font-weight:600;font-size:13px">Toque aqui para iniciar o download</small></button>
   <button type="button" class="btn" id="env-guardar" hidden>Guardar no celular por enquanto</button>
 </div>
 
@@ -800,7 +804,7 @@ function abreEnvio(rotulo){
   $('#env-cons-l').hidden=true;$('#env-cons').checked=false;
   $('#f-envio').hidden=false;document.body.style.overflow='hidden';
 }
-function fechaEnvio(){$('#env-baixar').hidden=true;$('#f-envio').hidden=true;document.body.style.overflow='';atual=null}
+function fechaEnvio(){$('#f-envio').hidden=true;document.body.style.overflow='';atual=null}
 function envProg(p,txt){$('#env-prog').hidden=false;$('#env-bar').style.width=Math.round(p*100)+'%';if(txt)$('#env-sub').textContent=txt}
 function envEstado(e,msg){
   var b=$('#env-btn');
@@ -813,11 +817,8 @@ function abrirRevisao(it){ /* nome antigo: agora abre a tela cheia de envio */
   abreEnvio((TIPOS[it.tipo]||'Foto')+' pronto'+((it.tam||(it.blob&&it.blob.size))?' · '+mb(it.tam||it.blob.size):'')+(it.dur?' · '+fmt(it.dur):''));
   var pedeOk=it.tipo==='entrevista'&&!it.consentiu;
   $('#env-cons-l').hidden=!pedeOk;
-  var bx=$('#env-baixar');bx.hidden=!(it.blob&&it.tipo!=='foto');$('#env-baixar-t').textContent=it.audio?'⬇️ Salvar o áudio no celular (Downloads)':'⬇️ Salvar o vídeo no celular (Downloads)';$('#env-baixar-s').textContent='Toque aqui para iniciar o download';
   envEstado('pronto',CFG.validadeH?'Fica no site por '+validadeTxt()+' e some sozinho.':'');
 }
-var baixouId=null;
-$('#env-baixar').onclick=function(){if(!atual||!atual.blob)return;try{baixa(atual);baixouId=atual.id;$('#env-baixar-s').textContent='Download iniciado — veja em Downloads. Toque de novo se quiser baixar outra vez';toast('⬇️ Download iniciado. Confira em Downloads do celular.',5000)}catch(x){toast('Não consegui baixar. Use Salvar no celular na aba Minhas.',6000)}};
 $('#env-guardar').onclick=function(){if(enviando)return;toast('Guardado no celular. Envie quando quiser, na aba Minhas.',6000);fechaEnvio();cont();if(!$('#aba-minhas').hidden)desenhaLista()};
 $('#env-btn').onclick=function(){
   if(!atual||enviando)return;
@@ -827,8 +828,6 @@ $('#env-btn').onclick=function(){
     it.consentiu=true;
   }
   var jaNoSite=it.siteOk;
-  /* já baixa uma cópia para Downloads no mesmo toque (o navegador só deixa dentro do toque); se não aparecer, o botão dourado serve de aviso */
-  if(it.blob&&it.tipo!=='foto'&&baixouId!==it.id){try{baixa(it);baixouId=it.id;$('#env-baixar-s').textContent='Download iniciado — veja em Downloads. Não apareceu? Toque aqui'}catch(x){}}
   /* arquivo maior que o limite do Cloudinary: avisa ANTES, em vez de falhar depois de minutos de envio */
   if(it.blob&&!it.urlCloud&&it.blob.size>CFG.limiteMB*1e6&&!confirm('Este arquivo tem '+mb(it.blob.size)+'. O Cloudinary gratuito só aceita até '+CFG.limiteMB+' MB por vídeo, então o envio provavelmente vai falhar.\n\nEnviar mesmo assim?\n\n(Se cancelar, ele continua guardado no celular. Na aba Minhas, toque em “Salvar no celular” para pegar o arquivo.)')){envEstado('erro','Arquivo grande demais para o site. Ele continua guardado no celular.');return}
   enviando=true;envEstado('enviando','Verificando…');
