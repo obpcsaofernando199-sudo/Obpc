@@ -1147,10 +1147,17 @@ function linhasAgenda(){var a=lista(D.escala_pro&&D.escala_pro.rows);if(!a.lengt
 var _agTudo=false;
 function agTudo(abrir){_agTudo=abrir===true?true:!_agTudo;rAgendaMes();if(abrir===true)setTimeout(function(){var e=document.getElementById('agenda');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);}
 function papeisDe(r){function f(v){return Array.isArray(v)?v.join(', '):(v||'');}return [['Dirigente',r.dir],['Ministrante',r.min],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].map(function(c){var v=f(c[1]);return v?[c[0],v]:null;}).filter(Boolean);}
+function mesPublicado(){var o=D.escala_pro||{},a=D.escala_agenda||{};var m=o.periodoMes!==undefined?o.periodoMes:a.mes,y=o.periodoAno!==undefined?o.periodoAno:a.ano;if(m===undefined||m===null||y===undefined||y===null||isNaN(+m)||isNaN(+y))return '';return y+'-'+String(+m+1).padStart(2,'0');}
 function rAgendaMes(){
-  var h=new Date(),hs=hojeStr(),mes=hs.slice(0,7);
-  document.getElementById('ag-mes').textContent=MESES[h.getMonth()];
+  var h=new Date(),hs=hojeStr(),mes0=hs.slice(0,7);
   var todas=linhasAgenda().sort(function(a,b){return a.dt<b.dt?-1:a.dt>b.dt?1:0;});
+  /* Mês mostrado = o mais recente entre o mês de hoje e o mês publicado pela agenda (só conta se tiver cultos).
+     Assim, ao publicar dezembro, ele já substitui novembro no site. */
+  var temMes=function(m){return !!m&&todas.some(function(r){return r.dt.slice(0,7)===m;});};
+  var cand=[mes0,mesPublicado()].filter(temMes).sort();
+  var mes=cand.length?cand[cand.length-1]:mes0;
+  var hm=parseInt(mes.slice(5,7),10)-1;
+  document.getElementById('ag-mes').textContent=MESES[hm];
   var doMesTodo=todas.filter(function(r){return r.dt.slice(0,7)===mes;});
   var l=todas.filter(function(r){return r.dt>=hs;});
   var prox=l.filter(function(r){return r.dt.slice(0,7)===mes;});
@@ -1161,14 +1168,14 @@ function rAgendaMes(){
   var sec=document.getElementById('agenda');if(sec)sec.hidden=!_agTudo&&!hojeL.length;
   var vs=document.getElementById('versiculo');if(vs)vs.hidden=_agTudo||hojeL.length>0; /* dia com culto ou agenda aberta: agenda em destaque; senão, versículo */
   var h2=sec&&sec.querySelector('h2'),sm=sec&&sec.querySelector('.cab-ic small');
-  if(h2)h2.innerHTML=_agTudo?'Agenda de <em id="ag-mes">'+MESES[h.getMonth()]+'</em>':'Hoje tem <em id="ag-mes">culto</em>';
+  if(h2)h2.innerHTML=_agTudo?'Agenda de <em id="ag-mes">'+MESES[hm]+'</em>':'Hoje tem <em id="ag-mes">culto</em>';
   if(sm)sm.textContent=_agTudo?'Consulte sempre':'Escala de hoje';
   var box=document.getElementById('ag-lista');
   var D3=['dom','seg','ter','qua','qui','sex','sáb'];
   function f(v){return Array.isArray(v)?v.join(', '):(v||'');}
   /* cartaz da agenda completa (todos os cultos do mês) */
   var cartaz=(doMesTodo.length?doMesTodo:l.slice(0,12)).map(function(r){var d=dt(r.dt);return {dia:d.getDate(),sem:D3[d.getDay()],tit:f(r.clt)||'Culto',linhas:papeisDe(r).slice(0,3).map(function(p){return p[0]+': '+p[1];}),hj:r.dt===hs,passou:r.dt<hs};});
-  reg({s:'agenda',id:'mes',t:'Agenda de '+MESES[h.getMonth()],d:'Cultos e programações do mês na OBPC Jd. São Fernando. Venha adorar conosco!',tipo:'Agenda do mês',cta:'Toque e veja a agenda',linhas:prox.slice(0,5).map(function(r){var d=dt(r.dt);return d.getDate()+' '+D3[d.getDay()]+'  ·  '+(f(r.clt)||'Culto');}),cartaz:cartaz,cartazTit:'Agenda de '+MESES[h.getMonth()],ic3d:'agenda'});
+  reg({s:'agenda',id:'mes',t:'Agenda de '+MESES[hm],d:'Cultos e programações do mês na OBPC Jd. São Fernando. Venha adorar conosco!',tipo:'Agenda do mês',cta:'Toque e veja a agenda',linhas:prox.slice(0,5).map(function(r){var d=dt(r.dt);return d.getDate()+' '+D3[d.getDay()]+'  ·  '+(f(r.clt)||'Culto');}),cartaz:cartaz,cartazTit:'Agenda de '+MESES[hm],ic3d:'agenda'});
   var bt=document.getElementById('ag-mais');
   if(bt){bt.hidden=false;bt.querySelector('span').textContent=_agTudo?'Fechar a agenda':'Ver a agenda completa do mês';}
   if(!mostrar.length){box.innerHTML='<div class="vazio">A agenda do mês aparece aqui assim que for preenchida.</div>';return;}
@@ -1755,7 +1762,7 @@ function arquivoImg(r){try{return r.blob?new File([r.blob],'obpc.jpg',{type:'ima
    Onde o navegador não deixa mandar arquivo, a imagem é copiada para colar (Ctrl+V) e também baixada. */
 function podeArquivo(f){try{return !!(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}));}catch(e){return false;}}
 function copiarImagem(r){try{if(!r.png||!window.ClipboardItem||!navigator.clipboard||!navigator.clipboard.write)return Promise.reject();return navigator.clipboard.write([new ClipboardItem({'image/png':r.png})]);}catch(e){return Promise.reject(e);}}
-function baixarImagem(r){if(!r.blob)return;var a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download='obpc-compartilhar.jpg';document.body.appendChild(a);a.click();a.remove();}
+function baixarImagem(r){if(!r.blob&&!r.png)return;Promise.resolve(r.png).then(function(p){var png=!!p,b=p||r.blob;var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='obpc-compartilhar.'+(png?'png':'jpg');document.body.appendChild(a);a.click();a.remove();});}
 function comImagem(r,o,msg,app,abrir){
   var f=arquivoImg(r);
   if(podeArquivo(f)){copiarTxt(msg);navigator.share({files:[f],title:o.t||'OBPC',text:msg}).catch(function(){});toast('Escolha o '+app+' na lista. A imagem e o texto vão juntos.');return;}

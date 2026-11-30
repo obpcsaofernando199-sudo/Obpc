@@ -401,8 +401,8 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
     <select id="sel-obreiro" class="filter-select" onchange="applyFilter()"><option value="">— Selecione —</option></select>
     <div class="filter-actions">
       <div class="jpg-group">
-        <button class="btn-jpg-quadro" onclick="gerarJpgQuadro()">🖼️ JPG Quadro</button>
-        <button class="btn-jpg-individual" onclick="gerarJpgIndividual()">👤 JPG Individual</button>
+        <button class="btn-jpg-quadro" onclick="gerarJpgQuadro()">🖼️ PNG Quadro</button>
+        <button class="btn-jpg-individual" onclick="gerarJpgIndividual()">👤 PNG Individual</button>
       </div>
       <button class="btn btn-share" onclick="compartilharFiltro()">📤 Compartilhar</button>
       <button class="btn btn-upload" onclick="openUpload()">📁 Upload</button>
@@ -1550,7 +1550,7 @@ function gerarJpgQuadro(){
       document.getElementById('scale-sheet').classList.remove('hide-for-export');
       document.querySelectorAll('#tableBody tr').forEach(function(tr,i){[6,7,8,9].forEach(function(j){var tds=tr.querySelectorAll('td');if(tds[j])tds[j].style.display='';});if(savedFO[i])tr.classList.add('row-filtered-out');if(savedNM[i])tr.classList.add('row-no-match');});
       nl.style.display=pnd;checkGlobalCeia();applyFilter();
-      var link=document.createElement('a');link.download='Quadro_Avisos_OBPC.jpg';link.href=canvas.toDataURL('image/jpeg',0.95);link.click();
+      var link=document.createElement('a');link.download='Quadro_Avisos_OBPC.png';link.href=canvas.toDataURL('image/png');link.click();
     });
   },80);
 }
@@ -1569,7 +1569,7 @@ function gerarJpgIndividual(){
     html2canvas(document.querySelector('#scale-sheet'),{scale:3,backgroundColor:'#ffffff'}).then(function(canvas){
       rows.forEach(function(tr,i){var s=snaps[i];tr.classList.remove('row-filtered-out','row-no-match');if(s.fo)tr.classList.add('row-filtered-out');if(s.nm)tr.classList.add('row-no-match');var obrs=tr.querySelectorAll('.cell-obr');obrs.forEach(function(c,ci){if(s.cells[ci]!==undefined){c.innerHTML=s.cells[ci].html;if(s.cells[ci].raw!==null)c.setAttribute('data-raw',s.cells[ci].raw);}});});
       nl.style.display=pnd;applyFilter();
-      var link=document.createElement('a');link.download=nome.replace(/[^a-zA-Z0-9À-ú\s]/g,'').trim()+'.jpg';link.href=canvas.toDataURL('image/jpeg',0.95);link.click();
+      var link=document.createElement('a');link.download=nome.replace(/[^a-zA-Z0-9À-ú\s]/g,'').trim()+'.png';link.href=canvas.toDataURL('image/png');link.click();
     });
   },80);
 }
