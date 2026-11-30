@@ -139,24 +139,30 @@ nav button span{font-size:23px;display:flex}
 nav button.on{background:var(--verde);color:#fff}nav button.on span{color:var(--ouro)}
 #cont{color:var(--ouro2)}nav button.on #cont{color:var(--ouro)}
 
-/* folhas (revisar / compartilhar) */
+/* folha simples (só para "Ver" a gravação) */
 .folha-bg{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(11,58,41,.55)}
 .folha-bg.show{display:flex}
 .folha{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:#fff;border-radius:26px 26px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -4px 0 var(--ouro)}
 .folha .al{width:46px;height:5px;border-radius:5px;background:#D6D0C4;margin:0 auto 12px}
 .folha h3{margin:0 0 12px;text-align:center;font:700 21px/1.2 var(--serif);color:var(--verde)}
 video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
-.prevg{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#0B3A29,#1A6B4A);margin-bottom:12px;aspect-ratio:16/9}
-.prevg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.prevg-t{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff}
-.prevg-t b{display:block;font-size:15px;line-height:1.25}.prevg-t small{font-size:12px;opacity:.9}
-.redes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.rede{border:1.5px solid #D9D3C6;background:#fff;border-radius:16px;padding:12px 4px;font:700 12.5px/1.2 var(--sans);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;box-shadow:0 3px 0 #D9D3C6}
-.rede:active{transform:translateY(3px);box-shadow:none}
-.rede small{color:var(--muted);font-size:10.5px;font-weight:600}
-.rede .lg{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;font:800 13px/1 var(--sans);color:#fff}
-.rede[data-r=o-face] .lg{background:#1B6FE6}.rede[data-r=o-grupo] .lg{background:#1FB85A}
-.rede[data-r=o-insta] .lg{background:linear-gradient(45deg,#FFB547,#FF4F9A 55%,#9B4FE0)}
+/* tela cheia: ENVIAR PARA O SITE (cobre tudo e trava novas gravações até acabar o envio) */
+.envio{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#0B3A29,#1A6B4A)}
+.envio[hidden]{display:none}
+.envio-t{margin:0;text-align:center;color:#fff;font:700 15px/1.3 var(--sans);opacity:.95}
+.envio-c{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:16px;padding:12px;font:600 14.5px/1.35 var(--sans);color:var(--ink)}
+.envio-c[hidden]{display:none}
+.envio-c input{width:24px;height:24px;flex:none;margin-top:1px}
+.envio-b{flex:1;width:100%;border:0;border-radius:28px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;color:#3A2A00;background:linear-gradient(180deg,#FFD968,#F5B82E);box-shadow:0 8px 0 #B9801A,0 18px 30px -10px rgba(0,0,0,.5);font-family:var(--sans)}
+.envio-b:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 #B9801A}
+.envio-b:disabled{cursor:default;background:linear-gradient(180deg,#E9D9A6,#D9BF72);box-shadow:0 8px 0 #A58B45}
+.envio-b svg{width:clamp(64px,22vw,110px);height:auto}
+.envio-b b{font:800 clamp(30px,9vw,46px)/1.1 var(--sans)}
+.envio-b small{font:700 clamp(15px,4.2vw,19px)/1.3 var(--sans);max-width:30ch}
+.envio-p{height:16px;border-radius:10px;background:rgba(255,255,255,.25);overflow:hidden}
+.envio-p[hidden]{display:none}
+.envio-p i{display:block;height:100%;width:0;border-radius:10px;background:#fff;transition:width .3s}
+#env-guardar{min-height:52px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:99;max-width:90%;display:none;text-align:center;background:var(--verde);color:#fff;padding:11px 16px;border-radius:16px;font-size:14.5px;font-weight:600;box-shadow:0 0 0 2px var(--ouro),0 12px 24px rgba(11,58,41,.45)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -241,7 +247,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
       </div>
       <div class="thumbs" id="thumbs"></div>
       <label class="f">Legenda (opcional)<input type="text" id="foto-leg" placeholder="Ex.: Culto de domingo — louvor"></label>
-      <button class="btn ouro" id="foto-enviar" disabled>Publicar no site</button>
+      <button class="btn ouro" id="foto-enviar" disabled>Enviar para o site</button>
       <button class="btn" id="foto-salvar" disabled>Só guardar no celular</button>
     </div>
   </div>
@@ -249,7 +255,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 
 <!-- ============ ABA MINHAS ============ -->
 <section id="aba-minhas" class="stack" hidden>
-  <div class="card"><h2>Minhas gravações</h2><p class="note">O que foi gravado neste celular. Toque em <b>Publicar</b> para mandar para o site.</p></div>
+  <div class="card"><h2>Minhas gravações</h2><p class="note">O que foi gravado neste celular. Toque em <b>Enviar para o site</b> no que ainda não foi.</p></div>
   <div id="lista" class="stack"></div>
   <div id="lista-site" class="stack"></div>
   <div class="card stack">
@@ -313,35 +319,25 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
   <button data-aba="instalar"><span><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg></span>Ajuda</button>
 </nav>
 
-<!-- folha: revisar e publicar -->
+<!-- ver a gravação (só visualizar) -->
 <div class="folha-bg" id="f-rev"><div class="folha">
-  <div class="al"></div><h3 id="rev-h">Revisar</h3>
-  <div id="rev-pv" style="margin-bottom:10px"></div>
-  <div class="stack">
-    <label class="f">Título<input type="text" id="rev-tit"></label>
-    <label class="f">Descrição (opcional)<textarea id="rev-desc"></textarea></label>
-    <label class="f" id="rev-ent-l" hidden>Entrevistado<input type="text" id="rev-ent"></label>
-    <label class="f" id="rev-cons-l" hidden style="flex-direction:row;gap:10px;align-items:flex-start;font-weight:600;color:var(--ink)"><input type="checkbox" id="rev-cons" style="width:22px;height:22px;margin-top:2px"><span>O entrevistado autorizou a publicação (e o responsável, se for menor de idade).</span></label>
-    <p class="note" id="rev-valid" style="text-align:center"></p>
-    <div id="rev-prog" hidden><div class="bar"><i id="rev-bar"></i></div><p class="note" id="rev-st" style="margin-top:6px;text-align:center"></p></div>
-    <button class="btn ouro" id="rev-pub">Publicar no site</button>
-    <button class="btn" id="rev-guardar">Guardar no celular e decidir depois</button>
-    <button class="btn perigo" id="rev-desc-btn">Descartar</button>
-  </div>
+  <div class="al"></div><h3 id="rev-h">Ver</h3>
+  <div id="rev-pv"></div>
+  <button class="btn" id="rev-fechar" style="width:100%;margin-top:12px">Fechar</button>
 </div></div>
 
-<!-- folha: compartilhar -->
-<div class="folha-bg" id="f-share"><div class="folha">
-  <div class="al"></div><h3>Compartilhar</h3>
-  <div class="prevg"><img id="sh-img" alt=""><div class="prevg-t"><b id="sh-tit"></b><small id="sh-st"></small></div></div>
-  <p class="note" style="margin:6px 0 10px;text-align:center">Escolha onde mandar. A foto vai junto.</p>
-  <div class="redes">
-    <button class="rede" data-r="o-face"><span class="lg">FB</span>Página OBPC<small>Facebook</small></button>
-    <button class="rede" data-r="o-insta"><span class="lg">IG</span>Instagram OBPC<small>@obpc.saofernando</small></button>
-    <button class="rede" data-r="o-grupo"><span class="lg">WA</span>Grupo OBPC<small>WhatsApp</small></button>
-  </div>
-  <button class="btn" id="sh-fechar" style="width:100%;margin-top:10px">Fechar</button>
-</div></div>
+<!-- TELA CHEIA: enviar para o site -->
+<div class="envio" id="f-envio" hidden>
+  <p class="envio-t" id="env-tipo"></p>
+  <label class="envio-c" id="env-cons-l" hidden><input type="checkbox" id="env-cons"><span>O entrevistado autorizou a publicação (e o responsável, se for menor de idade).</span></label>
+  <button type="button" class="envio-b" id="env-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg>
+    <b id="env-txt">Enviar para o site</b>
+    <small id="env-sub"></small>
+  </button>
+  <div class="envio-p" id="env-prog" hidden><i id="env-bar"></i></div>
+  <button type="button" class="btn" id="env-guardar" hidden>Guardar no celular por enquanto</button>
+</div>
 
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
@@ -357,8 +353,6 @@ var CFG={
   /* Worker que apaga do Cloudinary o que saiu do site (cloudinary-apagar-worker.js). Vazio = não apaga. */
   apagar:'https://obpc-apagar.corretorfcosta.workers.dev',
   site:'https://obpcsaofernando199-sudo.github.io/Obpc/',
-  /* REDES OFICIAIS DA OBPC — confira/preencha aqui. grupo = link de convite do grupo de WhatsApp (https://chat.whatsapp.com/XXXX). Vazio = o WhatsApp abre a lista para escolher o grupo. */
-  redes:{face:'https://www.facebook.com/profile.php?id=61561313550152',insta:'https://www.instagram.com/obpc.saofernando/',grupo:''},
   /* LIMITES DO SITE (iguais aos do index.html): passou disso, as publicações mais antigas saem do site. */
   lim:{galeria:60,videos:30}, /* com 48 h no ar cabe mais coisa: antes 12 vídeos de um culto já empurravam os do mesmo dia para fora */
   /* TEMPO MÁXIMO de cada gravação, em segundos (a gravação para sozinha). Culto = momentos curtos. 0 = sem limite. */
@@ -467,6 +461,7 @@ $$('nav button').forEach(function(b){b.onclick=function(){if(rec&&rec.estado!=='
 
 /* ---------- navegação interna do Gravar ---------- */
 var modo='culto';
+var enviando=false; /* true enquanto algo está subindo para o site: a tela cheia cobre tudo e nada novo pode ser gravado */
 function tela(n){telaAtual=n;['inicio','rec','foto'].forEach(function(t){$('#tela-'+t).hidden=t!==n})}
 $$('[data-ir]').forEach(function(b){b.onclick=function(){
   if(!quem){toast('Toque primeiro no seu nome.');$('#card-quem').hidden=false;$('#card-quem').scrollIntoView({block:'center',behavior:'smooth'});return}
@@ -583,7 +578,7 @@ $('#b-mudo').onclick=function(){
   toast(mudo?'Microfone SILENCIADO (a gravação continua sem som)':'Microfone ligado',mudo?3500:1500);
 };
 /* vibração curtinha ao apertar as teclas (só nos celulares que permitem) */
-document.addEventListener('click',function(e){if(navigator.vibrate&&e.target.closest&&e.target.closest('.btn,.chip,.big,.mini,.rec,.rede,nav button'))try{navigator.vibrate(10)}catch(x){}},true);
+document.addEventListener('click',function(e){if(navigator.vibrate&&e.target.closest&&e.target.closest('.btn,.chip,.big,.mini,.rec,.envio-b,nav button'))try{navigator.vibrate(10)}catch(x){}},true);
 function medidor(s){
   var nv=$('#nivel');if(!nv.children.length)for(var i=0;i<14;i++)nv.appendChild(document.createElement('i'));
   try{
@@ -668,7 +663,7 @@ document.addEventListener('visibilitychange',function(){
   if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){})}
   if(rec.escondida){rec.escondida=false;logErr('tela-saiu','o Estúdio saiu da tela durante a gravação');avisoRec('⚠ O Estúdio saiu da tela durante a gravação. No celular isso pode ter parado a imagem. Mantenha a tela ligada nesta página até terminar.')}
 });
-window.addEventListener('beforeunload',function(e){if(rec&&rec.estado!=='parado'){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',function(e){if((rec&&rec.estado!=='parado')||enviando){e.preventDefault();e.returnValue=''}});
 function parar(){
   if(!rec)return;
   if(rec.estado==='gravando')rec.ms+=Date.now()-rec.t0;
@@ -775,71 +770,82 @@ $('#foto-enviar').onclick=function(){
    if(!vai){btn.disabled=false;toast('Envio cancelado. As fotos continuam aqui.');return}
    fotosParaItens().then(function(itens){
     fotos=[];$('#thumbs').innerHTML='';$('#foto-salvar').disabled=true;$('#foto-leg').value='';cont();
-    var ok=0,falhou=0,ultimo=null,i=0,motivo='';
+    var ok=0,falhou=0,i=0,motivo='';
+    abreEnvio('Fotos · '+itens.length);envEstado('enviando','Enviando foto 1 de '+itens.length+'…');enviando=true;
     function prox(){
       if(i>=itens.length){
-        btn.textContent='Publicar no site';tela('inicio');desenhaFotos();
-        if(ultimo)abrirShare(ultimo);
+        enviando=false;fechaEnvio();btn.textContent='Enviar para o site';tela('inicio');desenhaFotos();
         toast(ok+' foto(s) no site'+(falhou?' · '+falhou+' falharam ('+motivo+'). Estão em Minhas.':''),falhou?9000:4000);
-        setTimeout(posPublicacao,4200);return;
+        posPublicacao();return;
       }
-      var it=itens[i++];btn.textContent='Enviando foto '+i+' de '+itens.length+'…';
-      publicar(it,function(){}).then(function(r){ok++;ultimo=r}).catch(function(e){falhou++;motivo=explicaErro(e);logErr('foto',e)}).then(prox);
+      var it=itens[i++],n=i;
+      envProg((n-1)/itens.length,'Enviando foto '+n+' de '+itens.length+'…');
+      publicar(it,function(p){envProg((n-1+p)/itens.length,'Enviando foto '+n+' de '+itens.length+'…')}).then(function(){ok++}).catch(function(e){falhou++;motivo=explicaErro(e);logErr('foto',e)}).then(prox);
     }
     prox();
    });
   });
 };
 
-/* ---------- revisão (depois de gravar) ---------- */
-var atual=null;
-function abrirRevisao(it){
+/* ---------- tela cheia "Enviar para o site" (depois de gravar) ---------- */
+var atual=null,revUrl='';
+function abreEnvio(rotulo){
+  $('#env-tipo').textContent=rotulo||'';
+  $('#env-cons-l').hidden=true;$('#env-cons').checked=false;
+  $('#f-envio').hidden=false;document.body.style.overflow='hidden';
+}
+function fechaEnvio(){$('#f-envio').hidden=true;document.body.style.overflow='';atual=null}
+function envProg(p,txt){$('#env-prog').hidden=false;$('#env-bar').style.width=Math.round(p*100)+'%';if(txt)$('#env-sub').textContent=txt}
+function envEstado(e,msg){
+  var b=$('#env-btn');
+  if(e==='pronto'){b.disabled=false;$('#env-txt').textContent='Enviar para o site';$('#env-sub').textContent=msg||'Toque aqui para mandar';$('#env-prog').hidden=true;$('#env-bar').style.width='0';$('#env-guardar').hidden=true}
+  else if(e==='enviando'){b.disabled=true;$('#env-txt').textContent='Enviando…';$('#env-sub').textContent=msg||'Não feche esta tela';$('#env-prog').hidden=false;$('#env-guardar').hidden=true}
+  else{b.disabled=false;$('#env-txt').textContent='Tentar de novo';$('#env-sub').textContent=msg||'';$('#env-prog').hidden=true;$('#env-bar').style.width='0';$('#env-guardar').hidden=false}
+}
+function abrirRevisao(it){ /* nome antigo: agora abre a tela cheia de envio */
   atual=it;
-  $('#rev-h').textContent=(TIPOS[it.tipo]||'Gravação')+' pronto';
-  if(revUrl)URL.revokeObjectURL(revUrl);
-  var url=revUrl=URL.createObjectURL(it.blob);
-  $('#rev-pv').innerHTML=(it.audio?'<audio class="pv" controls src="'+url+'"></audio>':'<video class="pv" controls playsinline src="'+url+'" style="max-height:34vh"></video>')+'<p class="note" style="margin-top:6px;text-align:center">'+mb(it.tam||(it.blob&&it.blob.size)||0)+(it.dur?' · '+fmt(it.dur):'')+'</p>';
-  $('#rev-pub').textContent='Publicar no site';
-  $('#rev-valid').textContent=CFG.validadeH?'Depois de publicado, fica no site por '+validadeTxt()+' e some sozinho.':'';
-  $('#rev-tit').value=it.titulo;$('#rev-desc').value=it.desc||'';
-  var ent=it.tipo==='entrevista';
-  $('#rev-ent-l').hidden=!ent;$('#rev-cons-l').hidden=!ent;$('#rev-ent').value=it.ent||'';$('#rev-cons').checked=false;
-  $('#rev-prog').hidden=true;$('#rev-bar').style.width='0';
-  ['rev-pub','rev-guardar','rev-desc-btn'].forEach(function(i){$('#'+i).disabled=false});
-  $('#f-rev').classList.add('show');
+  abreEnvio((TIPOS[it.tipo]||'Foto')+' pronto'+((it.tam||(it.blob&&it.blob.size))?' · '+mb(it.tam||it.blob.size):'')+(it.dur?' · '+fmt(it.dur):''));
+  var pedeOk=it.tipo==='entrevista'&&!it.consentiu;
+  $('#env-cons-l').hidden=!pedeOk;
+  envEstado('pronto',CFG.validadeH?'Fica no site por '+validadeTxt()+' e some sozinho.':'');
 }
-var revUrl='';
-function fechaRevisao(){$('#f-rev').classList.remove('show');$('#rev-pv').innerHTML='';if(revUrl){URL.revokeObjectURL(revUrl);revUrl=''}atual=null}
-function lerForm(){
-  atual.titulo=$('#rev-tit').value.trim()||tituloPadrao(atual.tipo);atual.desc=$('#rev-desc').value.trim();
-  if(atual.tipo==='entrevista'){atual.ent=$('#rev-ent').value.trim()}
-  return putItem(atual);
-}
-$('#rev-guardar').onclick=function(){if(!atual)return;lerForm().then(function(){toast('Guardado no celular. Envie quando quiser, na aba Minhas.');fechaRevisao()})};
-$('#rev-desc-btn').onclick=function(){if(!atual)return;if(!confirm('Descartar esta gravação? Ela será apagada do celular.'))return;var id=atual.id;fechaRevisao();delItem(id).then(cont)};
-$('#rev-pub').onclick=function(){
-  if(!atual)return;
-  if(atual.tipo==='entrevista'&&!$('#rev-cons').checked){toast('Marque que o entrevistado autorizou a publicação.');return}
+$('#env-guardar').onclick=function(){if(enviando)return;toast('Guardado no celular. Envie quando quiser, na aba Minhas.',6000);fechaEnvio();cont();if(!$('#aba-minhas').hidden)desenhaLista()};
+$('#env-btn').onclick=function(){
+  if(!atual||enviando)return;
   var it=atual;
+  if(it.tipo==='entrevista'&&!it.consentiu){
+    if(!$('#env-cons').checked){toast('Marque que o entrevistado autorizou a publicação.');return}
+    it.consentiu=true;
+  }
   var jaNoSite=it.siteOk;
   /* arquivo maior que o limite do Cloudinary: avisa ANTES, em vez de falhar depois de minutos de envio */
-  if(it.blob&&!it.urlCloud&&it.blob.size>CFG.limiteMB*1e6&&!confirm('Este arquivo tem '+mb(it.blob.size)+'. O Cloudinary gratuito só aceita até '+CFG.limiteMB+' MB por vídeo, então o envio provavelmente vai falhar.\n\nEnviar mesmo assim?\n\n(Se cancelar, ele continua guardado no celular. Na aba Minhas, toque em “Salvar no celular” para pegar o arquivo.)'))return;
+  if(it.blob&&!it.urlCloud&&it.blob.size>CFG.limiteMB*1e6&&!confirm('Este arquivo tem '+mb(it.blob.size)+'. O Cloudinary gratuito só aceita até '+CFG.limiteMB+' MB por vídeo, então o envio provavelmente vai falhar.\n\nEnviar mesmo assim?\n\n(Se cancelar, ele continua guardado no celular. Na aba Minhas, toque em “Salvar no celular” para pegar o arquivo.)')){envEstado('erro','Arquivo grande demais para o site. Ele continua guardado no celular.');return}
+  enviando=true;envEstado('enviando','Verificando…');
   (jaNoSite?Promise.resolve(true):confirmaLimite(LISTA_DE(it),1)).then(function(vai){
-   if(!vai){toast('Publicação cancelada. Continua guardada no celular.');return}
-   lerForm().then(function(){
-    ['rev-pub','rev-guardar','rev-desc-btn'].forEach(function(i){$('#'+i).disabled=true});
-    $('#rev-prog').hidden=false;
-    publicar(it,function(p,txt){$('#rev-bar').style.width=Math.round(p*100)+'%';$('#rev-st').textContent=txt||''}).then(function(r){
-      fechaRevisao();abrirShare(r);posPublicacao();
-    }).catch(function(e){
-      ['rev-pub','rev-guardar','rev-desc-btn'].forEach(function(i){$('#'+i).disabled=false});
-      logErr('publicar',e);
-      $('#rev-st').textContent='Não deu para enviar: '+explicaErro(e)+' O vídeo continua guardado no celular (aba Minhas).';
-      $('#rev-pub').textContent='Tentar enviar de novo';
+    if(!vai){enviando=false;envEstado('erro','Envio cancelado. Continua guardado no celular.');return}
+    envEstado('enviando','Não feche esta tela');
+    return putItem(it).then(function(){
+      return publicar(it,function(p,txt){envProg(p,txt?txt+' — não feche esta tela':'')});
+    }).then(function(){
+      enviando=false;fechaEnvio();
+      toast('✅ Enviado para o site! Já pode gravar de novo.',5000);
+      posPublicacao();cont();if(!$('#aba-minhas').hidden)desenhaLista();
     });
-   });
+  }).catch(function(e){
+    enviando=false;logErr('publicar',e);
+    envEstado('erro','Não deu para enviar: '+explicaErro(e)+' Confira a internet e tente de novo.');
   });
 };
+
+/* ---------- ver a gravação (só visualizar) ---------- */
+function verItem(it){
+  if(revUrl)URL.revokeObjectURL(revUrl);
+  var url=revUrl=URL.createObjectURL(it.blob);
+  $('#rev-h').textContent=it.titulo||TIPOS[it.tipo]||'Ver';
+  $('#rev-pv').innerHTML=it.tipo==='foto'?'<img src="'+url+'" alt="" style="width:100%;border-radius:14px">':(it.audio?'<audio class="pv" controls src="'+url+'"></audio>':'<video class="pv" controls playsinline src="'+url+'" style="max-height:60vh"></video>');
+  $('#f-rev').classList.add('show');
+}
+$('#rev-fechar').onclick=function(){$('#f-rev').classList.remove('show');$('#rev-pv').innerHTML='';if(revUrl){URL.revokeObjectURL(revUrl);revUrl=''}};
 
 /* ---------- envio ao Cloudinary ---------- */
 function xhrEnvia(url,fd,headers,onp){
@@ -1061,99 +1067,14 @@ function garantePrevia(it){
     .then(function(j){it.capaUrl=j.secure_url.replace('/image/upload/','/image/upload/c_limit,w_1200,q_auto,f_jpg/');it.previa=it.capaUrl;it.link='';return it},function(){return it});
 }
 
-/* ---------- link curto (igual ao do site) ---------- */
-function hash(str){
-  var h1=0xdeadbeef,h2=0x41c6ce57;
-  for(var i=0;i<str.length;i++){var ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
-  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
-  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
-  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);
-}
-function hidTV(s){var h=5381;s=String(s);for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)}
-function linkCurto(it){
-  if(it.link)return Promise.resolve(it.link);
-  var rec={s:it.tipo==='foto'?'galeria':'video'};
-  if(it.tipo!=='foto')rec.id='0';
-  rec.t=String(it.titulo||'OBPC').replace(/\*\*/g,'').slice(0,120);
-  rec.d=(it.tipo==='foto'?'Veja os momentos da nossa igreja!':(it.desc||'Assista na OBPC Jd. São Fernando')).replace(/\s+/g,' ').slice(0,220);
-  if(it.previa)rec.i=it.previa;
-  /* quem toca no link cai direto neste vídeo/áudio na TV OBPC Jd. São Fernando (mesmo código 'e…' da tv-obpc.html) */
-  if(it.tipo!=='foto'&&it.urlSite)rec.u=CFG.site+'tv-obpc.html#e'+hidTV(it.urlSite);
-  /* foto: abre direto na Galeria de fotos (mesmo código 'e…' da galeria.html) */
-  if(it.tipo==='foto'&&it.urlSite)rec.u=CFG.site+'galeria.html?f=e'+hidTV(it.urlSite);
-  var code=hash(JSON.stringify(rec));
-  return fetch(CFG.fb+'/links/'+code+'.json',{method:'PUT',body:JSON.stringify(rec)}).then(function(r){
-    if(!r.ok)throw new Error('link');
-    it.link=CFG.worker+'/'+code;return putItem(it).then(function(){return it.link});
-  });
-}
-
-/* ---------- compartilhar ---------- */
-var sh=null;
+/* ---------- utilidades ---------- */
 function copiaTxt(t){return (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()})}
 function posPublicacao(){
   var n=ultimaLimpeza.length;ultimaLimpeza=[];
   atualizaCap().then(function(){if(n)toast('🧹 '+n+' publicação(ões) antiga(s) saiu(ram) do site para não pesar.',5000)});
 }
-function fotoPronta(it){
-  if(!it.previa||semCapa(it))return Promise.resolve(null);
-  return fetch(it.previa).then(function(r){return r.blob()}).then(function(b){
-    var f=new File([b],'foto-obpc.jpg',{type:b.type&&b.type.indexOf('image/')===0?b.type:'image/jpeg'});
-    return navigator.canShare&&navigator.canShare({files:[f]})?f:null;
-  }).catch(function(){return null});
-}
-function abrirShare(it){
-  var meu=sh={it:it,link:'',arq:null,prontoOk:false};
-  $('#sh-tit').textContent=it.titulo;$('#sh-st').textContent='Preparando a foto…';
-  $('#sh-img').removeAttribute('src');
-  $('#f-share').classList.add('show');
-  meu.pronto=garantePrevia(it).then(function(){return putItem(it)}).then(function(){
-    if(sh!==meu)return;
-    if(it.previa)$('#sh-img').src=it.previa;
-    return linkCurto(it).then(function(l){meu.link=l;return fotoPronta(it)}).then(function(f){
-      meu.arq=f;meu.prontoOk=true;
-      if(sh===meu)$('#sh-st').textContent=f?'📷 Foto pronta para enviar':'Este aparelho envia só o link';
-    });
-  }).catch(function(){meu.prontoOk=true;if(sh===meu)$('#sh-st').textContent='Não foi possível preparar. Veja sua internet.'});
-}
-/* manda a foto + título + link pelo menu do celular (igual ao Index); sem suporte, cai no plano B */
-function enviaFoto(it,txt,plano){
-  var f=sh&&sh.arq;
-  if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-    navigator.share({files:[f],text:txt}).catch(function(e){if(e&&e.name==='AbortError')return;plano()});
-  }else plano();
-}
-$('#sh-fechar').onclick=function(){$('#f-share').classList.remove('show');desenhaLista()};
 function arquivoDe(it){return new File([it.blob],(it.titulo||'obpc').replace(/[^\w\- ]+/g,'').slice(0,40).trim()+'.'+ext(it.mime),{type:it.mime})}
 function baixa(it){var a=document.createElement('a');a.href=URL.createObjectURL(it.blob);a.download=arquivoDe(it).name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}
-$$('#f-share [data-r]').forEach(function(b){b.onclick=function(){
-  if(!sh)return;var it=sh.it,l=sh.link,r=b.dataset.r,enc=encodeURIComponent;
-  if(!sh.prontoOk&&sh.pronto){sh.pronto.then(function(){b.click()});return} /* espera a foto e o link ficarem prontos */
-  if(!l&&r!=='o-insta')return toast('Aguarde o link ficar pronto.');
-  var txt='*'+it.titulo+'*\n'+(it.desc&&it.tipo!=='foto'?String(it.desc).replace(/\s+/g,' ').slice(0,300)+'\n':'')+l;
-  var podeArq=function(f){return f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})};
-  if(r==='o-face'){ /* Facebook: manda a foto pelo menu do celular; sem suporte, abre o link */
-    copiaTxt(txt);
-    if(podeArq(sh.arq)){
-      navigator.share({files:[sh.arq]}).catch(function(e){if(e&&e.name==='AbortError')return;window.open('https://www.facebook.com/sharer/sharer.php?u='+enc(l),'_blank')});
-      toast('Legenda copiada. No Facebook, escolha a Página da OBPC e cole a legenda.',7000);
-    }else{
-      window.open('https://www.facebook.com/sharer/sharer.php?u='+enc(l),'_blank');
-      toast('No Facebook, toque em “Compartilhar em uma Página que você administra” e escolha a página da OBPC.',7000);
-    }
-  }else if(r==='o-insta'){ /* Instagram: o próprio vídeo (ou a foto); áudio usa o cartão em imagem */
-    copiaTxt(it.titulo+(l?'\n'+l:''));
-    var fi=(!it.audio&&it.tipo!=='foto'&&it.blob)?arquivoDe(it):sh.arq;
-    if(podeArq(fi)){
-      navigator.share({files:[fi]}).catch(function(e){if(e&&e.name!=='AbortError')toast('Não deu para abrir o menu de envio.')});
-      toast('Legenda copiada. No Instagram, escolha a conta da OBPC (@obpc.saofernando) e cole a legenda.',7000);
-    }else if(it.blob&&!it.audio){baixa(it);toast('Arquivo salvo no celular. Abra o Instagram (@obpc.saofernando), escolha da galeria e cole a legenda.',7000)}
-    else toast('Este aparelho não envia a foto direto. Legenda copiada; abra o Instagram da OBPC e poste a foto.',7000);
-  }else if(r==='o-grupo'){ /* WhatsApp: foto + texto; se tiver o link do grupo, abre direto nele */
-    if(CFG.redes.grupo){copiaTxt(txt);window.open(CFG.redes.grupo,'_blank');toast('Texto copiado. Cole no grupo da OBPC.',6000)}
-    else{enviaFoto(it,txt,function(){window.open('https://wa.me/?text='+enc(txt),'_blank')});toast('No WhatsApp, escolha o grupo da OBPC.',5000)}
-  }
-}});
 
 /* ---------- aba Minhas ---------- */
 var urlsTmp=[];
@@ -1170,19 +1091,17 @@ function desenhaLista(){
       var info=[TIPOS[it.tipo]||'Foto',it.dur?fmt(it.dur):'',mb(it.tam||0),it.quem||'',new Date(it.criado).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ');
       var ex=(it.expira&&it.status==='publicado'&&!it.removido)?'<span class="tag">Some '+restaTxt(fimDe(it))+'</span>':'';
       return '<div class="card" data-id="'+it.id+'"><div class="item"><div class="mini-img">'+th+'</div><div style="min-width:0"><div class="t">'+esc(it.titulo)+'</div><div class="m">'+esc(info)+'</div><div>'+st+ex+(it.blob?'':'<span class="tag">Arquivo liberado</span>')+'</div></div></div>'+
-      '<div class="acoes">'+((it.status!=='publicado'||it.removido)&&it.blob?'<button class="btn pri" data-a="pub">'+(it.removido?'Publicar de novo':'Publicar')+'</button>':'')+
-      (it.status==='publicado'&&!it.removido?'<button class="btn ouro" data-a="share">Compartilhar</button>':'')+
-      (it.blob?'<button class="btn" data-a="ver">Ver</button><button class="btn" data-a="baixar">Salvar no celular</button>':'')+
+      '<div class="acoes">'+((it.status!=='publicado'||it.removido)&&it.blob?'<button class="btn pri" data-a="pub">'+(it.removido?'Enviar de novo':'Enviar para o site')+'</button>':'')+
+            (it.blob?'<button class="btn" data-a="ver">Ver</button><button class="btn" data-a="baixar">Salvar no celular</button>':'')+
       '<button class="btn perigo" data-a="del">Apagar</button></div></div>';
     }).join('');
     $$('#lista [data-a]').forEach(function(b){b.onclick=function(){
       var id=b.closest('.card').dataset.id,a=b.dataset.a;
       getItem(id).then(function(it){
         if(!it)return;
-        if(a==='pub'){if(it.removido){it.siteOk=false;it.removido=false;it.status='enviado'}if(it.tipo==='entrevista'&&!it.consentiu){if(!confirm('O entrevistado autorizou a publicação (e o responsável, se for menor)?'))return;it.consentiu=true}abrirRevisao(it)}
-        else if(a==='share')abrirShare(it);
+        if(a==='pub'){if(it.removido){it.siteOk=false;it.removido=false;it.status='enviado'}abrirRevisao(it)}
         else if(a==='baixar')baixa(it);
-        else if(a==='ver')abrirRevisao(it);
+        else if(a==='ver')verItem(it);
         else if(a==='del'){var noSite=it.status==='publicado'&&!it.removido&&it.urlSite;if(!confirm('Apagar esta gravação?\n\n'+(noSite?'Ela vai sair do site e do celular. Não dá para desfazer.':'Ela vai sair do celular. Não dá para desfazer.')))return;if(noSite){retirarSite(it.tipo==='foto'?'galeria':'videos',{url:it.urlSite},function(){delItem(id).then(function(){desenhaLista();cont()})},true)}else{var sob=[];if(it.urlCloud)sob.push({url:it.urlCloud});if(it.capaUrl)sob.push({url:it.capaUrl});apagaLink(it);apagarCloud(sob);delItem(id).then(function(){desenhaLista();cont()})}}
       });
     }});
