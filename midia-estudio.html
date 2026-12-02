@@ -180,6 +180,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <header>
   <div class="e">OBPC Jd. São Fernando</div>
   <h1>Estúdio de Mídia</h1>
+  <small data-versao hidden style="display:block;font-size:.72rem;opacity:.75;margin-top:2px"></small>
   <button type="button" class="quem-b" id="b-quem" hidden></button>
 </header>
 <main>
@@ -673,6 +674,7 @@ document.addEventListener('visibilitychange',function(){
   if(navigator.wakeLock){navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){})}
   if(rec.escondida){rec.escondida=false;logErr('tela-saiu','o Estúdio saiu da tela durante a gravação');avisoRec('⚠ O Estúdio saiu da tela durante a gravação. No celular isso pode ter parado a imagem. Mantenha a tela ligada nesta página até terminar.')}
 });
+window.obpcOcupado=function(){return !!((rec&&rec.estado!=='parado')||enviando)};
 window.addEventListener('beforeunload',function(e){if((rec&&rec.estado!=='parado')||enviando){e.preventDefault();e.returnValue=''}});
 function parar(){
   if(!rec)return;
@@ -1322,5 +1324,6 @@ window.addEventListener('online',function(){atualizaCap();limpaSite()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaCap();limpaSite()}});
 })();
 </script>
+<script src="versao.js"></script>
 </body>
 </html>

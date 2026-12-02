@@ -15,6 +15,8 @@
         var lm=r.headers.get('last-modified');if(!lm)return;var nova=new Date(lm);if(isNaN(nova))return;
         if(isNaN(minha)){minha=nova;pinta(nova);return;}
         if(nova-minha>60000){
+          /* não recarrega no meio de uma gravação, envio ou digitação: tenta de novo depois */
+          try{if(window.obpcOcupado&&window.obpcOcupado())return;}catch(e){}
           var k='obpc_atualizou',ult=0;try{ult=+sessionStorage.getItem(k)||0;}catch(e){}
           if(Date.now()-ult>120000){try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
             /* recarrega pedindo a página nova (o endereço com ?v= força o navegador a não usar a cópia antiga) */
