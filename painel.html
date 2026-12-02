@@ -256,7 +256,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
   <a onclick="ir('galf',this)">&#128248; Fotos</a>
   <a onclick="ir('mapp',this)">&#128241; App da M&#237;dia</a>
   <div class="grp">Pessoas</div>
-  <a onclick="ir('aniv',this)">&#127874; Aniversariantes</a>
+  <a onclick="ir('aniv',this)">&#127874; Aniversariantes <span id="anv-nav-badge" class="anv-badge" hidden></span></a>
   <a onclick="ir('ob',this)">&#128119; Obreiros</a>
   <a onclick="ir('lid',this)">&#127894;&#65039; Lideran&#231;a</a>
   <a href="agenda.html">&#128197; Escala e agenda (imprimir)</a>
@@ -276,6 +276,8 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
   <a onclick="ir('mig',this)" class="nav-tec">&#128295; Manuten&#231;&#227;o das m&#237;dias</a>
 </nav>
 <main>
+<!-- AVISO VERMELHO: aniversário de hoje (aparece em todas as telas do painel) -->
+<div id="anv-alerta" hidden></div>
 
 <!-- DASHBOARD -->
 <div id="aba-dash" class="aba on">
@@ -1807,7 +1809,7 @@ function addPas(){
 }
 function rndPas(){var l=DB.g('palavras')||[];var c=document.getElementById('lista-pas');if(!c)return;c.innerHTML=l.map(function(p,i){return '<div class="card" style="margin-bottom:.5rem"><div style="font-weight:700;font-size:.88rem">'+(p.urg?'<span style="background:#e11d48;color:#fff;font-size:.65rem;font-weight:800;border-radius:4px;padding:2px 6px;margin-right:6px">🚨 URGENTE</span>':'')+p.tit+'</div><div style="font-size:.78rem;color:var(--muted);margin:.2rem 0">'+p.aut+' | '+p.dt+'</div>'+(p.txt?'<div style="font-size:.68rem;font-weight:700;color:#b45309;margin-top:.3rem">🌐 Este texto aparece no site (index)</div><p style="font-size:.82rem;margin:.1rem 0 .3rem">'+p.txt+'</p>':'')+pasMidiasHtml(p,i)+'<div style="text-align:right;margin-top:.4rem;display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end">'+(p.txt?'<button class="btn bsm" style="background:#b45309;color:#fff" onclick="pasLimparTexto('+i+')">🧹 Limpar texto do site</button>':'')+'<button class="btn bd bsm" onclick="del(\'palavras\','+i+',rndPas)">&#128465; Excluir</button><button class="btn bsm" style="background:'+(p.urg?'#64748b':'#e11d48')+';color:#fff" onclick="pasUrgente('+i+')">'+(p.urg?'Tirar urgente':'🚨 Urgente')+'</button><button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPas('+i+')">&#9998; Editar</button> <button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPasEstudio('+i+')">&#127916; Est&#250;dio</button> <button class="btn bsm" style="background:#25D366;color:#fff" onclick="pasCompTV('+i+')">&#128228; TV</button></div></div>';}).join('');}
 function addAnv(){var nm=(document.getElementById('anv-nm').value||'').trim();if(!nm){alert('Informe o nome.');return;}var l=DB.g('aniversariantes')||[];var gen=document.getElementById('anv-gen')?document.getElementById('anv-gen').value:'m';l.push({nm:nm,dt:document.getElementById('anv-dt').value,fn:document.getElementById('anv-fn').value,tel:document.getElementById('anv-tel').value,foto:_i['anv-foto']||'',gen:gen});DB.s('aniversariantes',l);_i['anv-foto']='';['anv-nm','anv-tel','anv-fn'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});var dtEl=document.getElementById('anv-dt');if(dtEl)dtEl.value='';document.getElementById('anv-foto-pv').innerHTML='';showToast('🎂 Cadastrado!');rndAnv();}
-function rndAnv(){var l=DB.g('aniversariantes')||[];var c=document.getElementById('lista-anv');if(!c)return;var hoje=new Date();var hM=hoje.getMonth();var hD=hoje.getDate();c.innerHTML=l.map(function(a,i){var niver='';var dt=a.dt||'';var nm=a.nm||'';if(dt){var p=dt.split('-');var dM=parseInt(p[1])-1;var dD=parseInt(p[2]);if(dM===hM&&dD===hD)niver='🎉 HOJE!';}return '<div style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center">'+(niver?'<div style="background:#fff9c4;color:#e65100;font-size:.7rem;font-weight:700;border-radius:20px;padding:2px 8px;margin-bottom:.3rem">'+niver+'</div>':'')+'<img src="'+(a.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+a.fn+'</div>'+(dt?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+dt.split('-').reverse().join('/')+'</div>':'')+'<button class="btn bd bsm" style="margin-top:.4rem" onclick="del(\'aniversariantes\','+i+',rndAnv)">&#128465;</button><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtAnv('+i+')">&#9998;</button></div>';}).join('');}
+function rndAnv(){var l=DB.g('aniversariantes')||[];var c=document.getElementById('lista-anv');if(!c)return;var hoje=new Date();var hM=hoje.getMonth();var hD=hoje.getDate();c.innerHTML=l.map(function(a,i){var niver='';var dt=a.dt||'';var nm=a.nm||'';if(dt){var p=dt.split('-');var dM=parseInt(p[1])-1;var dD=parseInt(p[2]);if(dM===hM&&dD===hD)niver='🎂 HOJE É O ANIVERSÁRIO!';}return '<div class="'+(niver?'anv-hoje-card':'')+'" style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center">'+(niver?'<div style="background:#E11D2E;color:#fff;font-size:.72rem;font-weight:800;border-radius:20px;padding:3px 8px;margin-bottom:.3rem">'+niver+'</div>':'')+'<img src="'+(a.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+a.fn+'</div>'+(dt?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+dt.split('-').reverse().join('/')+'</div>':'')+'<button class="btn bd bsm" style="margin-top:.4rem" onclick="del(\'aniversariantes\','+i+',rndAnv)">&#128465;</button><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtAnv('+i+')">&#9998;</button></div>';}).join('');}
 function addOb(){var l=DB.g('obreiros')||[];l.push({nm:document.getElementById('ob-nm').value,fn:document.getElementById('ob-fn').value,tel:document.getElementById('ob-tel').value,foto:_i['ob-foto']||''});DB.s('obreiros',l);_i['ob-foto']='';['ob-nm','ob-tel'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('ob-foto-pv').innerHTML='';rndOb();}
 function rndOb(){var l=DB.g('obreiros')||[];var c=document.getElementById('lista-ob');if(!c)return;c.innerHTML=l.map(function(o,i){var nm=o.nm||'';return '<div style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center"><img src="'+(o.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+o.fn+'</div>'+(o.tel?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+o.tel+'</div>':'')+'<div style="display:flex;gap:.3rem;justify-content:center;margin-top:.4rem"><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtOb('+i+')">✏️</button><button class="btn bd bsm" style="padding:.3rem .6rem" onclick="del(\'obreiros\','+i+',rndOb)">🗑️</button></div></div>';}).join('');var cnt=document.getElementById('cnt-ob');if(cnt)cnt.textContent=l.length;}
 
@@ -2357,8 +2359,11 @@ async function wcmUsarVideo(){
   var d=DB.g('info')||{};
   if(d.logoB64){var hl=document.getElementById('hlogo');if(hl){hl.src=d.logoB64;hl.style.display='block';}}
   rndDash();
+  anvAlerta();
   try{await DB.sync();}catch(e){}
   DB.listen();
+  anvAlerta();setInterval(anvAlerta,30*60000);
+  anvImportarDoLink();
   carregarEnsaioAdmin();
   louCarregarAdmin();
   // Re-sincronizar ao voltar para a aba (resolve PC->celular)
@@ -2371,10 +2376,54 @@ async function wcmUsarVideo(){
         var id=aba.id.replace('aba-','');
         var mapa={aniv:rndAnv,av:rndAv,ev:rndEv,or:rndOr,ser:rndSer,clt:rndClt,pas:rndPas,ob:rndOb,lid:rndLid,hor:rndHor,inf:rndInf};
         if(mapa[id])mapa[id]();
+        anvAlerta();
       }).catch(function(){});
     }
   });
 })();
+
+
+/* ═══ ANIVERSÁRIO DE HOJE: aviso vermelho no topo do painel (02/12/2026) ═══
+   Aparece em todas as telas quando alguém faz aniversário hoje, para o Pastor não esquecer.
+   Também mostra quem faz aniversário amanhã. Confere de novo a cada 30 minutos. */
+function anvDiaMes(dt){var p=String(dt||'').split('-');if(p.length===3)return [+p[1],+p[2]];if(p.length===2)return [+p[0],+p[1]];return null;}
+function anvAlerta(){
+  var box=document.getElementById('anv-alerta'),bd=document.getElementById('anv-nav-badge');if(!box)return;
+  var l=DB.g('aniversariantes')||[];if(!Array.isArray(l))l=Object.keys(l).map(function(k){return l[k];});
+  var h=new Date(),am=new Date(h.getTime()+864e5);
+  function de(d){return l.filter(function(a){var x=a&&anvDiaMes(a.dt);return x&&x[0]===d.getMonth()+1&&x[1]===d.getDate();});}
+  var hoje=de(h),amanha=de(am);
+  if(bd){bd.hidden=!hoje.length;bd.textContent=hoje.length?String(hoje.length):'';}
+  if(!hoje.length&&!amanha.length){box.hidden=true;box.innerHTML='';return;}
+  function esc2(t){return String(t||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function zap(a){var t=String(a.tel||'').replace(/\D/g,'');if(t.length>=10&&t.length<=11)t='55'+t;if(t.length<12)return '';var msg='Feliz aniversário, '+String(a.nm||'').split(' ')[0]+'! 🎂 Que Deus abençoe grandemente a sua vida. Com carinho, Pastor e Família OBPC Jd. São Fernando.';return ' <a href="https://wa.me/'+t+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">💬 Parabéns pelo WhatsApp</a>';}
+  var html='';
+  if(hoje.length)html+='<b class="t">🎂 HOJE é aniversário de '+(hoje.length>1?hoje.length+' pessoas':'1 pessoa')+'! Não esqueça de dar os parabéns.</b><div class="pess">'+hoje.map(function(a){return '<span>'+esc2(a.nm)+(a.fn?' · '+esc2(a.fn):'')+'</span>'+zap(a);}).join('')+'</div>';
+  else html+='<b class="t">🎂 Amanhã tem aniversário!</b>';
+  if(amanha.length)html+='<div class="amanha">Amanhã: '+amanha.map(function(a){return esc2(a.nm);}).join(', ')+'</div>';
+  html+='<button type="button" onclick="ir(\'aniv\',document.querySelector(&quot;#snav a[onclick*=\\&quot;aniv\\&quot;]&quot;))">Ver aniversariantes</button>';
+  box.innerHTML=html;box.hidden=false;
+  box.style.background=hoje.length?'':'linear-gradient(135deg,#A85B00,#6E3A00)';box.style.borderColor=hoje.length?'':'#FFB04D';box.style.animation=hoje.length?'':'none';
+}
+/* Cadastro de vários aniversariantes de uma vez por link (o link traz a lista; nada fica guardado no código do site).
+   Formato: painel.html#importar-aniv=<lista em base64> com [{nm, dt:'AAAA-MM-DD'}]. Pergunta antes de gravar. */
+function anvImportarDoLink(){
+  var m=location.hash.match(/importar-aniv=([A-Za-z0-9_\-]+)/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  var lista;try{var b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';lista=JSON.parse(decodeURIComponent(escape(atob(b))));}catch(e){alert('Este link de cadastro está incompleto. Peça um novo.');return;}
+  if(!Array.isArray(lista)||!lista.length)return;
+  var atual=DB.g('aniversariantes')||[];if(!Array.isArray(atual))atual=Object.keys(atual).map(function(k){return atual[k];});
+  function chave(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+  var idx={};atual.forEach(function(a,i){if(a)idx[chave(a.nm)]=i;});
+  var novos=0,atual2=0;
+  lista.forEach(function(x){if(!x||!x.nm||!/^\d{4}-\d{2}-\d{2}$/.test(x.dt||''))return;var k=chave(x.nm);
+    if(k in idx){var a=atual[idx[k]];if(a.dt!==x.dt){a.dt=x.dt;atual2++;}}
+    else{atual.push({nm:x.nm,dt:x.dt,fn:x.fn||'Membro',tel:'',foto:'',gen:x.gen||'m'});idx[k]=atual.length-1;novos++;}});
+  if(!novos&&!atual2){showToast('✅ Esses aniversariantes já estavam cadastrados.');return;}
+  if(!confirm('Cadastrar '+novos+' aniversariante(s) novo(s)'+(atual2?' e corrigir a data de '+atual2:'')+'?'))return;
+  DB.s('aniversariantes',atual);showToast('🎂 '+(novos+atual2)+' aniversariante(s) salvos!');
+  try{rndAnv();}catch(e){}anvAlerta();ir('aniv',document.querySelector('#snav a[onclick*="aniv"]'));
+}
 
 // ════════ ENSAIO DE LOUVOR ════════
 var ENS_FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc/ensaio_louvor.json';
@@ -3864,6 +3913,19 @@ input[type=file]{padding:.55rem;cursor:pointer}input[type=file]::file-selector-b
   input,textarea,select{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ═══ ANIVERSÁRIO DE HOJE EM VERMELHO (02/12/2026) ═══ */
+#anv-alerta{margin:0 0 1rem;border-radius:16px;padding:1rem 1.1rem;background:linear-gradient(135deg,#B3121F,#7A0A14);color:#fff;border:2px solid #FF5A66;box-shadow:0 10px 28px rgba(179,18,31,.45);animation:anvPisca 1.6s ease-in-out infinite}
+#anv-alerta b.t{display:block;font-size:1.15rem;margin-bottom:.35rem}
+#anv-alerta .pess{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+#anv-alerta .pess span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:.35rem .8rem;font-weight:700}
+#anv-alerta .pess a{color:#fff;text-decoration:none;background:#25D366;border-radius:999px;padding:.35rem .8rem;font-weight:700}
+#anv-alerta .amanha{margin-top:.6rem;font-size:.92rem;opacity:.92}
+#anv-alerta button{margin-top:.7rem;background:#fff;color:#B3121F;border:0;border-radius:999px;padding:.55rem 1rem;font-weight:800;cursor:pointer}
+.anv-badge{display:inline-block;min-width:1.3em;padding:0 .4em;border-radius:999px;background:#E11D2E;color:#fff;font-size:.75rem;font-weight:800;text-align:center;margin-left:.3rem}
+.anv-hoje-card{background:#FFE5E7!important;border:2px solid #E11D2E!important}
+@keyframes anvPisca{0%,100%{box-shadow:0 10px 28px rgba(179,18,31,.45)}50%{box-shadow:0 10px 34px rgba(255,60,80,.85)}}
+@media(prefers-reduced-motion:reduce){#anv-alerta{animation:none}}
 </style>
 <div id="ver-site" role="status" aria-live="polite"><span><small>Publicado no site</small><b id="vs-t"></b></span><a id="vs-a" href="index.html" target="_blank" rel="noopener">Ver no site ›</a><button type="button" onclick="this.parentNode.classList.remove('on')" aria-label="Fechar">✕</button></div>
 <script>
