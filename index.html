@@ -1989,7 +1989,8 @@ function carregar(){
 /* escuta mudanças em tempo real (gravação nova no estúdio aparece na hora) */
 function escutar(){
   if(!window.EventSource)return;
-  ['videos','campanhas','galeria','banner_culto','banner_culto_img','avisos','palavras','cultos'].forEach(function(k){try{var es=new EventSource(FB+'/'+k+'.json');var primeiro=true,t=null;function mudou(){if(primeiro){primeiro=false;return;}clearTimeout(t);t=setTimeout(carregar,1500);}es.addEventListener('put',mudou);es.addEventListener('patch',function(){primeiro=false;mudou();});es.onerror=function(){primeiro=true;};}catch(e){}});
+  /* 02/12/2026: UMA conexão só, ouvindo TUDO (painel no PC ou celular, Estúdio de Mídia). Antes eram 8 conexões e só algumas partes. */
+  try{var es=new EventSource(FB+'.json');var primeiro=true,t=null;function mudou(){if(primeiro){primeiro=false;return;}clearTimeout(t);t=setTimeout(carregar,1500);}es.addEventListener('put',mudou);es.addEventListener('patch',function(){primeiro=false;mudou();});es.onerror=function(){primeiro=true;};}catch(e){}
 }
 try{var c=JSON.parse(localStorage.getItem('obpc_site_cache')||'null');if(c)D=c;}catch(e){}
 render();irDeepLink(false);
