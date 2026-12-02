@@ -177,8 +177,9 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 </style>
 </head>
 <body>
-<header>
-  <div class="e">OBPC Jd. São Fernando</div>
+<header style="position:relative">
+  <div data-sair-aqui style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:5"></div>
+  <div class="e" style="padding-right:96px">OBPC Jd. São Fernando</div>
   <h1>Estúdio de Mídia</h1>
   <small data-versao hidden style="display:block;font-size:.72rem;opacity:.75;margin-top:2px"></small>
   <button type="button" class="quem-b" id="b-quem" hidden></button>
@@ -1325,5 +1326,6 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){atu
 })();
 </script>
 <script src="versao.js"></script>
+<script src="sair.js"></script>
 </body>
 </html>

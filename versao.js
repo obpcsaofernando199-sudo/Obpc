@@ -20,7 +20,7 @@
           var k='obpc_atualizou',ult=0;try{ult=+sessionStorage.getItem(k)||0;}catch(e){}
           if(Date.now()-ult>120000){try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
             /* recarrega pedindo a página nova (o endereço com ?v= força o navegador a não usar a cópia antiga) */
-            var u=new URL(location.href);u.searchParams.set('v',String(nova.getTime()));location.replace(u.toString());}
+            window.obpcSaindo=true;var u=new URL(location.href);u.searchParams.set('v',String(nova.getTime()));location.replace(u.toString());}
         }
       }).catch(function(){});
     }catch(e){}
