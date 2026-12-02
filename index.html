@@ -633,6 +633,8 @@ footer li a{display:inline-flex;align-items:center}
   .atalhos{grid-template-columns:repeat(auto-fit,minmax(150px,210px))!important;justify-content:center!important}
 }
 .rtv-som[hidden]{display:none!important}
+.aniv-hoje-bts{display:flex;justify-content:center;margin-top:.4rem}
+#aniv-hoje-img{background:#0C1328;min-height:200px}
 </style>
 </head>
 <body>
@@ -762,6 +764,13 @@ footer li a{display:inline-flex;align-items:center}
       <div class="tv-bts"><a class="bt bt-ouro" href="tv-obpc.html">▶ Abrir a TV OBPC Jd. São Fernando</a><button class="bt-sh" onclick="compartilhar('tv:canal')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar a TV</span></button></div>
     </div>
     <div class="grade" id="lista-tv"></div>
+  </section>
+
+  <!-- ANIVERSÁRIO DE HOJE: banner feito sozinho no dia (02/12/2026) -->
+  <section class="sec revela" id="aniv-hoje-sec" hidden>
+    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/aniv.webp" alt="" aria-hidden="true"><div><small>Hoje é dia de festa</small><h2>Feliz <em>aniversário!</em></h2></div></div></div>
+    <figure class="aniv-banner" id="aniv-hoje-fig"><img id="aniv-hoje-img" alt="" onclick="abrirFoto(this.src)"></figure>
+    <div class="aniv-hoje-bts"><button class="bt bt-wpp" onclick="anivHojeEnviar(this)">📲 Mandar parabéns no WhatsApp</button></div>
   </section>
 
   <!-- VÍDEOS DAS NOSSAS REDES: um vídeo atrás do outro, sempre passando (sem som até a pessoa tocar) -->
@@ -1491,6 +1500,30 @@ function rFotos(){
     var k=reg({s:'foto',id:hid(x.u),t:x.l||'Momentos da nossa igreja',img:x.u,tipo:'Galeria de fotos',cta:'Toque e veja as fotos',foto:x.u});
     return '<div class="foto-it" data-sh="'+k+'"><button class="foto-ab" onclick="abrirFoto(\''+esc(x.u)+'\')" aria-label="'+esc(x.l||'Foto')+'"><img src="'+esc(x.u)+'" alt="'+esc(x.l)+'" loading="lazy"></button>'+btSh(k,'canto')+'</div>';}).join('');
 }
+
+/* ═══ ANIVERSÁRIO DE HOJE (02/12/2026): no dia, o site monta o banner 3D sozinho com o nome de quem faz aniversário
+   (cadastro no painel > Aniversariantes). O botão manda o banner no WhatsApp: a pessoa escolhe o grupo da igreja. ═══ */
+var _anvH={ass:'',blob:null,nome:''};
+function anivHojeLista(){var h=new Date(),m=h.getMonth()+1,d=h.getDate();return lista(D.aniversariantes).filter(function(a){var p=String(a&&a.dt||'').split('-');if(p.length<2)return false;var mm=+(p.length===3?p[1]:p[0]),dd=+(p.length===3?p[2]:p[1]);return mm===m&&dd===d&&a.nm;});}
+function rAnivHoje(){
+  var l=anivHojeLista(),sec=document.getElementById('aniv-hoje-sec');if(!sec)return;
+  if(!l.length){sec.hidden=true;_anvH.ass='';return;}
+  var nomes=l.map(function(a){return String(a.nm).trim().split(/\s+/).filter(function(w,i){return i===0||!/^(da|de|do|das|dos|e)$/i.test(w);}).slice(0,2).join(' ');});
+  var nome=nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes[0];
+  var ass=new Date().toDateString()+'|'+nome;sec.hidden=false;if(_anvH.ass===ass)return;_anvH.ass=ass;_anvH.nome=nome;
+  var img=document.getElementById('aniv-hoje-img');img.alt='Feliz aniversário, '+nome+'!';
+  function desenha(){var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;
+    Banner3D.aniversario(cv,{nome:nome,msg:'Que Deus abençoe sua vida com saúde, paz e muitas alegrias!',rodape:'Com carinho, Família OBPC Jd. São Fernando',tema:l[0].gen||'m'}).then(function(){
+      cv.toBlob(function(b){if(!b)return;_anvH.blob=b;img.src=URL.createObjectURL(b);},'image/jpeg',.9);}).catch(function(){});}
+  if(window.Banner3D)desenha();else{var sc=document.createElement('script');sc.src='banner3d.js';sc.onload=desenha;document.head.appendChild(sc);}
+}
+function anivHojeEnviar(btn){
+  var txt='🎂 Hoje é aniversário de '+_anvH.nome+'! Vamos dar os parabéns! 🎉\n'+location.origin+location.pathname;
+  var b=_anvH.blob;
+  if(b){var f=new File([b],'aniversario.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:txt}).catch(function(){});return;}
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='aniversario.jpg';a.click();}
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
 function rAniv(){
   var m=new Date().getMonth()+1;
   var l=lista(D.aniversariantes).filter(function(a){var p=String(a.dt||'').split('-');return p.length>=2&&+(p.length===3?p[1]:p[0])===m;}).sort(function(a,b){return +String(a.dt).split('-').pop()-+String(b.dt).split('-').pop();});
@@ -1560,7 +1593,7 @@ function tocarHero(i){
     _hv.lista.splice(_hv.i,1);if(!_hv.lista.length){h.classList.remove('com-video');v.classList.remove('on');slideFotos();}else tocarHero(_hv.i);};
   var p=v.play();if(p&&p.catch)p.catch(function(){v.classList.add('on');});
 }
-function render(){AGORA=Date.now();[rInfo,rFixos,rHeroVideo,rAgendaMes,calcProx,rDestaque,rBannerCulto,rHoje,rHorarios,rProximos,rMomentos,rPodcast,rTV,rAvisos,rEventos,rPalavras,rSermoes,rCampanhas,rRedes,rRedes2,rRedesTV,rVideos,rInformativos,rFotos,rAniv,rLideres].forEach(function(f){try{f();}catch(e){console.warn(f.name,e);}});marcarPulsa();setTimeout(formatoTodos,50);}
+function render(){AGORA=Date.now();[rInfo,rFixos,rHeroVideo,rAgendaMes,calcProx,rDestaque,rBannerCulto,rHoje,rHorarios,rProximos,rMomentos,rPodcast,rTV,rAvisos,rEventos,rPalavras,rSermoes,rCampanhas,rRedes,rRedes2,rRedesTV,rVideos,rInformativos,rFotos,rAniv,rAnivHoje,rLideres].forEach(function(f){try{f();}catch(e){console.warn(f.name,e);}});marcarPulsa();setTimeout(formatoTodos,50);}
 
 /* ═════════ COMPARTILHAR ═════════
    Cada card tem um botão. Ele monta uma imagem bonita (1200×630) com a foto do próprio card,
