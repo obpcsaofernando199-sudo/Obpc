@@ -1526,8 +1526,9 @@ function anivHojeEnviar(btn){
 }
 function rAniv(){
   var m=new Date().getMonth()+1;
-  var l=lista(D.aniversariantes).filter(function(a){var p=String(a.dt||'').split('-');return p.length>=2&&+(p.length===3?p[1]:p[0])===m;}).sort(function(a,b){return +String(a.dt).split('-').pop()-+String(b.dt).split('-').pop();});
-  var bn=D.banner_aniversario,temBn=!!(bn&&bn.visivel!==false&&urlOk(bn.img));
+  /* 02/12/2026: o site só mostra aniversariante NO DIA (banner). Lista do mês desligada; banner manual some no dia seguinte. */
+  var l=[].filter(function(a){return a;}).sort(function(a,b){return +String(a.dt).split('-').pop()-+String(b.dt).split('-').pop();});
+  var bn=D.banner_aniversario,hj=new Date(),bd=new Date(+(bn&&bn.ts)||0),temBn=!!(bn&&bn.visivel!==false&&urlOk(bn.img)&&bd.getFullYear()===hj.getFullYear()&&bd.getMonth()===hj.getMonth()&&bd.getDate()===hj.getDate());
   so('aniv-sec',l.length>0||temBn);document.getElementById('aniv-mes').textContent=MESES[m-1];
   var bx=document.getElementById('aniv-banner');
   if(bx){if(temBn){var kb=reg({s:'aniv',id:'banner-'+(bn.ts||0),t:'Feliz aniversário'+(bn.nm?', '+bn.nm:'')+'!',d:bn.msg||'Deus abençoe sua vida!',img:bn.img,tipo:'Aniversariante',cta:'Deixe seu abraço',foto:bn.img});
