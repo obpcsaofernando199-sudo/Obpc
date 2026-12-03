@@ -35,14 +35,20 @@
     /* não sai no meio de uma gravação ou envio */
     try{if(window.obpcOcupado&&window.obpcOcupado()&&!confirm('Tem uma gravação ou envio em andamento. Sair mesmo assim?'))return;}catch(e){}
     saindo=true;window.obpcSaindo=true;fecha();
+    /* tranca de novo as áreas com senha (Painel do Pastor no Estúdio e páginas do financeiro) */
+    try{localStorage.removeItem('midia_pastor_ate');localStorage.removeItem('obpc_adm_ok');}catch(e){}
+    try{sessionStorage.clear();}catch(e){}
+    /* para vídeo, áudio, rádio e câmera na hora */
+    try{document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();m.removeAttribute('src');m.load();}catch(x){}});}catch(e){}
+    try{document.querySelectorAll('iframe').forEach(function(f){f.src='about:blank';});}catch(e){}
     try{window.close();}catch(e){}
-    /* se a aba não fechou: volta para antes do site; se não der, vai para o Google.
+    /* o celular não deixa o site fechar a aba: então troca o site pelo Google na mesma aba.
+       (Antes voltava no histórico e podia cair em outra página do próprio site.)
        Sem tela de "Você saiu" (pedido do Pastor, 02/12/2026). */
-    setTimeout(function(){
-      if(history.length>1){try{history.go(-(travas+1));}catch(e){}}
-      setTimeout(function(){try{location.replace('https://www.google.com/');}catch(e){}},400);
-    },150);
+    setTimeout(function(){try{location.replace('https://www.google.com/');}catch(e){location.href='https://www.google.com/';}},120);
   }
+  /* se o navegador mostrar a página de novo pelo "Voltar" (memória do navegador), ela continua saída */
+  window.addEventListener('pageshow',function(e){if(e.persisted&&livre()){location.replace('https://www.google.com/');}});
   /* botão Voltar do celular: em vez de sair, pergunta */
   function trava(){if(livre())return;try{history.pushState({obpcTrava:++travas},'',location.href);}catch(e){}}
   var armado=false;
