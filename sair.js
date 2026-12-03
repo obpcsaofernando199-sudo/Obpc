@@ -18,7 +18,7 @@
     if(document.querySelector('.obpc-sair'))return;
     var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
     var b=document.createElement('button');b.type='button';b.className='obpc-sair';b.innerHTML='<span aria-hidden="true">⏻</span> Sair';b.setAttribute('aria-label','Sair');
-    b.onclick=pergunta;var lugar=document.querySelector('[data-sair-aqui]');if(lugar){b.classList.add('obpc-sair-fixo');lugar.appendChild(b);}else document.body.appendChild(b);
+    b.onclick=sair; /* sai direto, sem perguntar (pedido do Pastor, 02/12/2026) */var lugar=document.querySelector('[data-sair-aqui]');if(lugar){b.classList.add('obpc-sair-fixo');lugar.appendChild(b);}else document.body.appendChild(b);
   }
   var aberto=null;
   function pergunta(){
