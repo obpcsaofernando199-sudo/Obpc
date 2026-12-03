@@ -36,11 +36,12 @@
     try{if(window.obpcOcupado&&window.obpcOcupado()&&!confirm('Tem uma gravação ou envio em andamento. Sair mesmo assim?'))return;}catch(e){}
     saindo=true;window.obpcSaindo=true;fecha();
     try{window.close();}catch(e){}
+    /* se a aba não fechou: volta para antes do site; se não der, sai para uma página vazia.
+       Sem tela de "Você saiu" (pedido do Pastor, 02/12/2026). */
     setTimeout(function(){
-      /* se a aba não fechou: volta para antes do site (sai dele) */
-      if(history.length>1){history.go(-(travas+1));}
-      setTimeout(function(){document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;text-align:center;font:600 18px/1.4 system-ui,sans-serif;background:#0A0B0F;color:#F4F1EA">Você saiu. 🙏<br>Pode fechar esta aba.<a href="'+location.pathname+'" style="color:#D6B266;font-size:15px">Voltar</a></div>';},700);
-    },250);
+      if(history.length>1){try{history.go(-(travas+1));}catch(e){}}
+      setTimeout(function(){try{location.replace('about:blank');}catch(e){}},400);
+    },150);
   }
   /* botão Voltar do celular: em vez de sair, pergunta */
   function trava(){if(livre())return;try{history.pushState({obpcTrava:++travas},'',location.href);}catch(e){}}
