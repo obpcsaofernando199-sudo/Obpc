@@ -4030,6 +4030,12 @@ input[type=file]{padding:.55rem;cursor:pointer}input[type=file]::file-selector-b
   };
 })();
 </script>
+<script>
+/* (08/12/2026) A Central FCosta abre o painel já numa aba: painel.html#aba=pas (Palavra do Pastor), #aba=clt etc. */
+(function(){function vai(){var m=location.hash.match(/aba=([a-z0-9_-]+)/i);if(!m||!document.getElementById('aba-'+m[1]))return;try{irPara(m[1]);}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(vai,300);});else setTimeout(vai,300);
+window.addEventListener('hashchange',vai);})();
+</script>
 <script src="versao.js" defer></script>
 </body>
 </html>
