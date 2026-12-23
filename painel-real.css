@@ -436,3 +436,5 @@
  .pr-site .com-cartaz:not(.grande) .shf-bts button{padding:1.3rem .4rem;font-size:1.1rem}
  .pr-site .shf-c.com-cartaz.grande .shf-prev.alto img:not([hidden]){max-height:none}
 }
+
+.pr-esc .cc-ls:has(.cc-rec){grid-template-columns:minmax(0,1fr)}.pr-esc .cc-rec{flex-direction:column!important;gap:.15rem!important}.pr-esc .cc-rec b{text-align:left!important}

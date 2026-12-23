@@ -13,3 +13,12 @@ window.OBPC_CAL=function(ano,mes,dias,hoje,sel){
   }
   return '<div class="cal">'+h+'</div>';
 };
+
+/* Recado escrito no lugar do ministrante ("CONFRATERNIZAÇÃO PELA MANHÃ (NÃO HAVERÁ CULTO A NOITE)"):
+   só esse campo preenchido, frase comprida e que não começa com nome de obreiro. Devolve o recado, ou '' se for escala normal. */
+window.OBPC_RECADO=function(r){
+  function t(v){return (Array.isArray(v)?v.join(' '):String(v||'')).replace(/\s+/g,' ').trim();}
+  var m=t(r.min);
+  if(m.length<25||t(r.p1)||t(r.dir)||t(r.opt)||t(r.cel))return '';
+  return /^(pr|pra|pastora?|diac|diaconisa|di[aá]cono|coop|mission[aá]ri[oa]|miss|presb|pb|ev|evang|preletora?|ir|irm[aã]o?)\b/i.test(m)?'':m;
+};
