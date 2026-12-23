@@ -404,3 +404,35 @@
 .pr-site h3 em{color:#8a5a00!important;-webkit-text-fill-color:#8a5a00;background:none!important}
 .pr-site :is(.card,.oferta,.ofertas,.papel,.prancheta,.tv-bts) .btn,.pr-site .card :is(a,button).bt-sh{margin-top:6px;margin-bottom:6px}
 .pr-esc .ef+.ef{margin-top:14px}.pr-esc :is(#eln-facil,#eln-facil2) .ef+.ef{margin-top:0}
+
+/* ── janela Compartilhar: a imagem aparece inteira e os botões cabem sem cortar ── */
+.pr-site .shf-c{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);scrollbar-width:thin;scrollbar-color:#8c959d transparent}
+.pr-site .shf-prev.alto{max-height:none;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none;text-align:center}
+.pr-site .shf-prev.alto img:not([hidden]){display:inline-block;width:auto;height:auto;max-width:100%;max-height:38vh;border-radius:8px;box-shadow:0 0 0 3px #0c0e11,0 0 0 4px #7f878e,0 6px 10px rgba(0,0,0,.5);cursor:zoom-in}
+.pr-site .shf-prev.alto:has(img[hidden]){min-height:120px}
+.pr-site .shf-lupa{display:none;margin:10px auto 0;padding:8px 14px;border:0;background:none;color:#ffd48f;font:600 1.05rem var(--ftec);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.pr-site .shf-c.com-cartaz .shf-lupa{display:block}
+.pr-site .shf-c.grande :is(.shf-bts,.shf-link){display:none}
+.pr-site .shf-c.grande .shf-prev.alto img{width:100%;max-height:none;cursor:zoom-out}
+@media(max-width:639px){
+ .pr-site .shf-bts{gap:14px}.pr-site .shf-bts button{padding:.55rem .2rem;gap:.25rem;font-size:.95rem}.pr-site .shf-bts i{width:40px;height:40px}
+ .pr-site .shf-c h4{margin-bottom:.6rem}.pr-site .shf-x{margin-top:1rem}.pr-site .shf-c{padding-bottom:1rem}
+}
+@media(min-width:700px){
+ .pr-site .shf-c.com-cartaz{max-width:900px;padding:1.2rem 1.6rem 1.5rem;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto;gap:0 32px;align-items:start}
+ .pr-site .com-cartaz .shf-alca{display:none}
+ .pr-site .com-cartaz h4{grid-area:1/2;margin:.3rem 0 1rem}
+ .pr-site .com-cartaz .shf-prev{grid-area:1/1/5/2;min-width:300px}
+ .pr-site .com-cartaz .shf-prev.alto img:not([hidden]){max-height:calc(100vh - 130px)}
+ .pr-site .com-cartaz .shf-lupa{grid-area:5/1}
+ .pr-site .com-cartaz .shf-bts{grid-area:2/2;margin-top:0}
+ .pr-site .com-cartaz .shf-link{grid-area:3/2}
+ .pr-site .com-cartaz .shf-x{grid-area:4/2/6/3;align-self:end}
+ .pr-site .shf-c.com-cartaz.grande{display:block;max-width:680px}
+}
+@media(max-width:699px){.pr-site .shf-c:not(.grande) .shf-prev.alto img:not([hidden]){max-height:max(150px,min(38vh,calc(100vh - 460px)));max-height:max(150px,min(38vh,calc(100dvh - 460px)))}}
+@media(min-width:700px){
+ .pr-site .shf-c.com-cartaz:not(.grande){max-width:980px}
+ .pr-site .com-cartaz:not(.grande) .shf-bts button{padding:1.3rem .4rem;font-size:1.1rem}
+ .pr-site .shf-c.com-cartaz.grande .shf-prev.alto img:not([hidden]){max-height:none}
+}

@@ -637,7 +637,7 @@ footer li a{display:inline-flex;align-items:center}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
-<link rel="stylesheet" href="painel-real.css?v=1">
+<link rel="stylesheet" href="painel-real.css?v=2">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=1"></script>
 </head>
@@ -992,7 +992,8 @@ footer li a{display:inline-flex;align-items:center}
   <div class="shf-c">
     <div class="shf-alca"></div>
     <h4 id="shf-tit">Compartilhar</h4>
-    <div class="shf-prev"><img id="shf-img" alt="Imagem que vai aparecer no compartilhamento" hidden><div class="shf-st" id="shf-st"></div></div>
+    <div class="shf-prev"><img id="shf-img" alt="Imagem que vai aparecer no compartilhamento" onclick="shGrande()" hidden><div class="shf-st" id="shf-st"></div></div>
+    <button type="button" class="shf-lupa" id="shf-lupa" onclick="shGrande()">Ver a imagem grande</button>
     <div class="shf-bts">
       <button class="r-wpp" onclick="shRede('wpp')"><i><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 1.9 6.8L3 29l6.8-2.1c1.9 1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm6.3 17.6c-.3.8-1.5 1.5-2.1 1.6-.6.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5.3.6.9 2.1 1 2.3.1.2.1.4 0 .6-.1.2-.2.4-.4.6l-.5.6c-.2.2-.4.4-.2.7.2.4 1 1.6 2.1 2.6 1.4 1.3 2.6 1.7 3 1.9.4.2.6.1.8-.1.2-.3.9-1.1 1.2-1.4.2-.4.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.7.4.1.3.1.9-.2 1.6z"/></svg></i>WhatsApp</button>
       <button class="r-grupo" onclick="shRede('grupo')"><i><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg></i>Grupo da igreja</button>
@@ -1685,14 +1686,14 @@ function desenharCartaz(o,icn){
   g.font='italic 500 34px '+SER;g.fillStyle='#FFE29A';g.fillText('OBPC Jd. São Fernando',P,y+6);y+=90;
   itens.forEach(function(it,i){
     var h=alt[i],x=P,w=W-P*2;
-    g.save();if(it.passou)g.globalAlpha=.55;
+    g.save();
     g.lineWidth=it.hj?4:2;g.strokeStyle=it.hj?'#F2C14E':'rgba(255,255,255,.14)';
     g.beginPath();var r=26;g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
     g.fillStyle=it.hj?'rgba(242,193,78,.16)':'rgba(255,255,255,.06)';g.fill();g.stroke();
     /* folhinha do calendário (igual à do site) */
     var cx=x+26,cy=y+24,cw=122,ch=118;
     g.fillStyle=it.hj?'#F7D774':'#F4EFE3';g.beginPath();g.moveTo(cx+14,cy);g.arcTo(cx+cw,cy,cx+cw,cy+ch,14);g.arcTo(cx+cw,cy+ch,cx,cy+ch,14);g.arcTo(cx,cy+ch,cx,cy,14);g.arcTo(cx,cy,cx+cw,cy,14);g.closePath();g.fill();
-    g.fillStyle=it.hj?'#C8902E':'#C9343B';g.fillRect(cx,cy,cw,36);
+    g.fillStyle=it.hj?'#C8902E':it.passou?'#6F7A84':'#C9343B';g.fillRect(cx,cy,cw,36); /* culto que já passou: só a faixa fica cinza; os nomes continuam nítidos */
     g.fillStyle='#fff';g.font='800 24px '+SAN;g.textAlign='center';g.textBaseline='middle';g.fillText(String(it.sem||'').toUpperCase(),cx+cw/2,cy+19);
     g.fillStyle='#1A1F2E';g.font='600 58px '+SER;g.fillText(String(it.dia),cx+cw/2,cy+78);g.textAlign='left';
     var tx=x+180,tw=w-210,ty=y+26;g.textBaseline='top';
@@ -1760,7 +1761,7 @@ function leve(u){if(/res\.cloudinary\.com/.test(u)&&u.indexOf('/image/upload/')>
 function preparar(o){
   var foto=o.img&&urlOk(o.img)&&!/^data:/.test(o.img)?o.img:'';
   var fundo=FOTOS_BIBLIA[Math.abs(parseInt(hid(o.s+o.id),36))%FOTOS_BIBLIA.length].replace('w=1920','w=1400');
-  var assin=hash53(JSON.stringify([o.s,o.id,o.t,o.d,foto,o.dt,o.h,o.l,o.linhas,o.cta,o.tipo,o.cartaz||0,o.cartazTit||'',o.cartazSub||'','v3']));
+  var assin=hash53(JSON.stringify([o.s,o.id,o.t,o.d,foto,o.dt,o.h,o.l,o.linhas,o.cta,o.tipo,o.cartaz||0,o.cartazTit||'',o.cartazSub||'','v4']));
   var cache=lerJ('obpc_sh_img');
   var r={};
   var nomeIc=o.ic3d||ICS[o.s]||'';
@@ -1804,7 +1805,7 @@ function compartilhar(k){
   j.querySelector('.r-mais').hidden=!navigator.share;
   document.getElementById('shf-tit').textContent=o.s==='site'?'Compartilhar o site':'Compartilhar';
   var im=document.getElementById('shf-img');im.removeAttribute('src');im.hidden=true;
-  var pv=im.closest('.shf-prev');if(pv)pv.classList.toggle('alto',!!o.cartaz);
+  var pv=im.closest('.shf-prev');if(pv)pv.classList.toggle('alto',!!o.cartaz);shGrande(false);j.querySelector('.shf-c').classList.toggle('com-cartaz',!!o.cartaz);j.querySelector('.shf-c').scrollTop=0;
   document.getElementById('shf-st').textContent='⏳ Preparando a imagem…';document.getElementById('shf-link').innerHTML='';
   var meu=_sh={o:o};
   preparar(o).then(function(r){if(_sh!==meu)return;meu.r=r;
@@ -1814,6 +1815,8 @@ function compartilhar(k){
     bts.forEach(function(b){b.disabled=false;});
   }).catch(function(e){console.warn(e);if(_sh!==meu)return;var l=destinoDe(o);meu.r={link:l};document.getElementById('shf-st').textContent='';document.getElementById('shf-link').innerHTML='Link: <b>'+esc(l)+'</b>';bts.forEach(function(b){b.disabled=false;});});
 }
+/* a prévia aparece inteira; um toque nela mostra em tamanho de leitura e outro volta */
+function shGrande(v){var c=document.querySelector('#shf .shf-c');v=c.classList.toggle('grande',v===undefined?!c.classList.contains('grande'):v);document.getElementById('shf-lupa').textContent=v?'Voltar aos botões':'Ver a imagem grande';c.scrollTop=0;}
 function fecharSh(){document.getElementById('shf').classList.remove('on');document.body.style.overflow='';_sh=null;}
 function arquivoImg(r){try{return r.blob?new File([r.blob],'obpc.jpg',{type:'image/jpeg'}):null;}catch(e){return null;}}
 /* A imagem vai junto: no celular (e no Windows) abre a lista de apps com a imagem + texto.
