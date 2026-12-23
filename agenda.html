@@ -344,6 +344,8 @@ body.pdfando #folha-print{display:block!important;position:fixed;left:-20000px;t
   .fp-t tr:nth-child(even) td{background:#FBF7EC}
   .fp-t td.fp-d{font-weight:900;font-size:1.25em;color:#0C1328;white-space:nowrap}
   .fp-t td.fp-d small{display:block;font-size:.6em;font-weight:800;color:#8A6A1F;letter-spacing:.08em}
+  .fp-t td{overflow-wrap:break-word}
+  .fp-t td.fp-rec{font-weight:800;letter-spacing:.02em;padding:9px 10px}
   .fp-t td.fp-c{font-weight:800;text-align:left}
   .fp-t tr.fp-dom td{background:#FFF1F2}
   .fp-t tr.fp-reg td.fp-c{color:#5B21B6}
@@ -358,9 +360,9 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="painel-real.css?v=2">
+<link rel="stylesheet" href="painel-real.css?v=3">
 <script src="icones-linha.js?v=1"></script>
-<script src="calendario.js?v=1"></script>
+<script src="calendario.js?v=2"></script>
 </head>
 <body class="pr pr-esc">
 
@@ -1704,14 +1706,15 @@ window.onload = load;
     vis.forEach(function(x){var tr=x.tr,i=x.i,d=x.d;n++;
       var dd=d.dt?new Date(d.dt+'T00:00:00'):null;
       var cls='cc'+(d.dt===hj?' hoje':'')+(d.dt&&d.dt<hj?' passou':'')+(d.reg?' regional':'');
-      var L=[['Ensaio',d.ens],['Porta',d.p1],['Dirigente',d.dir],['Celebração',d.cel],['Oportunidade',d.opt],['Ministrante',d.min]]
+      var rec=OBPC_RECADO({min:d.min,p1:d.p1,dir:d.dir,opt:d.opt,cel:d.cel});
+      var L=rec?'<div class="cc-l cc-rec"><span>Recado</span><b>'+esc(rec)+'</b></div>':[['Ensaio',d.ens],['Porta',d.p1],['Dirigente',d.dir],['Celebração',d.cel],['Oportunidade',d.opt],['Ministrante',d.min]]
         .filter(function(x){return linhas(x[1]).length;}).map(function(x){return '<div class="cc-l"><span>'+x[0]+'</span><b>'+esc(linhas(x[1]).join(', '))+'</b></div>';}).join('');
       if(d.dt){var cd=dias[d.dt]=dias[d.dt]||{n:0,t:''};cd.n++;cd.t+=(cd.t?', ':'')+(linhas(d.clt).join(' ')||'Culto');}
-      var falta=d.reg?[]:[['Porta',d.p1],['Dirigente',d.dir],['Ministrante',d.min]].filter(function(x){return !linhas(x[1]).length;}).map(function(x){return x[0].toLowerCase();});
+      var falta=d.reg||rec?[]:[['Porta',d.p1],['Dirigente',d.dir],['Ministrante',d.min]].filter(function(x){return !linhas(x[1]).length;}).map(function(x){return x[0].toLowerCase();});
       if(falta.length&&!(d.dt&&d.dt<hj))faltam++;
       h+='<div class="'+cls+'" role="button" tabindex="0" data-i="'+i+'" data-dt="'+esc(d.dt)+'">'+
         '<div class="cc-dia">'+(dd?'<b>'+('0'+dd.getDate()).slice(-2)+'</b><small>'+SEM[dd.getDay()]+'</small>':'<b>?</b><small>DATA</small>')+'</div>'+
-        '<div class="cc-info"><div class="cc-tit">'+(linhas(d.clt).length?esc(linhas(d.clt).join(' · ')):'<span class="cc-vazio">Culto sem nome</span>')+(d.dt===hj?'<span class="cc-tag" style="background:#FEF3C7;color:#8A5A00">HOJE</span>':'')+(d.reg?'<span class="cc-tag">REGIONAL</span>':'')+(d.ex?'<span class="cc-tag" style="background:#DCFCE7;color:#166534">EXEMPLO</span>':'')+'</div>'+
+        '<div class="cc-info"><div class="cc-tit">'+(linhas(d.clt).length?esc(linhas(d.clt).join(' · ')):(rec?'Recado da igreja':'<span class="cc-vazio">Culto sem nome</span>'))+(d.dt===hj?'<span class="cc-tag" style="background:#FEF3C7;color:#8A5A00">HOJE</span>':'')+(d.reg?'<span class="cc-tag">REGIONAL</span>':'')+(d.ex?'<span class="cc-tag" style="background:#DCFCE7;color:#166534">EXEMPLO</span>':'')+'</div>'+
         (d.dt?'<div class="cc-sem">'+esc(d.day||'')+'</div>':'<div class="cc-sem">Sem data — toque para escolher</div>')+
         '</div><span class="cc-ed">✏️ Mudar</span>'+
         (L?'<div class="cc-ls">'+L+'</div>':'')+(falta.length?'<div class="cc-falta">Falta escalar: '+falta.join(', ')+'</div>':'')+'</div>';
@@ -1955,16 +1958,21 @@ function montarFolha(){
   var rows=d.rows.filter(function(r){if(!r.dt)return false;var x=new Date(r.dt+'T00:00:00');return x.getMonth()===m&&x.getFullYear()===a;})
     .sort(function(p,q){return p.dt<q.dt?-1:p.dt>q.dt?1:0;});
   if(!rows.length){alert('Não há cultos com data em '+MES[m]+'.');return null;}
-  var temCel=rows.some(function(r){return String(r.cel||'').trim();});
   /* letra menor quando o mês tem muitos cultos, para caber numa folha */
   var n=rows.length,fs=n<=10?13:n<=13?11.5:n<=16?10.5:n<=20?9.5:n<=24?8.5:7.5;
+  /* coluna que está vazia no mês inteiro não entra na folha: sobra espaço para os nomes */
+  var cols=[['clt','Culto',20,1],['ensaio','Ensaio',12],['p1','Porta',13,1],['dir','Dirigente',13,1],['cel','Celebração',11],['opt','Oportunidade',13],['min','Ministrante',14,1]]
+    .filter(function(c){return c[3]||rows.some(function(r){return String(r[c[0]]||'').trim();});});
+  if(cols.length<=5&&n<=9)fs=15; /* poucos cultos e colunas: letra maior para o quadro de avisos */
+  var soma=9+cols.reduce(function(t,c){return t+c[2];},0),larg=function(p){return '<col style="width:'+(p*100/soma).toFixed(2)+'%">';};
   var h='<div class="fp-topo"><img src="logo_obpc_transparente.png" alt=""><div><div class="fp-igreja">'+esc(d.church||'O Brasil Para Cristo — Jd. São Fernando')+'</div><div class="fp-tema">'+esc(d.theme||'')+'</div></div>'+
     '<div class="fp-mes"><small>ESCALA DO MÊS</small>'+MES[m]+' '+a+'</div></div>'+
-    '<table class="fp-t" style="font-size:'+fs+'pt"><colgroup><col style="width:9%"><col style="width:'+(temCel?17:20)+'%"><col style="width:12%"><col style="width:13%"><col style="width:13%">'+(temCel?'<col style="width:10%">':'')+'<col style="width:13%"><col style="width:13%"></colgroup>'+
-    '<thead><tr><th>Data</th><th>Culto</th><th>Ensaio</th><th>Porta</th><th>Dirigente</th>'+(temCel?'<th>Celebração</th>':'')+'<th>Oportunidade</th><th>Ministrante</th></tr></thead><tbody>'+
-    rows.map(function(r){var x=new Date(r.dt+'T00:00:00');
-      return '<tr class="'+(x.getDay()===0?'fp-dom ':'')+(r.origem==='regional'?'fp-reg':'')+'"><td class="fp-d">'+('0'+x.getDate()).slice(-2)+'/'+('0'+(x.getMonth()+1)).slice(-2)+'<small>'+SEM[x.getDay()]+'</small></td>'+
-        '<td class="fp-c">'+nomes(r.clt)+'</td><td>'+nomes(r.ensaio)+'</td><td>'+nomes(r.p1)+'</td><td>'+nomes(r.dir)+'</td>'+(temCel?'<td>'+nomes(r.cel)+'</td>':'')+'<td>'+nomes(r.opt)+'</td><td>'+nomes(r.min)+'</td></tr>';}).join('')+
+    '<table class="fp-t" lang="pt-BR" style="font-size:'+fs+'pt"><colgroup>'+larg(9)+cols.map(function(c){return larg(c[2]);}).join('')+'</colgroup>'+
+    '<thead><tr><th>Data</th>'+cols.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'</tr></thead><tbody>'+
+    rows.map(function(r){var x=new Date(r.dt+'T00:00:00'),rec=OBPC_RECADO(r),cel;
+      if(rec){var c0=String(r.clt||'').trim()?1:0;cel=(c0?'<td class="fp-c">'+nomes(r.clt)+'</td>':'')+'<td class="fp-rec" colspan="'+(cols.length-c0)+'">'+esc(rec)+'</td>';}
+      else cel=cols.map(function(c){return '<td'+(c[0]==='clt'?' class="fp-c"':'')+'>'+nomes(r[c[0]])+'</td>';}).join('');
+      return '<tr class="'+(x.getDay()===0?'fp-dom ':'')+(r.origem==='regional'?'fp-reg':'')+'"><td class="fp-d">'+('0'+x.getDate()).slice(-2)+'/'+('0'+(x.getMonth()+1)).slice(-2)+'<small>'+SEM[x.getDay()]+'</small></td>'+cel+'</tr>';}).join('')+
     '</tbody></table><div class="fp-pe"><span>Igreja O Brasil Para Cristo — Jd. São Fernando</span><span>obpcsaofernando199-sudo.github.io/Obpc</span></div>';
   var f=document.getElementById('folha-print');f.innerHTML=h;
   return {f:f,nome:'Escala-OBPC-'+MES[m]+'-'+a,titulo:'Escala '+MES[m]+' '+a};

@@ -637,9 +637,9 @@ footer li a{display:inline-flex;align-items:center}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
-<link rel="stylesheet" href="painel-real.css?v=2">
+<link rel="stylesheet" href="painel-real.css?v=3">
 <script src="icones-linha.js?v=1"></script>
-<script src="calendario.js?v=1"></script>
+<script src="calendario.js?v=2"></script>
 </head>
 <body class="pr pr-site">
 
@@ -1173,7 +1173,7 @@ function agVer(dia){_agDia=_agDia===dia?'':dia;rAgendaMes();if(_agDia&&innerWidt
 document.getElementById('ag-cal').addEventListener('click',function(e){var b=e.target.closest('[data-dia]');if(b)agVer(b.getAttribute('data-dia'));});
 /* nomes podem vir um por linha: junta com vírgula */
 function nomesDe(v){return (Array.isArray(v)?v:String(v||'').split('\n')).map(function(x){return String(x||'').trim();}).filter(Boolean).join(', ');}
-function papeisDe(r){return [['Dirigente',r.dir],['Ministrante',r.min],['Celebração da Ceia',r.cel],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].map(function(c){var v=nomesDe(c[1]);return v?[c[0],v]:null;}).filter(Boolean);}
+function papeisDe(r){var rec=OBPC_RECADO(r);return (rec?[['Recado',rec],['Ensaio',r.ensaio]]:[['Dirigente',r.dir],['Ministrante',r.min],['Celebração da Ceia',r.cel],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]]).map(function(c){var v=nomesDe(c[1]);return v?[c[0],v]:null;}).filter(Boolean);}
 /* horário do culto: vem de "Horários dos cultos" do painel, quando há só um culto naquele dia da semana */
 function horaDe(d){var l=lista(D.horarios).filter(function(x){return DIA_IDX[String(x.dia||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').slice(0,3)]===d.getDay();});return l.length===1?String(l[0].h||''):'';}
 function mesPublicado(){var o=D.escala_pro||{},a=D.escala_agenda||{};var m=o.periodoMes!==undefined?o.periodoMes:a.mes,y=o.periodoAno!==undefined?o.periodoAno:a.ano;if(m===undefined||m===null||y===undefined||y===null||isNaN(+m)||isNaN(+y))return '';return y+'-'+String(+m+1).padStart(2,'0');}
@@ -1201,11 +1201,11 @@ function rAgendaMes(){
   document.getElementById('ag-cal').innerHTML=OBPC_CAL(ano,hm,dias,hs,_agDia);
   var D3=['dom','seg','ter','qua','qui','sex','sáb'];
   /* cartaz da agenda completa (todos os cultos do mês) */
-  var cartaz=doMes.map(function(r){var d=dt(r.dt);return {dia:d.getDate(),sem:D3[d.getDay()],tit:nomesDe(r.clt)||'Culto',linhas:papeisDe(r).slice(0,3).map(function(p){return p[0]+': '+p[1];}),hj:r.dt===hs,passou:r.dt<hs};});
+  var cartaz=doMes.map(function(r){var d=dt(r.dt);return {dia:d.getDate(),sem:D3[d.getDay()],tit:nomesDe(r.clt)||(OBPC_RECADO(r)?'Recado da igreja':'Culto'),linhas:papeisDe(r).slice(0,3).map(function(p){return p[0]+': '+p[1];}),hj:r.dt===hs,passou:r.dt<hs};});
   var frente=doMes.filter(function(r){return r.dt>=hs;});
   reg({s:'agenda',id:'mes',t:'Agenda de '+MESES[hm],d:'Cultos e programações do mês na OBPC Jd. São Fernando. Venha adorar conosco!',tipo:'Agenda do mês',cta:'Toque e veja a agenda',linhas:frente.slice(0,5).map(function(r){var d=dt(r.dt);return d.getDate()+' '+D3[d.getDay()]+'  ·  '+(nomesDe(r.clt)||'Culto');}),cartaz:cartaz,cartazTit:'Agenda de '+MESES[hm],ic3d:'agenda'});
   document.getElementById('ag-mais').querySelector('span').textContent=_agTudo?'Fechar a agenda':'Ver a agenda completa do mês';
-  function cartao(r){var d=dt(r.dt),hj=r.dt===hs,ps=papeisDe(r),tit=nomesDe(r.clt)||'Culto',h=horaDe(d);
+  function cartao(r){var d=dt(r.dt),hj=r.dt===hs,ps=papeisDe(r),tit=nomesDe(r.clt)||(OBPC_RECADO(r)?'Recado da igreja':'Culto'),h=OBPC_RECADO(r)?'':horaDe(d);
     var sub=ps.slice(0,2).map(function(p){return p[0]+': '+p[1];}).join(' · ');
     var k=reg({s:'agenda',id:idDe(r.dt,Array.isArray(r.clt)?r.clt.join(', '):(r.clt||'')),t:tit,d:sub,dt:r.dt,tipo:hj?'Escala de hoje':'Agenda da igreja',cta:'Venha adorar conosco',linhas:ps.length?ps.slice(0,5).map(function(p){return p[0]+': '+p[1];}):null,cartaz:[{dia:d.getDate(),sem:D3[d.getDay()],tit:tit,linhas:ps.map(function(p){return p[0]+': '+p[1];}),hj:hj}],cartazTit:hj?'Agenda de hoje':'Agenda da igreja',cartazSub:DIAS[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()],ic3d:'escala'});
     return '<article class="ag-item'+(hj?' hj':'')+(r.dt<hs?' passou':'')+'" data-sh="'+k+'"><div class="ag-dia"><small>'+D3[d.getDay()]+'</small><b>'+d.getDate()+'</b></div><div class="ag-txt"><b>'+esc(tit)+'</b><span class="ag-qd">'+DIAS[d.getDay()]+(h?' · '+esc(h):'')+(hj?'<em class="ag-hoje">Hoje</em>':r.dt===proxDt?'<em class="ag-hoje">Próximo</em>':'')+'</span></div>'+btSh(k,'ic')+
@@ -1226,11 +1226,11 @@ function rHoje(){
   if(!rows.length)rows=lista(D.escala_agenda&&D.escala_agenda.rows).filter(function(r){return r.dt===hs;});
   var html='<div class="data">'+DIAS[h.getDay()]+', '+h.getDate()+' de '+MESES[h.getMonth()]+'</div><h3>Agenda de hoje</h3>';
   if(!rows.length)html+='<p class="hoje-vazio">Hoje não há culto na escala. Veja ao lado os horários da semana.</p>';
-  else rows.forEach(function(r){[['Culto / evento',r.clt],['Dirigente',r.dir],['Ministrante',r.min],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].forEach(function(c){var v=c[1];if(Array.isArray(v))v=v.join(', ');if(v)html+='<div class="hoje-lin"><span>'+c[0]+'</span><b>'+esc(v)+'</b></div>';});});
+  else rows.forEach(function(r){[['Culto / evento',r.clt]].concat(papeisDe(r)).forEach(function(c){var v=c[1];if(Array.isArray(v))v=v.join(', ');if(v)html+='<div class="hoje-lin"><span>'+c[0]+'</span><b>'+esc(v)+'</b></div>';});});
   /* O botão deste card compartilha a ESCALA DE HOJE (antes mandava os horários da semana, que não tinham nada a ver) */
   var k;
   if(rows.length){
-    var esc1=[];rows.forEach(function(r){[['Dirigente',r.dir],['Ministrante',r.min],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].forEach(function(c){var v=c[1];if(Array.isArray(v))v=v.join(', ');if(v)esc1.push(c[0]+': '+v);});});
+    var esc1=[];rows.forEach(function(r){papeisDe(r).forEach(function(c){var v=c[1];if(Array.isArray(v))v=v.join(', ');if(v)esc1.push(c[0]+': '+v);});});
     var nomes=rows.map(function(r){var v=r.clt;if(Array.isArray(v))v=v.join(', ');return v||'Culto';});
     var D3h=['dom','seg','ter','qua','qui','sex','sáb'];
     k=reg({s:'hoje',id:hs,t:nomes.join(' · '),d:esc1.join(' · ')||'Escala do culto de hoje na OBPC Jd. São Fernando.',dt:hs,tipo:'Escala de hoje',cta:'Venha adorar conosco',linhas:esc1.slice(0,5),ic3d:'escala',
