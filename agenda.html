@@ -355,8 +355,14 @@ body.pdfando #folha-print{display:block!important;position:fixed;left:-20000px;t
 @media (min-width:821px){body:not(.exportando){max-width:780px;margin:0 auto}body:not(.exportando) .top-nav,body:not(.exportando) #save-bar,body:not(.exportando) #filter-panel,body:not(.exportando) #scale-sheet,body:not(.exportando) #toolbar-selection,body:not(.exportando) #active-filter-badge{width:auto!important;max-width:100%}}
 body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:inline-block}
 </style>
+<!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel-real.css?v=1">
+<script src="icones-linha.js?v=1"></script>
+<script src="calendario.js?v=1"></script>
 </head>
-<body>
+<body class="pr pr-esc">
 
 <div class="top-nav">
   <div style="display:flex;gap:8px;">
@@ -393,7 +399,7 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
   <div class="filter-tabs">
     <button class="filter-tab active" onclick="switchTab('obreiro')">👤 POR OBREIRO</button>
     <button class="filter-tab" onclick="switchTab('data')">📅 POR DATA</button>
-    <button class="filter-tab" onclick="switchTab('culto')">⛪ POR CULTO</button>
+    <button class="filter-tab" onclick="switchTab('culto')">📋 POR CULTO</button>
     <button class="filter-tab" onclick="switchTab('atividade')">🎯 POR ATIVIDADE</button>
   </div>
   <div id="tab-obreiro" class="filter-row">
@@ -420,7 +426,7 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
     </div>
   </div>
   <div id="tab-culto" class="filter-row" style="display:none">
-    <label>⛪ CULTO:</label>
+    <label>📋 CULTO:</label>
     <select id="sel-culto" class="filter-select" onchange="applyFilter()"><option value="">— Selecione —</option></select>
     <div class="filter-actions">
       <button class="btn btn-screenshot-f" onclick="gerarFotoFiltro()">📲 Gerar Foto</button>
@@ -493,7 +499,8 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
     </thead>
     <tbody id="tableBody"></tbody>
   </table>
-  <div id="ajuda-cel">👆 <b>Toque num culto</b> para mudar quem participa.</div>
+  <div id="esc-cal"></div>
+  <div id="ajuda-cel"><b>Toque num culto</b> para mudar quem participa.</div>
   <div id="lista-cel" aria-live="polite"></div>
 </div>
 
@@ -1347,6 +1354,12 @@ function applyRowColor(row,day){
 function save(){
   // Autosave = rascunho local. Só vai para o site quando clicar em "SALVAR AGENDA".
   var dados=coletarDados();
+  if(_suprimirAuto){
+    /* só abriu a página e completou as datas da Regional: ninguém mudou nada. Guarda com o carimbo antigo e sem "pendente",
+       senão um aparelho com cópia velha passava por cima da escala nova e parava de receber as mudanças do outro. */
+    var ant=0;try{ant=JSON.parse(localStorage.getItem('obpc_1click_scale_v4')).ts||0;}catch(e){}
+    dados.ts=ant;localStorage.setItem('obpc_1click_scale_v4',JSON.stringify(dados));return;
+  }
   localStorage.setItem('obpc_1click_scale_v4',JSON.stringify(dados));
   if(currentTab==='data')populateDatasSelect();
   marcarPendente(true);
@@ -1684,7 +1697,7 @@ window.onload = load;
   var SEM=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
   function hojeISO(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   function render(){
-    if(!box)return;var hj=hojeISO(),h='',n=0;
+    if(!box)return;var hj=hojeISO(),h='',n=0,dias={},faltam=0;
     /* em ordem de data (só na tela; a tabela não muda) */
     var vis=[].map.call(tb.children,function(tr,i){return {tr:tr,i:i,d:dadosDa(tr)};}).filter(function(x){var c=x.tr.classList;return !c.contains('row-mes-oculto')&&!c.contains('row-filtered-out')&&!c.contains('row-no-match');});
     vis.sort(function(a,b){return (a.d.dt||'9999')<(b.d.dt||'9999')?-1:(a.d.dt||'9999')>(b.d.dt||'9999')?1:a.i-b.i;});
@@ -1693,15 +1706,22 @@ window.onload = load;
       var cls='cc'+(d.dt===hj?' hoje':'')+(d.dt&&d.dt<hj?' passou':'')+(d.reg?' regional':'');
       var L=[['Ensaio',d.ens],['Porta',d.p1],['Dirigente',d.dir],['Celebração',d.cel],['Oportunidade',d.opt],['Ministrante',d.min]]
         .filter(function(x){return linhas(x[1]).length;}).map(function(x){return '<div class="cc-l"><span>'+x[0]+'</span><b>'+esc(linhas(x[1]).join(', '))+'</b></div>';}).join('');
-      h+='<div class="'+cls+'" role="button" tabindex="0" data-i="'+i+'">'+
+      if(d.dt){var cd=dias[d.dt]=dias[d.dt]||{n:0,t:''};cd.n++;cd.t+=(cd.t?', ':'')+(linhas(d.clt).join(' ')||'Culto');}
+      var falta=d.reg?[]:[['Porta',d.p1],['Dirigente',d.dir],['Ministrante',d.min]].filter(function(x){return !linhas(x[1]).length;}).map(function(x){return x[0].toLowerCase();});
+      if(falta.length&&!(d.dt&&d.dt<hj))faltam++;
+      h+='<div class="'+cls+'" role="button" tabindex="0" data-i="'+i+'" data-dt="'+esc(d.dt)+'">'+
         '<div class="cc-dia">'+(dd?'<b>'+('0'+dd.getDate()).slice(-2)+'</b><small>'+SEM[dd.getDay()]+'</small>':'<b>?</b><small>DATA</small>')+'</div>'+
         '<div class="cc-info"><div class="cc-tit">'+(linhas(d.clt).length?esc(linhas(d.clt).join(' · ')):'<span class="cc-vazio">Culto sem nome</span>')+(d.dt===hj?'<span class="cc-tag" style="background:#FEF3C7;color:#8A5A00">HOJE</span>':'')+(d.reg?'<span class="cc-tag">REGIONAL</span>':'')+(d.ex?'<span class="cc-tag" style="background:#DCFCE7;color:#166534">EXEMPLO</span>':'')+'</div>'+
         (d.dt?'<div class="cc-sem">'+esc(d.day||'')+'</div>':'<div class="cc-sem">Sem data — toque para escolher</div>')+
-        (L||'<div class="cc-vazio">Ninguém escalado ainda</div>')+
-        '<span class="cc-ed">✏️ Toque para mudar</span></div></div>';
+        '</div><span class="cc-ed">✏️ Mudar</span>'+
+        (L?'<div class="cc-ls">'+L+'</div>':'')+(falta.length?'<div class="cc-falta">Falta escalar: '+falta.join(', ')+'</div>':'')+'</div>';
     });
+    var cx=$('esc-cal');if(cx)cx.innerHTML=OBPC_CAL(periodoAtual.getFullYear(),periodoAtual.getMonth(),dias,hj,'')+
+      '<p class="esc-res">'+(n===1?'1 culto':n+' cultos')+' no mês'+(faltam?' · '+faltam+' com gente faltando':n?' · escala completa':'')+'</p>';
     box.innerHTML=n?h:'<div class="cc-nada">Nenhum culto neste mês.<br>Toque em <b>➕ Novo Culto</b> lá em cima.</div>';
   }
+  $('esc-cal').addEventListener('click',function(e){var b=e.target.closest('[data-dia]');if(!b)return;var c=box.querySelector('[data-dt="'+b.getAttribute('data-dia')+'"]');if(!c)return;
+    c.scrollIntoView({behavior:'smooth',block:'center'});[].forEach.call(box.querySelectorAll('.alvo'),function(x){x.classList.remove('alvo');});c.classList.add('alvo');});
   var rt;function agenda(){clearTimeout(rt);rt=setTimeout(render,60);}
   new MutationObserver(agenda).observe(tb,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-raw','data-cel','data-origem']});
   tb.addEventListener('change',agenda);
@@ -1816,7 +1836,7 @@ window.onload = load;
   var h=cx.querySelector('h2');h.textContent='👥 Nomes e cultos';
   var ui=document.createElement('div');
   ui.innerHTML='<div class="lx-sub">Estes nomes aparecem para tocar na hora de montar a escala.</div>'+
-    '<div class="lx-abas"><button type="button" class="lx-aba" data-l="list-obreiros">👤 Obreiros</button><button type="button" class="lx-aba" data-l="list-cultos">⛪ Cultos</button></div>'+
+    '<div class="lx-abas"><button type="button" class="lx-aba" data-l="list-obreiros">👤 Obreiros</button><button type="button" class="lx-aba" data-l="list-cultos">📋 Cultos</button></div>'+
     '<form class="lx-add"><input id="lx-novo" autocomplete="off" enterkeyhint="done"><button type="submit">➕ Pôr</button></form>'+
     '<div class="lx-conta" id="lx-conta"></div><div class="lx-lista" id="lx-lista"></div>';
   h.parentNode.insertBefore(ui,h.nextSibling);
@@ -1854,7 +1874,7 @@ window.onload = load;
   function linhas(v){return String(v||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);}
   function lista(id){return linhas($(id).value);}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  var CAMPOS=[['eln-clt','⛪','Culto','list-cultos',1,'Qual é o culto?','Toque no culto. Se não estiver na lista, escreva embaixo.'],
+  var CAMPOS=[['eln-clt','📋','Culto','list-cultos',1,'Qual é o culto?','Toque no culto. Se não estiver na lista, escreva embaixo.'],
     ['eln-p1','🚪','Porta (recepção)','list-obreiros',0,'Quem fica na porta?','Toque nos nomes. Pode escolher mais de um.'],
     ['eln-dir','🎤','Dirigente','list-obreiros',0,'Quem dirige o culto?','Toque no nome.'],
     ['eln-cel','🍷','Celebração da Ceia','list-obreiros',0,'Quem celebra a Santa Ceia?','Toque no nome.'],

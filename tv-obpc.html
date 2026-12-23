@@ -164,7 +164,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 <header class="top">
-  <a class="brand" onclick="goHome()"><div class="lg" id="lg">⛪</div><span class="yt">▶</span><h1>TV OBPC<small>Jd. São Fernando</small></h1></a>
+  <a class="brand" onclick="goHome()"><div class="lg" id="lg">📖</div><span class="yt">▶</span><h1>TV OBPC<small>Jd. São Fernando</small></h1></a>
   <div class="sr"><input id="q" type="search" placeholder="Pesquisar" aria-label="Pesquisar" oninput="Q=this.value;render()"></div>
   <button class="ib" id="sh" title="Compartilhar a TV" aria-label="Compartilhar a TV OBPC Jd. São Fernando">↗</button><button class="ib" id="th" title="Tema" aria-label="Alternar tema">◐</button>
 </header>
@@ -344,7 +344,7 @@ function render(){
     const c=document.createElement('div');c.className='card'+(v.u?' urg':'');c.tabIndex=0;c.appendChild(thumb(v));
     const seen=pct(v)>=92?' · <span class="seen">Visto</span>':'';
     const t=document.createElement('div');t.className='ct';
-    t.innerHTML='<div class="lg">⛪</div><div><h3 class="tt">'+esc(v.t)+'</h3><div class="mt">'+esc(v.p?(v.a||'Palavra do Pastor'):NOME)+'</div><div class="mt">'+esc(ago(v.d,v.ts))+seen+'</div></div>';
+    t.innerHTML='<div class="lg">📖</div><div><h3 class="tt">'+esc(v.t)+'</h3><div class="mt">'+esc(v.p?(v.a||'Palavra do Pastor'):NOME)+'</div><div class="mt">'+esc(ago(v.d,v.ts))+seen+'</div></div>';
     c.appendChild(t);c.onclick=()=>{location.hash=v.id;};
     c.onkeydown=ev=>{if(ev.key==='Enter')location.hash=v.id;};
     g.appendChild(c);
@@ -499,5 +499,7 @@ setInterval(()=>carregar(true),30000);
 /* vídeo novo aparece na hora: escuta o Firebase ao vivo (antes só olhava a cada 90 s) */
 (function(){if(!window.EventSource)return;let t=null;['videos'].forEach(k=>{try{const es=new EventSource(FB+k+'.json');let pri=true;const mud=()=>{if(pri){pri=false;return;}clearTimeout(t);t=setTimeout(()=>carregar(true),800);};es.addEventListener('put',mud);es.addEventListener('patch',mud);}catch(e){}});})();
 </script>
+<script src="icones-linha.js?v=1" defer></script>
+<script src="painel-real.js?v=1" defer></script>
 </body>
 </html>

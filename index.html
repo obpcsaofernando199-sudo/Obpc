@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 /* ═══════════ OBPC JD. SÃO FERNANDO ═══════════
    Visual "Noite & Ouro": céu noturno, luz dourada saindo da Bíblia.
@@ -636,8 +636,12 @@ footer li a{display:inline-flex;align-items:center}
 .aniv-hoje-bts{display:flex;justify-content:center;margin-top:.4rem}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
 </style>
+<!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
+<link rel="stylesheet" href="painel-real.css?v=1">
+<script src="icones-linha.js?v=1"></script>
+<script src="calendario.js?v=1"></script>
 </head>
-<body>
+<body class="pr pr-site">
 
 <!-- Desenhos da Bíblia (sem cruz, sem santos) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -668,17 +672,15 @@ footer li a{display:inline-flex;align-items:center}
     <button class="topo-radio" onclick="radioTocar()"><span class="pulso"></span>Rádio ao vivo</button>
   </div>
   <nav class="menu" aria-label="Seções do site">
-    <a href="#agenda" onclick="agTudo(true)"><img class="ic3d" src="icones/agenda.webp" alt="" aria-hidden="true">Agenda do mês</a><a href="#radio"><img class="ic3d" src="icones/radio.webp" alt="" aria-hidden="true">Rádio</a><a href="#momentos"><img class="ic3d" src="icones/camera.webp" alt="" aria-hidden="true">Momentos do culto</a><a href="#podcast"><img class="ic3d" src="icones/microfone.webp" alt="" aria-hidden="true">Podcast</a><a href="#tv"><img class="ic3d" src="icones/tv.webp" alt="" aria-hidden="true">TV OBPC Jd. São Fernando</a><a href="#cultos"><img class="ic3d" src="icones/relogio.webp" alt="" aria-hidden="true">Cultos</a><a href="#avisos"><img class="ic3d" src="icones/avisos.webp" alt="" aria-hidden="true">Avisos</a><a href="#eventos"><img class="ic3d" src="icones/eventos.webp" alt="" aria-hidden="true">Eventos</a><a href="#palavra"><img class="ic3d" src="icones/biblia.webp" alt="" aria-hidden="true">Palavra do Pastor</a><a href="#campanhas"><img class="ic3d" src="icones/avisos.webp" alt="" aria-hidden="true">Campanhas</a><a href="#videos"><img class="ic3d" src="icones/video.webp" alt="" aria-hidden="true">Vídeos</a><a href="#fotos"><img class="ic3d" src="icones/fotos.webp" alt="" aria-hidden="true">Fotos</a><a href="#oracao"><img class="ic3d" src="icones/oracao.webp" alt="" aria-hidden="true">Oração</a><a href="#contribua"><img class="ic3d" src="icones/coracao.webp" alt="" aria-hidden="true">Contribua</a><a href="#contato"><img class="ic3d" src="icones/celular.webp" alt="" aria-hidden="true">Contato</a>
+    <a href="#agenda" onclick="agTudo(true)"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg>Agenda do mês</a><a href="#radio"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l-9.371 3.749a1 1 0 0 0 -.629 .928v11.323a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-11a1 1 0 0 0 -1 -1h-14.5"/><path d="M4 12h16"/><path d="M7 12v-2"/><path d="M17 16v.01"/><path d="M13 16v.01"/></svg>Rádio</a><a href="#momentos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>Momentos do culto</a><a href="#podcast"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg>Podcast</a><a href="#tv"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg>TV OBPC Jd. São Fernando</a><a href="#cultos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg>Cultos</a><a href="#avisos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/></svg>Avisos</a><a href="#eventos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21h-5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v3.5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h11"/><path d="M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138"/></svg>Eventos</a><a href="#palavra"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg>Palavra do Pastor</a><a href="#campanhas"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/></svg>Campanhas</a><a href="#videos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/><path d="M4 8l4 0"/><path d="M4 16l4 0"/><path d="M4 12l16 0"/><path d="M16 8l4 0"/><path d="M16 16l4 0"/></svg>Vídeos</a><a href="#fotos"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg>Fotos</a><a href="#oracao"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg>Oração</a><a href="#contribua"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg>Contribua</a><a href="#contato"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"/><path d="M11 4h2"/><path d="M12 17v.01"/></svg>Contato</a>
   </nav>
 </header>
 
 <section class="hero">
   <div class="hero-fotos" aria-hidden="true"><img class="hero-foto" alt=""><img class="hero-foto" alt=""></div>
   <div class="hero-veu"></div>
-  <canvas id="estrelas"></canvas>
-  <div class="raios"></div>
-  <div class="halo"></div>
-  <span class="hero-tag"><img class="ic3d" src="icones/pomba.webp" alt="" aria-hidden="true">Igreja O Brasil para Cristo</span>
+  <span class="hero-tag"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304"/><path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009"/></svg>Igreja O Brasil para Cristo</span>
+  <svg class="rel-parede" id="rel-parede" viewBox="0 0 100 100" aria-hidden="true"></svg>
   <h1 id="hero-nome"><em>Jd. São Fernando</em></h1>
   <p id="hero-bv">Bem-vindo! A paz do Senhor esteja com você. Aqui você é recebido como família.</p>
   <a class="hero-janela" href="tv-obpc.html" aria-label="Assistir na TV OBPC Jd. São Fernando"><span class="hj-selo"><b></b>Agora na TV OBPC Jd. São Fernando</span><video class="hero-video" id="hero-video" muted playsinline autoplay preload="auto" disablepictureinpicture disableremoteplayback></video><span class="hj-ver">▶ Assistir</span></a>
@@ -701,26 +703,33 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- BOTÕES EM DESTAQUE -->
   <div class="destaques revela">
-    <a class="atalho dq" href="biblia-harpa.html"><span><img class="ic3d" src="icones/biblia.webp" alt="" aria-hidden="true"></span>Bíblia</a>
-    <a class="atalho dq" href="biblia-harpa.html#harpa"><span><img class="ic3d" src="icones/pergaminho.webp" alt="" aria-hidden="true"></span>Harpa Cristã</a>
-    <button type="button" class="atalho dq" onclick="agTudo(true)"><span><img class="ic3d" src="icones/agenda.webp" alt="" aria-hidden="true"></span>Abrir agenda</button>
+    <a class="atalho dq" href="biblia-harpa.html"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></span>Bíblia</a>
+    <a class="atalho dq" href="biblia-harpa.html#harpa"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/></svg></span>Harpa Cristã</a>
+    <button type="button" class="atalho dq" onclick="agTudo(true)"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg></span>Abrir agenda</button>
   </div>
 
   <!-- AGENDA: só aparece no dia de culto (escala de hoje) ou quando a pessoa toca em "Abrir agenda" -->
   <section class="agenda revela" id="agenda" data-sh="agenda:mes" hidden>
     <div class="agenda-cab">
-      <div class="cab-ic"><img class="ic3d sec-ic" src="icones/agenda.webp" alt="" aria-hidden="true"><div><small>Consulte sempre</small><h2>Agenda de <em id="ag-mes">mês</em></h2></div></div>
+      <div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg><div><small>Consulte sempre</small><h2>Agenda de <em id="ag-mes">mês</em></h2></div></div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="bt-sh" onclick="compartilhar('agenda:mes')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar a agenda completa</span></button></div>
     </div>
-    <div class="ag-lista" id="ag-lista"></div>
-    <button type="button" class="bt bt-ouro bt-grande" id="ag-mais" onclick="agTudo()"><img class="ic3d" src="icones/agenda.webp" alt="" aria-hidden="true"><span>Ver a agenda completa do mês</span></button>
+    <div class="ag-corpo">
+      <div class="ag-lado" id="ag-lado">
+        <div class="ag-nav"><button type="button" onclick="agMes(-1)" aria-label="Mês anterior">‹</button><strong id="ag-visor" aria-live="polite"></strong><button type="button" onclick="agMes(1)" aria-label="Próximo mês">›</button></div>
+        <div id="ag-cal"></div>
+        <p class="cal-leg"><span><i class="l1"></i>Tem culto</span><span><i class="l2"></i>Hoje</span><span><i class="l3"></i>Já passou</span></p>
+      </div>
+      <div class="ag-lista" id="ag-lista"></div>
+    </div>
+    <button type="button" class="bt bt-ouro bt-grande" id="ag-mais" onclick="agTudo()"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg><span>Ver a agenda completa do mês</span></button>
   </section>
 
   <div class="atalhos revela">
-    <a class="atalho" href="#tv"><span><img class="ic3d" src="icones/tv.webp" alt="" aria-hidden="true"></span>TV OBPC Jd. São Fernando</a>
-    <a class="atalho" href="#oracao"><span><img class="ic3d" src="icones/oracao.webp" alt="" aria-hidden="true"></span>Pedir oração</a>
-    <a class="atalho" href="#visita"><span><img class="ic3d" src="icones/visita.webp" alt="" aria-hidden="true"></span>Visita do pastor</a>
-    <a class="atalho" href="#contribua"><span><img class="ic3d" src="icones/coracao.webp" alt="" aria-hidden="true"></span>Dízimos e ofertas</a>
+    <a class="atalho" href="#tv"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg></span>TV OBPC Jd. São Fernando</a>
+    <a class="atalho" href="#oracao"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg></span>Pedir oração</a>
+    <a class="atalho" href="#visita"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304"/><path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009"/></svg></span>Visita do pastor</a>
+    <a class="atalho" href="#contribua"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span>Dízimos e ofertas</a>
   </div>
 
   <!-- RÁDIO OBPC -->
@@ -737,7 +746,7 @@ footer li a{display:inline-flex;align-items:center}
       </div>
       <div class="eq" id="radio-eq"></div>
       <div class="radio-ctrl">
-        <img class="ic3d vol" src="icones/volume.webp" alt="" aria-hidden="true">
+        <svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg>
         <input type="range" id="radio-vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volume">
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
@@ -747,20 +756,20 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- MOMENTOS DO CULTO: vídeos do culto gravados no Estúdio de Mídia e os do painel (aba TV OBPC Jd. São Fernando) -->
   <section class="sec revela" id="momentos" data-sh="momentos:culto" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/camera.webp" alt="" aria-hidden="true"><div><small>Gravado na igreja</small><h2>Momentos do <em>culto</em></h2></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="bt-sh" onclick="compartilhar('momentos:culto')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button><a href="tv-obpc.html">Ver na TV OBPC Jd. São Fernando →</a></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg><div><small>Gravado na igreja</small><h2>Momentos do <em>culto</em></h2></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="bt-sh" onclick="compartilhar('momentos:culto')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button><a href="tv-obpc.html">Ver na TV OBPC Jd. São Fernando →</a></div></div>
     <div class="grade" id="lista-momentos"></div>
   </section>
 
   <!-- PODCAST OBPC: áudios gravados no Estúdio de Mídia (podcast e entrevista em áudio), para ouvir aqui mesmo -->
   <section class="sec revela" id="podcast" data-sh="podcast:canal" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/microfone.webp" alt="" aria-hidden="true"><div><small>Ouça agora</small><h2>Podcast <em>OBPC</em></h2></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="bt-sh" onclick="compartilhar('podcast:canal')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button><a href="tv-obpc.html">Ver na TV OBPC Jd. São Fernando →</a></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg><div><small>Ouça agora</small><h2>Podcast <em>OBPC</em></h2></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center"><button class="bt-sh" onclick="compartilhar('podcast:canal')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button><a href="tv-obpc.html">Ver na TV OBPC Jd. São Fernando →</a></div></div>
     <div class="pod-lista" id="lista-podcast"></div>
   </section>
 
   <!-- TV OBPC Jd. São Fernando: tudo o que o Estúdio de Mídia e os cultos publicam -->
   <section class="sec revela" id="tv">
     <div class="tv-cab" data-sh="tv:canal">
-      <div class="tv-marca"><span class="tv-ic"><img class="ic3d" src="icones/tv.webp" alt="" aria-hidden="true"></span><div><small><span class="pulso"></span>No ar</small><h2>TV <em>OBPC</em></h2><p>Os vídeos do nosso estúdio e dos cultos. Todo vídeo gravado aparece aqui na hora.</p></div></div>
+      <div class="tv-marca"><span class="tv-ic"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg></span><div><small><span class="pulso"></span>No ar</small><h2>TV <em>OBPC</em></h2><p>Os vídeos do nosso estúdio e dos cultos. Todo vídeo gravado aparece aqui na hora.</p></div></div>
       <div class="tv-bts"><a class="bt bt-ouro" href="tv-obpc.html">▶ Abrir a TV OBPC Jd. São Fernando</a><button class="bt-sh" onclick="compartilhar('tv:canal')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar a TV</span></button></div>
     </div>
     <div class="grade" id="lista-tv"></div>
@@ -768,33 +777,33 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- ANIVERSÁRIO DE HOJE: banner feito sozinho no dia (02/12/2026) -->
   <section class="sec revela" id="aniv-hoje-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/aniv.webp" alt="" aria-hidden="true"><div><small>Hoje é dia de festa</small><h2>Feliz <em>aniversário!</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8"/><path d="M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197"/><path d="M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737"/></svg><div><small>Hoje é dia de festa</small><h2>Feliz <em>aniversário!</em></h2></div></div></div>
     <figure class="aniv-banner" id="aniv-hoje-fig"><img id="aniv-hoje-img" alt="" onclick="abrirFoto(this.src)"></figure>
     <div class="aniv-hoje-bts"><button class="bt bt-wpp" onclick="anivHojeEnviar(this)">📲 Mandar parabéns no WhatsApp</button></div>
   </section>
 
   <!-- VÍDEOS DAS NOSSAS REDES: um vídeo atrás do outro, sempre passando (sem som até a pessoa tocar) -->
   <section class="sec revela" id="redes-tv" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/tv.webp" alt="" aria-hidden="true"><div><small><span class="pulso"></span>Passando agora</small><h2>Vídeos das nossas <em>redes</em></h2></div></div><a href="tv-obpc.html">Ver todos na TV OBPC →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg><div><small><span class="pulso"></span>Passando agora</small><h2>Vídeos das nossas <em>redes</em></h2></div></div><a href="tv-obpc.html">Ver todos na TV OBPC →</a></div>
     <div class="rtv-player"><div id="rtv-tela"></div><button class="bt bt-vidro bt-sm rtv-som" id="rtv-som" onclick="rtvSom()">🔇 Ligar o som</button></div>
     <p class="rtv-tit" id="rtv-tit"></p>
   </section>
 
   <!-- DESTAQUE DO MÊS -->
   <section class="sec revela" id="destaque-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/estrela.webp" alt="" aria-hidden="true"><div><small>Não perca</small><h2>Destaque do <em>mês</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></svg><div><small>Não perca</small><h2>Destaque do <em>mês</em></h2></div></div></div>
     <div id="destaque"></div>
   </section>
 
   <!-- BANNER DO CULTO (feito em Ferramentas > Banners de culto) -->
   <section class="sec revela" id="bculto-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/estrela.webp" alt="" aria-hidden="true"><div><small>Você é nosso convidado</small><h2>Banner do <em>culto</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></svg><div><small>Você é nosso convidado</small><h2>Banner do <em>culto</em></h2></div></div></div>
     <div id="bculto"></div>
   </section>
 
   <!-- CULTOS -->
   <section class="sec revela" id="cultos">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/relogio.webp" alt="" aria-hidden="true"><div><small>Venha adorar conosco</small><h2>Nossos <em>cultos</em></h2></div></div><a href="#agenda" onclick="agTudo(true)">Agenda completa →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg><div><small>Venha adorar conosco</small><h2>Nossos <em>cultos</em></h2></div></div><a href="#agenda" onclick="agTudo(true)">Agenda completa →</a></div>
     <div class="lado">
       <div class="hoje" id="hoje"></div>
       <div class="lista-hor" id="horarios"></div>
@@ -807,71 +816,71 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- AVISOS -->
   <section class="sec revela" id="avisos">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/avisos.webp" alt="" aria-hidden="true"><div><small>Fique por dentro</small><h2>Avisos da <em>igreja</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/></svg><div><small>Fique por dentro</small><h2>Avisos da <em>igreja</em></h2></div></div></div>
     <div class="grade" id="lista-avisos"></div>
   </section>
 
   <!-- EVENTOS -->
   <section class="sec revela" id="eventos">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/eventos.webp" alt="" aria-hidden="true"><div><small>Programe-se</small><h2>Próximos <em>eventos</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21h-5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v3.5"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h11"/><path d="M17.8 20.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138"/></svg><div><small>Programe-se</small><h2>Próximos <em>eventos</em></h2></div></div></div>
     <div class="grade" id="lista-eventos"></div>
   </section>
 
   <!-- PALAVRA DO PASTOR -->
   <section class="sec revela" id="palavra">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/biblia.webp" alt="" aria-hidden="true"><div><small>Edificação</small><h2>Palavra do <em>Pastor</em></h2></div></div><a href="#tv">Ver na TV OBPC Jd. São Fernando →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg><div><small>Edificação</small><h2>Palavra do <em>Pastor</em></h2></div></div><a href="#tv">Ver na TV OBPC Jd. São Fernando →</a></div>
     <div class="grade" id="lista-palavras"></div>
   </section>
 
   <!-- SERMÕES -->
   <section class="sec revela" id="sermoes-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/pergaminho.webp" alt="" aria-hidden="true"><div><small>Mensagens</small><h2>Sermões e <em>pregações</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/></svg><div><small>Mensagens</small><h2>Sermões e <em>pregações</em></h2></div></div></div>
     <div class="grade" id="lista-sermoes"></div>
   </section>
 
   <!-- VÍDEOS CAMPANHAS -->
   <section class="sec revela" id="campanhas" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/avisos.webp" alt="" aria-hidden="true"><div><small>Participe</small><h2>Nossas <em>campanhas</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/></svg><div><small>Participe</small><h2>Nossas <em>campanhas</em></h2></div></div></div>
     <div class="grade" id="lista-campanhas"></div>
   </section>
 
   <!-- VÍDEOS E CULTOS -->
   <section class="sec revela" id="videos" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/video.webp" alt="" aria-hidden="true"><div><small>Assista</small><h2>Nossos <em>vídeos</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/><path d="M4 8l4 0"/><path d="M4 16l4 0"/><path d="M4 12l16 0"/><path d="M16 8l4 0"/><path d="M16 16l4 0"/></svg><div><small>Assista</small><h2>Nossos <em>vídeos</em></h2></div></div></div>
     <div class="grade" id="lista-videos"></div>
   </section>
 
   <!-- INFORMATIVOS -->
   <section class="sec revela" id="informativos-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/jornal.webp" alt="" aria-hidden="true"><div><small>Leitura</small><h2><em>Informativos</em></h2></div></div><a href="informativo.html">Ver todos →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11"/><path d="M8 8l4 0"/><path d="M8 12l4 0"/><path d="M8 16l4 0"/></svg><div><small>Leitura</small><h2><em>Informativos</em></h2></div></div><a href="informativo.html">Ver todos →</a></div>
     <div class="grade" id="lista-informativos"></div>
   </section>
 
   <!-- FOTOS -->
   <section class="sec revela" id="fotos">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/fotos.webp" alt="" aria-hidden="true"><div><small>Nossa família</small><h2>Galeria de <em>fotos</em></h2></div></div><a href="galeria.html">Ver galeria →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></svg><div><small>Nossa família</small><h2>Galeria de <em>fotos</em></h2></div></div><a href="galeria.html">Ver galeria →</a></div>
     <div class="fotos" id="lista-fotos"></div>
   </section>
 
   <!-- ANIVERSARIANTES -->
   <section class="sec revela" id="aniv-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/aniv.webp" alt="" aria-hidden="true"><div><small>Parabéns!</small><h2>Aniversariantes de <em id="aniv-mes">mês</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8"/><path d="M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197"/><path d="M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737"/></svg><div><small>Parabéns!</small><h2>Aniversariantes de <em id="aniv-mes">mês</em></h2></div></div></div>
     <div id="aniv-banner" hidden></div>
     <div class="grade-sm" id="lista-aniv"></div>
   </section>
 
   <!-- LIDERANÇA -->
   <section class="sec revela" id="lideranca-sec" hidden>
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/abraco.webp" alt="" aria-hidden="true"><div><small>Quem cuida de nós</small><h2>Liderança e <em>obreiros</em></h2></div></div><a href="lideranca.html">Conheça mais →</a></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg><div><small>Quem cuida de nós</small><h2>Liderança e <em>obreiros</em></h2></div></div><a href="lideranca.html">Conheça mais →</a></div>
     <div class="grade-sm" id="lista-lideres"></div>
   </section>
 
   <!-- ORAÇÃO E VISITA -->
   <section class="sec revela" id="oracao">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/oracao.webp" alt="" aria-hidden="true"><div><small>Estamos com você</small><h2>Oração e <em>visita</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg><div><small>Estamos com você</small><h2>Oração e <em>visita</em></h2></div></div></div>
     <div class="lado">
       <div class="card"><div class="card-c">
-        <h3 class="h-ic"><img class="ic3d" src="icones/oracao.webp" alt="" aria-hidden="true">Pedido de oração</h3>
+        <h3 class="h-ic"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg>Pedido de oração</h3>
         <p style="margin-bottom:.9rem">Está passando por um momento difícil ou quer agradecer? Mande seu pedido. Vamos orar por você.</p>
         <div class="form">
           <label>Seu nome (pode deixar em branco)<input id="or-nome" placeholder="Seu nome"></label>
@@ -880,7 +889,7 @@ footer li a{display:inline-flex;align-items:center}
         </div>
       </div></div>
       <div class="card" id="visita"><div class="card-c">
-        <h3 class="h-ic"><img class="ic3d" src="icones/visita.webp" alt="" aria-hidden="true">Visita do pastor</h3>
+        <h3 class="h-ic"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304"/><path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009"/></svg>Visita do pastor</h3>
         <p style="margin-bottom:.9rem">Quer receber o pastor em sua casa? Preencha e combinamos o melhor dia.</p>
         <div class="form">
           <label>Nome<input id="vi-nome" placeholder="Seu nome"></label>
@@ -918,13 +927,13 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- COMO CHEGAR (no final da página, a pedido do Pastor) -->
   <section class="sec revela" id="como-chegar">
-    <div class="sec-cab"><div class="cab-ic"><img class="ic3d sec-ic" src="icones/local.webp" alt="" aria-hidden="true"><div><small>Venha nos visitar</small><h2>Como <em>chegar</em></h2></div></div></div>
+    <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/></svg><div><small>Venha nos visitar</small><h2>Como <em>chegar</em></h2></div></div></div>
     <div class="mapa-cx">
       <iframe id="mapa-frame" title="Mapa da igreja" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Rua+Senador+Jos%C3%A9+Erm%C3%ADrio+de+Moraes%2C+199%2C+Ferraz+de+Vasconcelos&amp;z=16&amp;output=embed"></iframe>
     </div>
     <p class="mapa-end" id="mapa-end">📍 Rua Senador José Ermírio de Moraes, 199, Ferraz de Vasconcelos</p>
     <div class="mapa-bts">
-      <a class="bt bt-ouro" id="hero-mapa" href="https://maps.google.com/?q=Rua+Senador+Jos%C3%A9+Erm%C3%ADrio+de+Moraes%2C+199%2C+Ferraz+de+Vasconcelos" target="_blank" rel="noopener"><img class="ic3d" src="icones/local.webp" alt="" aria-hidden="true">Abrir no Google Maps</a>
+      <a class="bt bt-ouro" id="hero-mapa" href="https://maps.google.com/?q=Rua+Senador+Jos%C3%A9+Erm%C3%ADrio+de+Moraes%2C+199%2C+Ferraz+de+Vasconcelos" target="_blank" rel="noopener"><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/></svg>Abrir no Google Maps</a>
       <a class="bt bt-vidro" id="waze-mapa" href="https://waze.com/ul?q=Rua+Senador+Jos%C3%A9+Erm%C3%ADrio+de+Moraes%2C+199%2C+Ferraz+de+Vasconcelos&amp;navigate=yes" target="_blank" rel="noopener">🚗 Ir pelo Waze</a>
     </div>
   </section>
@@ -948,15 +957,15 @@ footer li a{display:inline-flex;align-items:center}
       <ul>
         <li id="rod-end">Rua Senador José Ermírio de Moraes, 199</li>
         <li id="rod-cidade">Jd. São Fernando · Ferraz de Vasconcelos - SP</li>
-        <li><a id="rod-mapa" style="color:var(--ouro2);font-weight:700" href="https://maps.google.com/?q=Rua+Senador+José+Ermírio+de+Moraes,199,Ferraz+de+Vasconcelos" target="_blank" rel="noopener"><img class="ic3d mi" src="icones/local.webp" alt="" aria-hidden="true">Abrir no mapa</a></li>
+        <li><a id="rod-mapa" style="color:var(--ouro2);font-weight:700" href="https://maps.google.com/?q=Rua+Senador+José+Ermírio+de+Moraes,199,Ferraz+de+Vasconcelos" target="_blank" rel="noopener"><svg class="ic3d mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/></svg>Abrir no mapa</a></li>
       </ul>
     </div>
     <div>
       <h4>Fale conosco</h4>
       <ul>
         <li id="rod-pastor"></li>
-        <li><a id="rod-tel" href="https://wa.me/5511993509109" target="_blank" rel="noopener"><img class="ic3d mi" src="icones/celular.webp" alt="" aria-hidden="true">(11) 99350-9109</a></li>
-        <li><a id="rod-email" href="mailto:obpcsaofernando199@gmail.com"><img class="ic3d mi" src="icones/email.webp" alt="" aria-hidden="true">obpcsaofernando199@gmail.com</a></li>
+        <li><a id="rod-tel" href="https://wa.me/5511993509109" target="_blank" rel="noopener"><svg class="ic3d mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"/><path d="M11 4h2"/><path d="M12 17v.01"/></svg>(11) 99350-9109</a></li>
+        <li><a id="rod-email" href="mailto:obpcsaofernando199@gmail.com"><svg class="ic3d mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 7l9 6l9 -6"/></svg>obpcsaofernando199@gmail.com</a></li>
         <li><button class="bt-sh" style="margin-top:.4rem" onclick="compartilharSite()"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar o site</span></button></li>
       </ul>
     </div>
@@ -986,10 +995,10 @@ footer li a{display:inline-flex;align-items:center}
     <div class="shf-prev"><img id="shf-img" alt="Imagem que vai aparecer no compartilhamento" hidden><div class="shf-st" id="shf-st"></div></div>
     <div class="shf-bts">
       <button class="r-wpp" onclick="shRede('wpp')"><i><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 1.9 6.8L3 29l6.8-2.1c1.9 1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm6.3 17.6c-.3.8-1.5 1.5-2.1 1.6-.6.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5.3.6.9 2.1 1 2.3.1.2.1.4 0 .6-.1.2-.2.4-.4.6l-.5.6c-.2.2-.4.4-.2.7.2.4 1 1.6 2.1 2.6 1.4 1.3 2.6 1.7 3 1.9.4.2.6.1.8-.1.2-.3.9-1.1 1.2-1.4.2-.4.5-.3.8-.2.3.1 2 .9 2.3 1.1.3.2.6.3.7.4.1.3.1.9-.2 1.6z"/></svg></i>WhatsApp</button>
-      <button class="r-grupo" onclick="shRede('grupo')"><i><img class="ic3d" src="icones/abraco.webp" alt="" aria-hidden="true"></i>Grupo da igreja</button>
+      <button class="r-grupo" onclick="shRede('grupo')"><i><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg></i>Grupo da igreja</button>
       <button class="r-face" onclick="shRede('face')"><i><svg viewBox="0 0 24 24"><path d="M14 8V6.2c0-.8.2-1.2 1.4-1.2H17V2h-2.6C11.3 2 10.5 3.6 10.5 6v2H8v3h2.5v11H14V11h2.6l.4-3z"/></svg></i>Facebook</button>
       <button class="r-insta" onclick="shRede('insta')"><i><svg viewBox="0 0 24 24"><path d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm4.9-8.9a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zM12 3.6c2.7 0 3 0 4.1.1 2.7.1 4 1.4 4.1 4.1.1 1.1.1 1.4.1 4.2s0 3-.1 4.1c-.1 2.7-1.4 4-4.1 4.1-1.1.1-1.4.1-4.1.1s-3 0-4.1-.1c-2.7-.1-4-1.4-4.1-4.1C3.7 15 3.6 14.7 3.6 12s0-3 .1-4.1C3.8 5.1 5.1 3.8 7.9 3.7 9 3.6 9.3 3.6 12 3.6zM12 2C9.3 2 8.9 2 7.8 2 4.2 2.2 2.2 4.2 2 7.8 2 8.9 2 9.3 2 12s0 3.1.1 4.2c.2 3.6 2.2 5.6 5.8 5.8 1 .1 1.4.1 4.1.1s3.1 0 4.2-.1c3.6-.2 5.6-2.2 5.8-5.8.1-1.1.1-1.5.1-4.2s0-3.1-.1-4.2c-.2-3.6-2.2-5.6-5.8-5.8C15.1 2 14.7 2 12 2z"/></svg></i>Instagram</button>
-      <button class="r-copiar" onclick="shRede('copiar')"><i><img class="ic3d" src="icones/link.webp" alt="" aria-hidden="true"></i>Copiar link</button>
+      <button class="r-copiar" onclick="shRede('copiar')"><i><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg></i>Copiar link</button>
       <button class="r-mais" onclick="shRede('mais')"><i>⋯</i>Mais opções</button>
     </div>
     <div class="shf-link" id="shf-link"></div>
@@ -1018,8 +1027,8 @@ var AGORA=Date.now();
 
 /* ── utilidades ── */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-/* ícone 3D realista (pasta icones/) */
-function ic(n,c){return '<img class="ic3d'+(c?' '+c:'')+'" src="icones/'+n+'.webp" alt="" aria-hidden="true" decoding="async">';}
+/* ícone gravado (icones-linha.js) */
+function ic(n,c){return window.OBPC_IC?OBPC_IC(n,c):'';}
 function lista(x){if(!x)return[];var a=Array.isArray(x)?x:(typeof x==='object'?Object.keys(x).map(function(k){return x[k];}):[]);return a.filter(function(i){return i&&typeof i==='object';});}
 /* publicações do Estúdio ficam 48 h no ar. As antigas (sem 'vh') foram gravadas com 24 h e ganham mais 24 h. */
 function fimDe(i){return !i||!i.expira?0:(i.vh?i.expira:i.expira+864e5);}
@@ -1061,12 +1070,14 @@ var VERS=[
 ];
 (function(){var d=new Date();var i=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%VERS.length;document.getElementById('vers-txt').textContent=VERS[i][0];document.getElementById('vers-ref').textContent=VERS[i][1];})();
 
-/* ── céu estrelado com partículas douradas ── */
+/* ── relógio de parede (hora certa) ── */
 (function(){
-  var c=document.getElementById('estrelas');if(!c||!c.getContext)return;var g=c.getContext('2d');var pts=[];var calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function tam(){var r=c.getBoundingClientRect();c.width=r.width*(window.devicePixelRatio||1);c.height=r.height*(window.devicePixelRatio||1);pts=[];var n=Math.min(110,Math.round(r.width*r.height/9000));for(var i=0;i<n;i++)pts.push({x:Math.random()*c.width,y:Math.random()*c.height,r:(Math.random()*1.4+.3)*(window.devicePixelRatio||1),v:Math.random()*.25+.05,f:Math.random()*Math.PI*2,o:Math.random()<.25});}
-  function desenha(){g.clearRect(0,0,c.width,c.height);pts.forEach(function(p){p.f+=.02;if(!calmo){p.y-=p.v;if(p.y<-5){p.y=c.height+5;p.x=Math.random()*c.width;}}var a=.35+Math.sin(p.f)*.3;g.beginPath();g.arc(p.x,p.y,p.r,0,Math.PI*2);g.fillStyle=p.o?'rgba(255,226,154,'+a+')':'rgba(255,255,255,'+(a*.8)+')';g.fill();});if(!calmo)requestAnimationFrame(desenha);}
-  tam();desenha();window.addEventListener('resize',function(){tam();if(calmo)desenha();});
+  var r=document.getElementById('rel-parede');if(!r)return;var h='<circle cx="50" cy="50" r="48" fill="#f4f1e6"/>',i;
+  for(i=0;i<12;i++)h+='<line x1="50" y1="'+(i%3?7:6)+'" x2="50" y2="'+(i%3?11:15)+'" stroke="#1b2026" stroke-width="'+(i%3?1.6:3)+'" transform="rotate('+i*30+' 50 50)"/>';
+  r.innerHTML=h+'<line id="rp-h" x1="50" y1="54" x2="50" y2="27" stroke="#14181c" stroke-width="4.5" stroke-linecap="round"/><line id="rp-m" x1="50" y1="56" x2="50" y2="15" stroke="#14181c" stroke-width="3" stroke-linecap="round"/><line id="rp-s" x1="50" y1="60" x2="50" y2="12" stroke="#d3261b" stroke-width="1.2"/><circle cx="50" cy="50" r="3" fill="#d3261b"/>';
+  function g(id,a){document.getElementById(id).setAttribute('transform','rotate('+a+' 50 50)');}
+  function anda(){var d=new Date(),m=d.getMinutes()+d.getSeconds()/60;g('rp-h',(d.getHours()%12)*30+m/2);g('rp-m',m*6);g('rp-s',d.getSeconds()*6);}
+  anda();setInterval(anda,1000);
 })();
 
 /* ── aparecer ao rolar ── */
@@ -1151,49 +1162,62 @@ function rBannerCulto(){
 
 /* ── agenda do mês (destaque) ── */
 function linhasAgenda(){var a=lista(D.escala_pro&&D.escala_pro.rows);if(!a.length)a=lista(D.escala_agenda&&D.escala_agenda.rows);return a.filter(function(r){return r.dt&&dt(r.dt);});}
-/* Agenda do mês: mostra os próximos cultos e, no botão, a agenda completa do mês com a escala de cada culto.
-   Compartilhar a agenda completa gera um cartaz em pé com TODOS os cultos do mês (não corta mais). */
-var _agTudo=false;
-function agTudo(abrir){_agTudo=abrir===true?true:!_agTudo;rAgendaMes();if(abrir===true)setTimeout(function(){var e=document.getElementById('agenda');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);}
-function papeisDe(r){function f(v){return Array.isArray(v)?v.join(', '):(v||'');}return [['Dirigente',r.dir],['Ministrante',r.min],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].map(function(c){var v=f(c[1]);return v?[c[0],v]:null;}).filter(Boolean);}
+/* Agenda do mês (refeita em 23/12/2026): calendário do mês com botões ‹ › e, ao lado, a lista dos cultos com letra grande.
+   Tocar num dia aceso mostra só aquele dia. Os cultos que já passaram ficam guardados num botão.
+   Compartilhar a agenda completa gera um cartaz em pé com TODOS os cultos do mês. */
+var _agTudo=false,_agMes='',_agDia='',_agVelhos=false;
+function agTudo(abrir){_agTudo=abrir===true?true:!_agTudo;_agMes='';_agDia='';_agVelhos=false;rAgendaMes();if(abrir===true)setTimeout(function(){var e=document.getElementById('agenda');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+function agMes(n){var p=(_agMes||rAgendaMes.mes).split('-'),d=new Date(+p[0],+p[1]-1+n,1);_agMes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');_agDia='';_agVelhos=false;rAgendaMes();}
+function agVer(dia){_agDia=_agDia===dia?'':dia;rAgendaMes();if(_agDia&&innerWidth<860){var e=document.getElementById('ag-lista');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});}}
+document.getElementById('ag-cal').addEventListener('click',function(e){var b=e.target.closest('[data-dia]');if(b)agVer(b.getAttribute('data-dia'));});
+/* nomes podem vir um por linha: junta com vírgula */
+function nomesDe(v){return (Array.isArray(v)?v:String(v||'').split('\n')).map(function(x){return String(x||'').trim();}).filter(Boolean).join(', ');}
+function papeisDe(r){return [['Dirigente',r.dir],['Ministrante',r.min],['Celebração da Ceia',r.cel],['Oportunidade',r.opt],['Ensaio',r.ensaio],['Porta / recepção',r.p1]].map(function(c){var v=nomesDe(c[1]);return v?[c[0],v]:null;}).filter(Boolean);}
+/* horário do culto: vem de "Horários dos cultos" do painel, quando há só um culto naquele dia da semana */
+function horaDe(d){var l=lista(D.horarios).filter(function(x){return DIA_IDX[String(x.dia||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').slice(0,3)]===d.getDay();});return l.length===1?String(l[0].h||''):'';}
 function mesPublicado(){var o=D.escala_pro||{},a=D.escala_agenda||{};var m=o.periodoMes!==undefined?o.periodoMes:a.mes,y=o.periodoAno!==undefined?o.periodoAno:a.ano;if(m===undefined||m===null||y===undefined||y===null||isNaN(+m)||isNaN(+y))return '';return y+'-'+String(+m+1).padStart(2,'0');}
 function rAgendaMes(){
-  var h=new Date(),hs=hojeStr(),mes0=hs.slice(0,7);
+  var hs=hojeStr(),mes0=hs.slice(0,7);
   var todas=linhasAgenda().sort(function(a,b){return a.dt<b.dt?-1:a.dt>b.dt?1:0;});
-  /* Mês mostrado = o mais recente entre o mês de hoje e o mês publicado pela agenda (só conta se tiver cultos).
-     Assim, ao publicar dezembro, ele já substitui novembro no site. */
+  /* Mês que abre primeiro = o mais recente entre o mês de hoje e o mês publicado pela agenda (só conta se tiver cultos). */
   var temMes=function(m){return !!m&&todas.some(function(r){return r.dt.slice(0,7)===m;});};
-  var cand=[mes0,mesPublicado()].filter(temMes).sort();
-  var mes=cand.length?cand[cand.length-1]:mes0;
-  var hm=parseInt(mes.slice(5,7),10)-1;
-  document.getElementById('ag-mes').textContent=MESES[hm];
-  var doMesTodo=todas.filter(function(r){return r.dt.slice(0,7)===mes;});
-  var l=todas.filter(function(r){return r.dt>=hs;});
-  var prox=l.filter(function(r){return r.dt.slice(0,7)===mes;});
-  if(prox.length<4)prox=l.slice(0,8);else prox=prox.slice(0,8);
-  if(!_agTudo&&!rAgendaMes._dl&&/[?&]s=agenda/.test(location.search)){rAgendaMes._dl=1;_agTudo=true;} /* link compartilhado da agenda abre ela */
+  /* só folhear a escala até um mês que ainda não foi montado (só datas da Regional) não muda o mês do site */
+  var montado=function(m){return m===mes0||todas.some(function(r){return r.dt.slice(0,7)===m&&r.origem!=='regional';});};
+  var cand=[mes0,mesPublicado()].filter(temMes).filter(montado).sort();
+  var mes=_agMes||(cand.length?cand[cand.length-1]:mes0);rAgendaMes.mes=mes;
+  var ano=+mes.slice(0,4),hm=+mes.slice(5,7)-1;
+  var doMes=todas.filter(function(r){return r.dt.slice(0,7)===mes;});
+  if(!_agTudo&&!rAgendaMes._dl&&/[?&]s=agenda/.test(location.search)){rAgendaMes._dl=1;_agTudo=true;_agVelhos=!/[?&]id=mes(&|$)/.test(location.search);} /* link compartilhado da agenda abre ela */
   var hojeL=todas.filter(function(r){return r.dt===hs;});
-  var mostrar=_agTudo?(doMesTodo.length?doMesTodo:l):hojeL; /* fechada: só a escala de HOJE, e só se hoje tem culto */
-  var sec=document.getElementById('agenda');if(sec)sec.hidden=!_agTudo&&!hojeL.length;
+  var proxDt=(todas.filter(function(r){return r.dt>=hs;})[0]||{}).dt;
+  var sec=document.getElementById('agenda');sec.hidden=!_agTudo&&!hojeL.length;sec.classList.toggle('aberta',_agTudo);
   var vs=document.getElementById('versiculo');if(vs)vs.hidden=_agTudo||hojeL.length>0; /* dia com culto ou agenda aberta: agenda em destaque; senão, versículo */
-  var h2=sec&&sec.querySelector('h2'),sm=sec&&sec.querySelector('.cab-ic small');
-  if(h2)h2.innerHTML=_agTudo?'Agenda de <em id="ag-mes">'+MESES[hm]+'</em>':'Hoje tem <em id="ag-mes">culto</em>';
-  if(sm)sm.textContent=_agTudo?'Consulte sempre':'Escala de hoje';
-  var box=document.getElementById('ag-lista');
+  sec.querySelector('h2').innerHTML=_agTudo?'Agenda de <em id="ag-mes">'+MESES[hm]+'</em>':'Hoje tem <em id="ag-mes">culto</em>';
+  sec.querySelector('.cab-ic small').textContent=_agTudo?'Consulte sempre':'Escala de hoje';
+  document.getElementById('ag-lado').hidden=!_agTudo;
+  document.getElementById('ag-visor').textContent=MESES[hm]+' '+ano;
+  var dias={};doMes.forEach(function(r){var e=dias[r.dt]=dias[r.dt]||{n:0,t:'',reg:0};e.n++;e.t+=(e.t?', ':'')+(nomesDe(r.clt)||'Culto');});
+  document.getElementById('ag-cal').innerHTML=OBPC_CAL(ano,hm,dias,hs,_agDia);
   var D3=['dom','seg','ter','qua','qui','sex','sáb'];
-  function f(v){return Array.isArray(v)?v.join(', '):(v||'');}
   /* cartaz da agenda completa (todos os cultos do mês) */
-  var cartaz=(doMesTodo.length?doMesTodo:l.slice(0,12)).map(function(r){var d=dt(r.dt);return {dia:d.getDate(),sem:D3[d.getDay()],tit:f(r.clt)||'Culto',linhas:papeisDe(r).slice(0,3).map(function(p){return p[0]+': '+p[1];}),hj:r.dt===hs,passou:r.dt<hs};});
-  reg({s:'agenda',id:'mes',t:'Agenda de '+MESES[hm],d:'Cultos e programações do mês na OBPC Jd. São Fernando. Venha adorar conosco!',tipo:'Agenda do mês',cta:'Toque e veja a agenda',linhas:prox.slice(0,5).map(function(r){var d=dt(r.dt);return d.getDate()+' '+D3[d.getDay()]+'  ·  '+(f(r.clt)||'Culto');}),cartaz:cartaz,cartazTit:'Agenda de '+MESES[hm],ic3d:'agenda'});
-  var bt=document.getElementById('ag-mais');
-  if(bt){bt.hidden=false;bt.querySelector('span').textContent=_agTudo?'Fechar a agenda':'Ver a agenda completa do mês';}
-  if(!mostrar.length){box.innerHTML='<div class="vazio">A agenda do mês aparece aqui assim que for preenchida.</div>';return;}
-  box.classList.toggle('tudo',_agTudo);
-  box.innerHTML=mostrar.map(function(r){var d=dt(r.dt),hj=r.dt===hs,ps=papeisDe(r);
+  var cartaz=doMes.map(function(r){var d=dt(r.dt);return {dia:d.getDate(),sem:D3[d.getDay()],tit:nomesDe(r.clt)||'Culto',linhas:papeisDe(r).slice(0,3).map(function(p){return p[0]+': '+p[1];}),hj:r.dt===hs,passou:r.dt<hs};});
+  var frente=doMes.filter(function(r){return r.dt>=hs;});
+  reg({s:'agenda',id:'mes',t:'Agenda de '+MESES[hm],d:'Cultos e programações do mês na OBPC Jd. São Fernando. Venha adorar conosco!',tipo:'Agenda do mês',cta:'Toque e veja a agenda',linhas:frente.slice(0,5).map(function(r){var d=dt(r.dt);return d.getDate()+' '+D3[d.getDay()]+'  ·  '+(nomesDe(r.clt)||'Culto');}),cartaz:cartaz,cartazTit:'Agenda de '+MESES[hm],ic3d:'agenda'});
+  document.getElementById('ag-mais').querySelector('span').textContent=_agTudo?'Fechar a agenda':'Ver a agenda completa do mês';
+  function cartao(r){var d=dt(r.dt),hj=r.dt===hs,ps=papeisDe(r),tit=nomesDe(r.clt)||'Culto',h=horaDe(d);
     var sub=ps.slice(0,2).map(function(p){return p[0]+': '+p[1];}).join(' · ');
-    var k=reg({s:'agenda',id:idDe(r.dt,f(r.clt)),t:f(r.clt)||'Culto',d:sub,dt:r.dt,tipo:hj?'Escala de hoje':'Agenda da igreja',cta:'Venha adorar conosco',linhas:ps.length?ps.slice(0,5).map(function(p){return p[0]+': '+p[1];}):null,cartaz:[{dia:d.getDate(),sem:D3[d.getDay()],tit:f(r.clt)||'Culto',linhas:ps.map(function(p){return p[0]+': '+p[1];}),hj:hj}],cartazTit:hj?'Agenda de hoje':'Agenda da igreja',cartazSub:DIAS[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()],ic3d:'escala'});
-    var det=(_agTudo||hj)&&ps.length?'<div class="ag-esc">'+ps.map(function(p){return '<span><small>'+esc(p[0])+'</small>'+esc(p[1])+'</span>';}).join('')+'</div>':(sub?'<span class="sub">'+esc(sub)+'</span>':'');
-    return '<div class="ag-item'+(hj?' hj':'')+(r.dt<hs?' passou':'')+'" data-sh="'+k+'"><div class="ag-dia"><b>'+d.getDate()+'</b><small>'+D3[d.getDay()]+'</small></div><div class="ag-txt"><b>'+esc(f(r.clt)||'Culto')+(hj?'<em class="ag-hoje">Hoje</em>':'')+'</b>'+det+'</div>'+btSh(k,'ic')+'</div>';}).join('');
+    var k=reg({s:'agenda',id:idDe(r.dt,Array.isArray(r.clt)?r.clt.join(', '):(r.clt||'')),t:tit,d:sub,dt:r.dt,tipo:hj?'Escala de hoje':'Agenda da igreja',cta:'Venha adorar conosco',linhas:ps.length?ps.slice(0,5).map(function(p){return p[0]+': '+p[1];}):null,cartaz:[{dia:d.getDate(),sem:D3[d.getDay()],tit:tit,linhas:ps.map(function(p){return p[0]+': '+p[1];}),hj:hj}],cartazTit:hj?'Agenda de hoje':'Agenda da igreja',cartazSub:DIAS[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()],ic3d:'escala'});
+    return '<article class="ag-item'+(hj?' hj':'')+(r.dt<hs?' passou':'')+'" data-sh="'+k+'"><div class="ag-dia"><small>'+D3[d.getDay()]+'</small><b>'+d.getDate()+'</b></div><div class="ag-txt"><b>'+esc(tit)+'</b><span class="ag-qd">'+DIAS[d.getDay()]+(h?' · '+esc(h):'')+(hj?'<em class="ag-hoje">Hoje</em>':r.dt===proxDt?'<em class="ag-hoje">Próximo</em>':'')+'</span></div>'+btSh(k,'ic')+
+      (ps.length?'<dl class="ag-esc">'+ps.map(function(p){return '<div><dt>'+esc(p[0])+'</dt><dd>'+esc(p[1])+'</dd></div>';}).join('')+'</dl>':'')+'</article>';}
+  var box=document.getElementById('ag-lista'),h='';
+  if(!_agTudo){box.innerHTML=hojeL.map(cartao).join('');return;}
+  if(_agDia){box.innerHTML='<button type="button" class="bt bt-vidro ag-todos" onclick="agVer(_agDia)">‹ Ver o mês todo</button>'+doMes.filter(function(r){return r.dt===_agDia;}).map(cartao).join('');return;}
+  var velhos=doMes.filter(function(r){return r.dt<hs;});
+  h=frente.map(cartao).join('');
+  if(!doMes.length)h='<div class="vazio">A agenda de '+MESES[hm]+' ainda não foi preenchida.</div>';
+  else if(!frente.length)h='<div class="vazio">Os cultos de '+MESES[hm]+' já passaram. Toque em › para ver o próximo mês.</div>';
+  if(velhos.length)h+='<button type="button" class="bt bt-vidro ag-todos" onclick="_agVelhos=!_agVelhos;rAgendaMes()" aria-expanded="'+_agVelhos+'">'+(_agVelhos?'Esconder os que já passaram':velhos.length===1?'Ver 1 culto que já passou':'Ver '+velhos.length+' cultos que já passaram')+'</button>'+(_agVelhos?velhos.map(cartao).join(''):'');
+  box.innerHTML=h;
 }
 function rHoje(){
   var hs=hojeStr(),h=new Date();
@@ -1767,7 +1791,7 @@ function gravarLink(o,img){
 function mensagem(o,link){
   var t=o.verso?o.t+'\n_'+o.ref+'_':'*'+String(o.t||'').replace(/\*/g,'')+'*';
   var inf=linhaInfo(o).join(' · ');
-  var ic={podcast:'🎙️',momentos:'🎥',radio:'📻',tv:'📺',versiculo:'📖',agenda:'📅',hoje:'📋',cultos:'⛪',culto:'⛪',aniv:'🎉',foto:'📸',site:'🙌'}[o.s]||'✨';
+  var ic={podcast:'🎙️',momentos:'🎥',radio:'📻',tv:'📺',versiculo:'📖',agenda:'📅',hoje:'📋',cultos:'📖',culto:'📖',aniv:'🎉',foto:'📸',site:'🙌'}[o.s]||'✨';
   return ic+' '+t+(inf?'\n🗓️ '+inf:'')+'\n\n👉 '+(o.cta||'Toque e confira')+': '+link;
 }
 
