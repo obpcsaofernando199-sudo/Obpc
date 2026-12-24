@@ -213,7 +213,7 @@ function continuando(v){const p=pct(v);return p>=3&&p<92;}
 /* ---------- dados ---------- */
 function norm(c,i){
   const ms=mids(c.midias||c.midia||lista(c.fotos).map(f=>({tp:'img',src:typeof f==='string'?f:(f&&(f.src||f.url))})));
-  lista(c.urls).forEach(u=>{const id=ytId(typeof u==='string'?u:(u&&(u.src||u.url)));if(id)ms.push({k:'y',id:id,src:'https://youtu.be/'+id});});
+  if(!ms.length)ms.push(...mids(lista(c.urls).map(u=>typeof u==='string'?u.trim():u))); /* culto publicado só com link de arquivo (igual ao site) */
   return {id:'c'+(c.ts||i),ts:c.ts||0,t:c.tit||c.titulo||'Momento do culto',d:c.dt||c.data||'',r:c.rel||c.relato||'',m:ms};
 }
 function normP(p,i){
@@ -227,7 +227,7 @@ function lista(d){return !d||typeof d!=='object'?[]:Array.isArray(d)?d.filter(Bo
 function mids(x){return lista(x).map(m=>typeof m==='string'?{src:m}:m).filter(m=>{const s=m&&(m.src||m.url)||'';return typeof s==='string'&&/^(https?:|data:)/.test(s)&&!FORA.test(s);}).map(m=>{const s=m.src||m.url,y=ytId(s);return y?{k:'y',id:y,src:s}:{k:(m.tp==='video'||/\/video\/upload\/|\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(s))?'v':'i',src:s};});}
 function seguro(f,l){const o=[];l.forEach((x,i)=>{try{o.push(f(x,i));}catch(e){console.warn('item ignorado',e);}});return o;}
 function hid(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
-function tsDe(x,i){const t=x.data?Date.parse(x.data+'T12:00'):0;return (isNaN(t)?0:t)-i*1000;}
+function tsDe(x,i){if(x.ts)return x.ts;const t=x.data?Date.parse(x.data+'T12:00'):0;return (isNaN(t)?0:t)-i*1000;}
 function normE(){
   const out=[],gr={},agora=Date.now(),vivo=x=>!(x&&x.expira&&(x.vh?x.expira:x.expira+864e5)<=agora); /* 48 h no ar: as antigas (sem vh) eram de 24 h e ganham mais 24 h */
   /* os mais novos primeiro (o Firebase entrega na ordem de chegada; antes o corte de 12 deixava o vídeo novo de fora) */
@@ -245,14 +245,15 @@ function carregar(silent){
   if(!RV.length){try{const tv=lerLocal('obpc_tv_cache')||{},si=lerLocal('obpc_site_cache')||{};const v=tv.videos||si.videos;if(v){RV=lista(v);if(!RC.length&&si.cultos)RC=lista(si.cultos);if(!RP.length&&si.palavras)RP=lista(si.palavras);set();if(ITEMS.length)LOADED=true;}}catch(e){console.warn(e);}}
   /* nunca ficar preso nos quadros de "carregando" */
   setTimeout(()=>{if(!LOADED){LOADED=true;_RS='';render();}},4000);
-  fetch(FB+'cultos.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fb=>{
-    if(fb&&typeof fb==='object'){RC=lista(fb);set();}
+  /* vazio no servidor (null) = tudo foi apagado: some daqui também. Só erro de internet mantém o que já estava */
+  fetch(FB+'cultos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(fb=>{
+    RC=lista(fb);set();
   }).catch(()=>{}).then(()=>{LOADED=true;render();if(!silent||!location.hash)onHash();});
-  fetch(FB+'palavras.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fb=>{
-    if(fb&&typeof fb==='object'){RP=lista(fb);set();}
+  fetch(FB+'palavras.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(fb=>{
+    RP=lista(fb);set();
   }).catch(()=>{}).then(()=>{LOADED=true;render();if(!silent||!location.hash)onHash();});
-  fetch(FB+'videos.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fb=>{if(fb!==null){RV=lista(fb);LOADED=true;window._netOk=true;set();try{localStorage.setItem('obpc_tv_cache',JSON.stringify({videos:fb}));}catch(e){}}}).catch(()=>{}).then(()=>{render();if(!silent||!location.hash)onHash();});
-  fetch(FB+'info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(i=>{
+  fetch(FB+'videos.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(fb=>{{RV=lista(fb);LOADED=true;window._netOk=true;set();try{localStorage.setItem('obpc_tv_cache',JSON.stringify({videos:fb}));}catch(e){}}}).catch(()=>{}).then(()=>{render();if(!silent||!location.hash)onHash();});
+  if(!silent)fetch(FB+'info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(i=>{
     if(!i)return;if(i.nome)NOME=String(i.nome).replace(/Jardim(?=\s+S[ãa]o Fernando)/g,'Jd.');const l=i.logoB64||i.logo;if(l){const e=$('lg');e.textContent='';e.style.backgroundImage='url("'+l+'")';}
   }).catch(()=>{});
 }

@@ -1,6 +1,6 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v9';
+var VERSAO = 'midia-v10';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
@@ -47,13 +47,14 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // só arquivos do próprio site
+  if (req.headers.has('range')) return; // pedaços de áudio/vídeo: não guardar
   // rede primeiro (sempre a versão mais nova); se estiver sem internet, usa o que está guardado
   e.respondWith(
     fetch(req).then(function (r) {
-      if (r && r.ok) { var cp = r.clone(); caches.open(VERSAO).then(function (c) { c.put(req, cp); }); }
+      if (r && r.status === 200 && (req.mode !== 'navigate' || !url.search)) { var cp = r.clone(); caches.open(VERSAO).then(function (c) { return c.put(req, cp); }).catch(function () {}); }
       return r;
     }).catch(function () {
-      return caches.match(req).then(function (m) { return m || caches.match('./midia-estudio.html'); });
+      return caches.match(req).then(function (m) { return m || (req.mode === 'navigate' ? caches.match('./midia-estudio.html') : Response.error()); });
     })
   );
 });

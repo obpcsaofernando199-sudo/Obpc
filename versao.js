@@ -9,6 +9,8 @@
   try{var u0=new URL(location.href);if(u0.searchParams.has('v')){u0.searchParams.delete('v');history.replaceState(null,'',u0.pathname+u0.search+u0.hash);}}catch(e){}
   var minha=new Date(document.lastModified);
   if(!isNaN(minha))pinta(minha);
+  /* formulário preenchido e ainda não publicado: espera 15 min depois do último toque nele */
+  var mexeu=0;['input','change'].forEach(function(t){document.addEventListener(t,function(){mexeu=Date.now();},true);});
   function conferir(){
     try{
       fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
@@ -16,6 +18,7 @@
         if(isNaN(minha)){minha=nova;pinta(nova);return;}
         if(nova-minha>60000){
           /* não recarrega no meio de uma gravação, envio ou digitação: tenta de novo depois */
+          if(Date.now()-mexeu<9e5)return;
           try{if(window.obpcOcupado&&window.obpcOcupado())return;}catch(e){}
           var k='obpc_atualizou',ult=0;try{ult=+sessionStorage.getItem(k)||0;}catch(e){}
           if(Date.now()-ult>120000){try{sessionStorage.setItem(k,String(Date.now()));}catch(e){}
