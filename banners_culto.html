@@ -82,7 +82,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="painel-madeira.css?v=5">
+<link rel="stylesheet" href="painel-madeira.css?v=6">
 </head>
 <body class="pr pr-bnr">
 <header class="topo"><a href="painel.html" onclick="if(window.opener){window.close();return false;}">← Painel</a><h1>Banner do culto</h1><span data-versao hidden style="font-size:.72rem;font-weight:700;color:#F2C14E;border:1px solid rgba(242,193,78,.45);padding:3px 9px;border-radius:999px;white-space:nowrap"></span></header>
@@ -104,6 +104,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <div class="soCamp" hidden><label for="hSab">Horário no sábado</label><input id="hSab" placeholder="19h30 às 21h"></div>
     <div class="soCamp" hidden><label for="hDom">Horário no domingo</label><input id="hDom" placeholder="18h às 20h"></div>
   </div>
+  <p id="avisoArte" hidden style="margin:12px 0 0">Este banner é a <b>arte oficial</b>, sem nenhuma mudança. Para um banner com os horários, troque a foto aqui embaixo.</p>
   <input type="hidden" id="dia" value="Domingo">
   <details class="mais"><summary>✏️ Mudar a foto, a frase ou o versículo</summary>
     <label>Foto do banner</label>
@@ -136,7 +137,8 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </details>
 
 </main>
-<script src="banner3d.js?v=7"></script>
+<script src="banner3d.js?v=8"></script>
+<script src="campanha-2027.js?v=1"></script>
 <script>
 /* Gerador de banners do culto — sistema novo.
    Publicar: 1) desenha a imagem (JPEG leve)  2) envia ao Cloudinary  3) grava no Firebase  4) lê de volta para conferir.
@@ -193,7 +195,7 @@ function proxDomingo(){return proxDia(0);}
 function ajustarDia(){if(tipo[5]>=0){const atual=v('data');const w=atual?new Date(atual+'T12:00:00').getDay():-1;if(w!==tipo[5]){$('data').value=proxDia(tipo[5]);$('dia').value=DIAS[tipo[5]];}}}
 $('data').value=proxDomingo();
 /* campanha: tem começo e fim */
-function campanha(){const c=tipo[0]==='campanha';$('ateCx').hidden=!c;document.querySelectorAll('.soCamp').forEach(e=>e.hidden=!c);if(c&&!v('ate')&&proxDia(new Date().getDay())<='2027-01-17'){$('data').value='2027-01-06';$('ate').value='2027-01-17';$('horario').value='20h às 21h30';$('hSab').value='19h30 às 21h';$('hDom').value='18h às 20h';}}
+function campanha(){const c=tipo[0]==='campanha';$('ateCx').hidden=!c;document.querySelectorAll('.soCamp').forEach(e=>e.hidden=!c);if(c&&!v('ate')&&proxDia(new Date().getDay())<='2027-01-17'){$('data').value='2027-01-06';$('ate').value='2027-01-17';$('horario').value='20h às 21h30';$('hSab').value='19h30 às 21h';$('hDom').value='18h às 20h';fundo='arte';}}
 function horasTexto(){return tipo[0]==='campanha'?Banner3D.horas(v('horario'),v('hSab'),v('hDom')):[];}
 function diaTexto(){return tipo[0]==='campanha'&&Banner3D.periodo(v('data'),v('ate'))||v('dia');}
 $('ate').addEventListener('change',mudou);
@@ -203,7 +205,7 @@ $('data').addEventListener('change',()=>{const s=v('data');if(s){const d=new Dat
 (function(){const s=v('data');if(s)$('dia').value=DIAS[new Date(s+'T12:00:00').getDay()];})();
 ajustarDia();campanha();
 /* dados que já vieram preenchidos do painel */
-(function(){const q=new URLSearchParams(location.search);if(q.get('painel'))['horario','hSab','hDom','ate'].forEach(i=>$(i).value='');[['tit','titLivre'],['sub','frase'],['dt','data'],['ate','ate'],['hora','horario'],['hs','hSab'],['hd','hDom'],['local','local']].forEach(([a,id])=>{const x=q.get(a);if(x)$(id).value=x;});if(q.get('dt')){const d=new Date(q.get('dt')+'T12:00:00');if(!isNaN(d))$('dia').value=DIAS[d.getDay()];}const f=q.get('foto');if(f&&Banner3D.fotos.some(z=>z[0]===f))fundo=f;})();
+(function(){const q=new URLSearchParams(location.search);if(q.get('painel'))['horario','hSab','hDom','ate'].forEach(i=>$(i).value='');[['tit','titLivre'],['sub','frase'],['dt','data'],['ate','ate'],['hora','horario'],['hs','hSab'],['hd','hDom'],['local','local']].forEach(([a,id])=>{const x=q.get(a);if(x)$(id).value=x;});if(q.get('dt')){const d=new Date(q.get('dt')+'T12:00:00');if(!isNaN(d))$('dia').value=DIAS[d.getDay()];}const f=q.get('foto');if(q.get('painel'))fundo=f==='arte'?'arte':'';if(f&&Banner3D.fotos.some(z=>z[0]===f))fundo=f;})();
 
 /* passo 3: desenho */
 const cv=$('banner'),ctx=cv.getContext('2d');let nDes=0;
@@ -212,16 +214,19 @@ function titulo(){return (v('titLivre')||Banner3D.estilos[tipo[0]].tit).toUpperC
 function textosExtras(){const e=Banner3D.estilos[tipo[0]],x={sub:v('frase')};if(titulo()!==e.tit)x.topo=tipo[0]==='campanha'?(/CAMPANHA/.test(titulo())?'OBPC':'CAMPANHA'):/^CULTO/.test(titulo())&&/^CULTO/.test(e.topo)?'OBPC':/BRAC$/.test(e.topo)?e.topo:'CULTO';x.fundo=fundo==='minha'?minhaFoto:fundo||e.foto;return x;}
 /* fotos prontas: a do próprio culto primeiro */
 function fotos(){const meu=Banner3D.estilos[tipo[0]].foto,l=Banner3D.fotos.slice().sort((a,b)=>(b[0].replace(/\d/,'')===meu.replace(/\d/,''))-(a[0].replace(/\d/,'')===meu.replace(/\d/,'')));
-  $('fundos').innerHTML='<button type="button" data-f="minha"><i>📷</i>Minha foto</button>'+l.map(f=>'<button type="button" data-f="'+f[0]+'"><img alt="" loading="lazy" src="fotos-real/culto/'+f[0]+'-p.webp">'+f[1]+'</button>').join('')+'<button type="button" data-f="mesa"><img alt="" loading="lazy" src="fotos-real/mesa-m.webp">Só madeira</button>';
+  $('fundos').innerHTML=(tipo[0]==='campanha'?'<button type="button" data-f="arte"><img alt="" src="'+CAMP2027.arq+'">Arte oficial 2027</button>':'')+'<button type="button" data-f="minha"><i>📷</i>Minha foto</button>'+l.map(f=>'<button type="button" data-f="'+f[0]+'"><img alt="" loading="lazy" src="fotos-real/culto/'+f[0]+'-p.webp">'+f[1]+'</button>').join('')+'<button type="button" data-f="mesa"><img alt="" loading="lazy" src="fotos-real/mesa-m.webp">Só madeira</button>';
   document.querySelectorAll('#fundos button').forEach(c=>c.onclick=()=>c.dataset.f==='minha'?$('fundoArq').click():marcarFundo(c.dataset.f));pintaFundo();}
-function pintaFundo(){const k=fundo||Banner3D.estilos[tipo[0]].foto;document.querySelectorAll('#fundos button').forEach(c=>c.classList.toggle('on',c.dataset.f===k));}
+function pintaFundo(){$('avisoArte').hidden=fundo!=='arte';const k=fundo||Banner3D.estilos[tipo[0]].foto;document.querySelectorAll('#fundos button').forEach(c=>c.classList.toggle('on',c.dataset.f===k));}
 function marcarFundo(k){fundo=k;pintaFundo();mudou();}
 $('fundoArq').onchange=()=>{const f=$('fundoArq').files[0];$('fundoArq').value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);minhaFoto=c.toDataURL('image/jpeg',.9);URL.revokeObjectURL(u);marcarFundo('minha');};
   im.onerror=()=>{URL.revokeObjectURL(u);alert('Não consegui abrir essa foto. Tente outra.');};im.src=u;};
 async function desenhar(){
   const n=++nDes,off=document.createElement('canvas');off.width=1080;off.height=1920;$('carregando').style.display='grid';
-  try{await Banner3D.culto(off,{titulo:titulo(),versiculo:v('versiculo'),referencia:v('referencia'),dia:diaTexto(),data:dataBR(),horario:v('horario'),horas:horasTexto(),local:v('local'),tema:tipo[0],cor:tipo[4],...textosExtras()});}
+  try{if(fundo==='arte'){/* a arte inteira; as sobras de cima e de baixo repetem a própria arte */
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=CAMP2027.arq;}),g=off.getContext('2d'),al=Math.round(1080*im.height/im.width),y=Math.round((1920-al)/2);
+    g.drawImage(im,0,0,im.width,6,0,0,1080,y+1);g.drawImage(im,0,im.height-6,im.width,6,0,y+al-1,1080,1921-y-al);g.drawImage(im,0,y,1080,al);
+  }else await Banner3D.culto(off,{titulo:titulo(),versiculo:v('versiculo'),referencia:v('referencia'),dia:diaTexto(),data:dataBR(),horario:v('horario'),horas:horasTexto(),local:v('local'),tema:tipo[0],cor:tipo[4],...textosExtras()});}
   catch(e){console.warn(e);}
   if(n!==nDes)return;ctx.clearRect(0,0,1080,1920);ctx.drawImage(off,0,0);$('carregando').style.display='none';
 }

@@ -207,7 +207,7 @@ var ESTILOS={
   menibrac:{topo:'MENIBRAC',tit:'CULTO DAS CRIANÇAS',sub:'Deixai vir a mim as crianças',luz:'#FFE08A',pal:'OURO',foto:'criancas',v:'Instrui o menino no caminho em que deve andar.',r:'Provérbios 22:6'},
   ufebrac:{topo:'UFEBRAC',tit:'CULTO DAS MULHERES',sub:'Mulheres que servem ao Senhor',luz:'#F3B6C9',pal:'ROSE',foto:'mulheres',v:'A mulher que teme ao Senhor, essa será louvada.',r:'Provérbios 31:30'},
   umasbrac:{topo:'UMASBRAC',tit:'CULTO DOS HOMENS',sub:'Homens de fé e de oração',luz:'#B9C6D8',pal:'PRATA',foto:'homens',v:'Portai-vos varonilmente e fortalecei-vos.',r:'1 Coríntios 16:13'},
-  campanha:{topo:'CAMPANHA',tit:'12 DIAS DE CLAMOR',sub:'por 12 meses de Bênçãos',luz:'#FFB14D',pal:'OURO',foto:'campanha',v:'Clama a mim, e responder-te-ei.',r:'Jeremias 33:3'},
+  campanha:{topo:'CAMPANHA',tit:'12 DIAS DE CLAMOR',sub:'para 12 meses de Bênçãos',luz:'#FFB14D',pal:'OURO',foto:'campanha',v:'Clama a mim, e responder-te-ei.',r:'Jeremias 33:3'},
   especial:{topo:'CULTO',tit:'CULTO ESPECIAL',sub:'Você é nosso convidado',luz:'#F2C14E',pal:'OURO',foto:'especial',v:'Grandes coisas fez o Senhor por nós, e por isso estamos alegres.',r:'Salmos 126:3'}
 };
 /* fotos reais prontas (pasta fotos-real/culto; NOME.webp em pé e NOME-h.webp deitada). Fotos: Unsplash (uso livre); Santa Ceia criada no Canva da igreja */
