@@ -8,7 +8,7 @@ window.CAMP2027={
   arte:'https://obpcsaofernando199-sudo.github.io/Obpc/fotos-real/campanha-2027.jpg',
   /* arte em movimento (mesma arte, só a cena do homem se mexe): quando houver, por o endereço aqui e ela entra no lugar da arte parada */
   mov:'fotos-real/campanha-2027-estrada.mp4',
-  som:false, /* true quando o vídeo tiver som: aparece o botão "Ligar o som" */
+  som:'fotos-real/campanha-2027-com-som.mp4', /* o mesmo vídeo com o áudio da igreja: só baixa ao tocar em "Ligar o som" */
   temas:[
     ['Determinação','Filipenses 3:14'],['Persistência','Hebreus 12:1'],['Constância','1 Coríntios 15:58'],['Firmeza','1 Coríntios 16:13'],
     ['Insistência','Lucas 18:1'],['Resistência','Tiago 1:12'],['Paciência','Romanos 12:12'],['Longanimidade','Gálatas 5:22'],
