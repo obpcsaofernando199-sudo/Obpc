@@ -6,21 +6,21 @@
    1. Workers & Pages > Create > Worker. Nome: obpc-apagar
    2. Cole este arquivo em Edit code e clique Deploy.
    3. Settings > Variables and Secrets. Crie (tipo Secret):
-        CLOUD_NAME  = dvvxiri22
+        CLOUD_NAME  = dm0egn0ks
         API_KEY     = (a API Key do Cloudinary)
         API_SECRET  = (a API Secret do Cloudinary)
       A API Secret fica só aqui, nunca nas páginas.
-   4. O endereço fica https://obpc-apagar.obpcsaofernando199.workers.dev
+   4. O endereço fica https://obpc-apagar.corretorfcosta.workers.dev
       (é o que já está em CFG.apagar nas duas páginas).
 
    TRAVAS DE SEGURANÇA
    - Só apaga arquivos da pasta obpc_midia/.
    - Só apaga se o arquivo NÃO estiver mais em nenhuma lista do site
-     (galeria, videos, cultos, palavras, midia_ocultos).
+     (galeria, videos, cultos, palavras, midia_ocultos, destaque, próximos cultos e campanhas).
    - Se não conseguir ler o Firebase, não apaga nada.
    ============================================================ */
 const PASTA = 'obpc_midia';
-const NOS = ['galeria', 'videos', 'cultos', 'palavras', 'midia_ocultos'];
+const NOS = ['galeria', 'videos', 'cultos', 'palavras', 'midia_ocultos', 'banner_culto', 'proximos_cultos', 'campanhas'];
 const FB_PADRAO = 'https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc';
 const CORS = {
   'Access-Control-Allow-Origin': '*',

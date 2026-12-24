@@ -31,11 +31,11 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
 
 <h1>🔄 Migrador de Mídias — OBPC São Fernando</h1>
 <p style="font-size:.82rem;color:#6b7a90;margin-bottom:1rem">
-  Esta ferramenta lê as fotos/vídeos salvos localmente (IDB) no seu PC e envia para o ImgBB (nuvem), para que apareçam no celular também.
+  Esta ferramenta lê as fotos/vídeos salvos localmente (IDB) no seu PC e envia para a nuvem da igreja, para que apareçam no celular também.
 </p>
 
 <div class="card">
-  <label>🔑 API Key do ImgBB</label>
+  <label>🔑 API Key do ImgBB (reserva, pode deixar vazio)</label>
   <div style="display:flex;gap:.5rem">
     <input id="key-inp" placeholder="Cole sua key do ImgBB..." value="">
     <button class="btn btn-primary" onclick="salvarKey()">💾</button>
@@ -56,278 +56,139 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
 </div>
 
 <script>
-const FB_URL='https://fcosta-31125-default-rtdb.firebaseio.com/obpc';
+/* Refeito em 24/12/2026: antes lia a memória errada do aparelho e gravava em um banco antigo, então nada chegava ao site.
+   Agora usa o mesmo banco e a mesma nuvem do painel, e troca só o endereço da foto/vídeo, sem mexer no resto. */
+const FB_URL='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc';
+const NUVEM='https://api.cloudinary.com/v1_1/dm0egn0ks/';
 const IMGBB_KEY_STORE='obpc_imgbb_key';
+const LISTAS=['cultos','palavras','galeria'];
 
-// Carregar key salva
 window.addEventListener('load',()=>{
   const k=localStorage.getItem(IMGBB_KEY_STORE)||'';
   if(k)document.getElementById('key-inp').value=k;
 });
-
 function salvarKey(){
   const k=document.getElementById('key-inp').value.trim();
   if(!k){alert('Cole a key!');return;}
   localStorage.setItem(IMGBB_KEY_STORE,k);
   log('✅ Key salva!','ok');
 }
-
 function log(msg,tipo='info'){
-  const el=document.getElementById('log');
-  const cls={'ok':'ok','err':'err','warn':'warn','info':'info'}[tipo]||'info';
-  el.innerHTML+=`<span class="${cls}">${msg}</span>\n`;
-  el.scrollTop=el.scrollHeight;
+  const el=document.getElementById('log'),l=document.createElement('span');
+  l.className=['ok','err','warn'].includes(tipo)?tipo:'info';l.textContent=msg+'\n';
+  el.appendChild(l);el.scrollTop=el.scrollHeight;
 }
-
 function setBarra(p){document.getElementById('barra').style.width=p+'%';}
 
-// ═══ IDB ═══
-const IDB_NM='obpc_midia', IDB_ST='files';
-function idbOpen(){
+/* ═══ memória do aparelho: a do painel de hoje (obpc_m) ═══ */
+function idbTodos(){
   return new Promise((res,rej)=>{
-    const r=indexedDB.open(IDB_NM,1);
-    r.onsuccess=e=>res(e.target.result);
-    r.onerror=rej;
-    r.onupgradeneeded=e=>e.target.result.createObjectStore(IDB_ST,{keyPath:'id',autoIncrement:true});
-  });
-}
-async function idbGetAll(){
-  const db=await idbOpen();
-  return new Promise((res,rej)=>{
-    const rq=db.transaction(IDB_ST,'readonly').objectStore(IDB_ST).getAll();
-    rq.onsuccess=()=>res(rq.result||[]);
-    rq.onerror=rej;
-  });
-}
-async function idbGet(id){
-  const db=await idbOpen();
-  return new Promise((res,rej)=>{
-    const rq=db.transaction(IDB_ST,'readonly').objectStore(IDB_ST).get(Number(id));
-    rq.onsuccess=()=>res(rq.result);
-    rq.onerror=rej;
+    const r=indexedDB.open('obpc_m',1);
+    r.onupgradeneeded=e=>e.target.result.createObjectStore('f',{keyPath:'id',autoIncrement:true});
+    r.onerror=()=>rej(r.error);
+    r.onsuccess=()=>{const rq=r.result.transaction('f','readonly').objectStore('f').getAll();rq.onsuccess=()=>res(rq.result||[]);rq.onerror=()=>rej(rq.error);};
   });
 }
 
-// ═══ Upload ImgBB ═══
-async function uploadImgBB(blob, nome){
+/* ═══ envio para a nuvem ═══ */
+async function enviarNuvem(blob,nome,video){
+  const fd=new FormData();
+  fd.append('file',blob,nome);fd.append('upload_preset','obpc_media');fd.append('folder','obpc_sao_fernando');
+  const d=await (await fetch(NUVEM+(video?'video':'image')+'/upload',{method:'POST',body:fd})).json();
+  if(d.secure_url)return d.secure_url;
+  throw new Error((d.error&&d.error.message)||'a nuvem não aceitou o arquivo');
+}
+async function enviarImgBB(blob,nome){
   const key=document.getElementById('key-inp').value.trim();
-  if(!key){throw new Error('Key ImgBB não configurada');}
-  const b64=await new Promise((res,rej)=>{
-    const r=new FileReader();
-    r.onload=e=>res(e.target.result.split(',')[1]);
-    r.onerror=rej;
-    r.readAsDataURL(blob);
-  });
-  const fd=new FormData();
-  fd.append('image',b64);
-  fd.append('name',nome||'obpc_'+Date.now());
-  const resp=await fetch(`https://api.imgbb.com/1/upload?key=${key}`,{method:'POST',body:fd});
-  const data=await resp.json();
-  if(data.success&&data.data&&data.data.url)return data.data.url;
-  throw new Error(data.error?.message||'ImgBB falhou: '+JSON.stringify(data));
+  if(!key)throw new Error('sem key do ImgBB');
+  const fd=new FormData();fd.append('image',blob,nome);fd.append('name',nome);
+  const d=await (await fetch('https://api.imgbb.com/1/upload?key='+encodeURIComponent(key),{method:'POST',body:fd})).json();
+  if(d.success&&d.data&&d.data.url)return d.data.url;
+  throw new Error((d.error&&d.error.message)||'o ImgBB não aceitou o arquivo');
+}
+async function enviar(arq){
+  const nome=arq.n||'obpc_'+arq.id,video=(arq.t||'').startsWith('video/');
+  try{return await enviarNuvem(arq.b,nome,video);}
+  catch(e){if(video||!document.getElementById('key-inp').value.trim())throw e;return enviarImgBB(arq.b,nome);}
 }
 
-// ═══ Upload Cloudinary (vídeos) ═══
-async function uploadCloudVideo(blob, nome){
-  const fd=new FormData();
-  fd.append('file',blob);
-  fd.append('upload_preset','obpc_upload');
-  fd.append('folder','obpc_sao_fernando');
-  const resp=await fetch('https://api.cloudinary.com/v1_1/dpquob8gh/video/upload',{method:'POST',body:fd});
-  const data=await resp.json();
-  if(data.secure_url)return data.secure_url;
-  throw new Error(data.error?.message||'Cloudinary falhou');
+/* ═══ listas do site ═══ */
+async function ler(k){
+  const r=await fetch(FB_URL+'/'+k+'.json',{headers:{'X-Firebase-ETag':'true'},cache:'no-store'});
+  if(!r.ok)throw new Error('não consegui ler "'+k+'" ('+r.status+')');
+  return {dados:await r.json(),etag:r.headers.get('ETag')};
 }
-
-// ═══ Escanear ═══
-let _mapa={}; // idb_id → {blob, nome, tipo}
-let _cultos=[], _palavras=[], _galeria=[], _avisos=[], _eventos=[], _informativos=[];
-
-async function escanear(){
-  document.getElementById('log').innerHTML='';
-  log('🔍 Escaneando dados locais...','info');
-  setBarra(5);
-
-  // Ler IDB
-  let idbItens=[];
-  try{
-    idbItens=await idbGetAll();
-    log(`📦 IDB: ${idbItens.length} arquivo(s) encontrado(s)`,'ok');
-  }catch(e){
-    log('⚠️ IDB vazio ou inacessível: '+e.message,'warn');
-  }
-  idbItens.forEach(it=>{ _mapa['idb:'+it.id]={blob:it.blob,nome:it.nome||'arquivo',tipo:it.tipo||''}; });
-
-  // Ler localStorage
-  const LS=k=>{try{return JSON.parse(localStorage.getItem('obpc_'+k));}catch{return null;}};
-  _cultos=LS('cultos')||[];
-  _palavras=LS('palavras')||[];
-  _galeria=LS('galeria')||[];
-  _avisos=LS('avisos')||[];
-  _eventos=LS('eventos')||[];
-  _informativos=LS('informativos')||[];
-
-  // Contar mídias locais
-  let totalLocal=0, totalCloud=0;
-  const contarMidia=(lista,campo)=>{
-    (lista||[]).forEach(it=>{
-      const m=it[campo]||it.midia||[];
-      (Array.isArray(m)?m:[m]).forEach(x=>{
-        const src=x.src||x.url||x||'';
-        if(src.startsWith('idb:'))totalLocal++;
-        else if(src.startsWith('http'))totalCloud++;
-      });
+/* passa por todos os endereços de mídia de uma lista; se f devolver outro endereço, troca */
+function cadaMidia(k,dados,f){
+  let n=0;
+  Object.values(dados||{}).forEach(it=>{
+    if(!it||typeof it!=='object')return;
+    const alvo=k==='galeria'?[[it,'url']]:Object.values(it.midias||{}).filter(m=>m&&typeof m==='object').map(m=>[m,m.src?'src':'url']);
+    alvo.forEach(([o,c])=>{
+      if(typeof o[c]!=='string')return;
+      const novo=f(o[c]);
+      if(novo&&novo!==o[c]){o[c]=novo;delete o.local;n++;}
     });
-  };
-  contarMidia(_cultos,'midia');
-  contarMidia(_palavras,'midia');
-  _galeria.forEach(g=>{if((g.url||'').startsWith('idb:'))totalLocal++;else if((g.url||'').startsWith('http'))totalCloud++;});
-
-  log(`📸 Mídias locais (IDB) a migrar: ${totalLocal}`,'warn');
-  log(`☁️ Mídias já na nuvem: ${totalCloud}`,'ok');
-  log(`📋 Cultos: ${_cultos.length} | Palavras: ${_palavras.length} | Galeria: ${_galeria.length}`,'info');
-
-  // Resumo
-  const rw=document.getElementById('resumo-wrap');
-  rw.style.display='grid';
-  rw.innerHTML=`
-    <div class="resumo-card"><div class="num">${idbItens.length}</div><div class="lbl">Arquivos IDB</div></div>
-    <div class="resumo-card"><div class="num" style="color:#e74c3c">${totalLocal}</div><div class="lbl">Mídias locais</div></div>
-    <div class="resumo-card"><div class="num" style="color:#27ae60">${totalCloud}</div><div class="lbl">Já na nuvem</div></div>
-    <div class="resumo-card"><div class="num">${_cultos.length}</div><div class="lbl">Cultos</div></div>
-  `;
-
-  setBarra(100);
-  if(totalLocal>0){
-    document.getElementById('btn-migrar').disabled=false;
-    log('▶️ Clique em "Migrar tudo para nuvem" para começar.','info');
-  } else {
-    log('✅ Nenhuma mídia local encontrada — tudo já está na nuvem!','ok');
+  });
+  return n;
+}
+async function trocar(k,mapa){
+  for(let t=0;t<4;t++){
+    const {dados,etag}=await ler(k);
+    const n=cadaMidia(k,dados,s=>mapa[s]);
+    if(!n)return 0;
+    const h={'Content-Type':'application/json'};if(etag)h['if-match']=etag;
+    const w=await fetch(FB_URL+'/'+k+'.json',{method:'PUT',headers:h,body:JSON.stringify(dados)});
+    if(w.ok)return n;
+    if(w.status!==412)throw new Error('não consegui gravar "'+k+'" ('+w.status+')');
   }
+  throw new Error('outra pessoa estava gravando "'+k+'". Tente de novo.');
 }
 
-// ═══ Migrar ═══
+let _arqs={},_migrar=[];
+async function escanear(){
+  const bs=document.getElementById('btn-scan'),bm=document.getElementById('btn-migrar');
+  document.getElementById('log').textContent='';bs.disabled=bm.disabled=true;
+  log('🔍 Procurando fotos e vídeos que ficaram só neste aparelho...');setBarra(10);
+  try{
+    _arqs={};let arqs=[];
+    try{arqs=await idbTodos();}catch(e){log('⚠️ Não consegui abrir a memória deste aparelho.','warn');}
+    arqs.forEach(a=>{_arqs['idb:'+a.id]=a;});
+    const locais=new Set();let nuvem=0,cultos=0;
+    for(const k of LISTAS){
+      const {dados}=await ler(k);if(k==='cultos')cultos=Object.values(dados||{}).filter(Boolean).length;
+      cadaMidia(k,dados,s=>{if(s.startsWith('idb:'))locais.add(s);else if(s.startsWith('http'))nuvem++;return s;});
+    }
+    _migrar=[...locais].filter(s=>_arqs[s]&&_arqs[s].b);
+    const fora=locais.size-_migrar.length;
+    const rw=document.getElementById('resumo-wrap');rw.style.display='grid';
+    rw.innerHTML=[[arqs.length,'Arquivos no aparelho',''],[_migrar.length,'Faltam ir para a nuvem','#e74c3c'],[nuvem,'Já na nuvem','#27ae60'],[cultos,'Cultos','']].map(c=>'<div class="resumo-card"><div class="num"'+(c[2]?' style="color:'+c[2]+'"':'')+'>'+c[0]+'</div><div class="lbl">'+c[1]+'</div></div>').join('');
+    if(fora)log('⚠️ '+fora+' arquivo(s) estão em outro aparelho. Abra esta página no aparelho em que foram escolhidos.','warn');
+    if(_migrar.length){bm.disabled=false;log('▶️ '+_migrar.length+' arquivo(s) para enviar. Toque em "Migrar tudo para nuvem".');}
+    else if(!fora)log('✅ Está tudo certo: tudo o que está no site já está na nuvem.','ok');
+    setBarra(100);
+  }catch(e){setBarra(0);log('❌ '+(e.message||e)+'. Confira a internet e tente de novo.','err');}
+  bs.disabled=false;
+}
+
 async function migrar(){
-  const key=document.getElementById('key-inp').value.trim();
-  if(!key){alert('Configure a key do ImgBB primeiro!');return;}
-
-  document.getElementById('btn-migrar').disabled=true;
-  document.getElementById('btn-scan').disabled=true;
-  log('\n🚀 Iniciando migração...','info');
-
-  // Mapa idb_id → nova URL pública
-  const cache={};
-  let total=0, feito=0, erros=0;
-
-  // Contar total
-  const contarSrc=(src)=>src&&src.startsWith('idb:')?total++:null;
-  _cultos.forEach(c=>(c.midia||[]).forEach(m=>contarSrc(m.src)));
-  _palavras.forEach(p=>(p.midia||[]).forEach(m=>contarSrc(m.src)));
-  _galeria.forEach(g=>contarSrc(g.url));
-
-  log(`📊 Total a migrar: ${total} arquivo(s)`,'info');
-  if(!total){log('✅ Nada para migrar!','ok');return;}
-
-  async function resolverSrc(src){
-    if(!src||!src.startsWith('idb:'))return src;
-    if(cache[src])return cache[src];
-    const id=src.replace('idb:','');
-    const rec=_mapa[src];
-    if(!rec||!rec.blob){
-      // Tentar buscar direto do IDB
-      try{
-        const item=await idbGet(id);
-        if(!item||!item.blob)throw new Error('não encontrado');
-        const isVid=item.tipo&&item.tipo.startsWith('video/');
-        let novaUrl;
-        if(isVid){
-          log(`  🎬 Vídeo: ${item.nome||id} → Cloudinary...`,'info');
-          try{novaUrl=await uploadCloudVideo(item.blob,item.nome);}
-          catch(e){log(`  ⚠️ Cloudinary falhou (${e.message}) — pulando vídeo`,'warn');erros++;return src;}
-        } else {
-          log(`  📸 Foto: ${item.nome||id} → ImgBB...`,'info');
-          novaUrl=await uploadImgBB(item.blob,item.nome);
-        }
-        cache[src]=novaUrl;
-        feito++;
-        setBarra(Math.round(feito/total*90));
-        log(`  ✅ ${item.nome||id} → ${novaUrl}`,'ok');
-        return novaUrl;
-      }catch(e){
-        log(`  ❌ Erro em idb:${id}: ${e.message}`,'err');
-        erros++;
-        return src; // manter original se falhar
-      }
-    }
-    const isVid=(rec.tipo||'').startsWith('video/');
-    let novaUrl;
-    try{
-      if(isVid){
-        log(`  🎬 Vídeo: ${rec.nome||id} → Cloudinary...`,'info');
-        novaUrl=await uploadCloudVideo(rec.blob,rec.nome);
-      } else {
-        log(`  📸 Foto: ${rec.nome||id} → ImgBB...`,'info');
-        novaUrl=await uploadImgBB(rec.blob,rec.nome);
-      }
-      cache[src]=novaUrl;
-      feito++;
-      setBarra(Math.round(feito/total*90));
-      log(`  ✅ ${rec.nome||id} → ${novaUrl}`,'ok');
-    }catch(e){
-      log(`  ❌ Erro: ${e.message}`,'err');
-      erros++;
-      novaUrl=src;
-    }
-    return novaUrl;
+  const bs=document.getElementById('btn-scan'),bm=document.getElementById('btn-migrar');
+  if(!_migrar.length)return;
+  bs.disabled=bm.disabled=true;setBarra(0);
+  const mapa={};let feito=0,erros=0;
+  for(const s of _migrar){
+    const a=_arqs[s],nome=a.n||s;
+    log('⬆️ Enviando '+nome+'...');
+    try{mapa[s]=await enviar(a);log('✅ '+nome,'ok');}
+    catch(e){erros++;log('❌ '+nome+': '+(e.message||e),'err');}
+    setBarra(Math.round(++feito/_migrar.length*90));
   }
-
-  // Migrar cultos
-  log('\n📸 Migrando Cultos...','info');
-  for(const c of _cultos){
-    if(!c.midia)continue;
-    for(const m of c.midia){
-      m.src=await resolverSrc(m.src);
-      if(!m.src.startsWith('idb:'))m.cloud=true;
-    }
-  }
-
-  // Migrar palavras
-  log('\n🎤 Migrando Palavras...','info');
-  for(const p of _palavras){
-    if(!p.midia)continue;
-    for(const m of p.midia){
-      m.src=await resolverSrc(m.src);
-      if(!m.src.startsWith('idb:'))m.cloud=true;
-    }
-  }
-
-  // Migrar galeria
-  log('\n🖼️ Migrando Galeria...','info');
-  for(const g of _galeria){
-    if(g.url&&g.url.startsWith('idb:')){
-      g.url=await resolverSrc(g.url);
-    }
-  }
-
-  // Salvar tudo no localStorage + Firebase
-  log('\n💾 Salvando no Firebase...','info');
-  const salvar=async(k,v)=>{
-    localStorage.setItem('obpc_'+k,JSON.stringify(v));
-    try{
-      await fetch(`${FB_URL}/${k}.json`,{method:'PUT',body:JSON.stringify(v),headers:{'Content-Type':'application/json'}});
-    }catch(e){log('⚠️ Firebase erro: '+e.message,'warn');}
-  };
-
-  await salvar('cultos',_cultos);
-  await salvar('palavras',_palavras);
-  await salvar('galeria',_galeria);
-
+  let trocados=0;
+  for(const k of LISTAS){try{if(Object.keys(mapa).length)trocados+=await trocar(k,mapa);}catch(e){erros++;log('❌ '+(e.message||e),'err');}}
   setBarra(100);
-  log(`\n✅ CONCLUÍDO! ${feito} arquivo(s) migrado(s), ${erros} erro(s).`,'ok');
-  if(erros>0)log('⚠️ Arquivos com erro foram mantidos locais — tente novamente ou faça upload manual.','warn');
-  log('\n📱 Abra o site no celular agora — as mídias devem aparecer!','ok');
-
-  document.getElementById('btn-scan').disabled=false;
+  if(trocados)log('✅ Pronto! '+trocados+' foto(s)/vídeo(s) agora aparecem no site.','ok');
+  if(erros)log('⚠️ '+erros+' erro(s). Nada foi perdido: toque em "Escanear" e tente de novo.','warn');
+  bs.disabled=false;
 }
 </script>
 <script src="icones-linha.js?v=3" defer></script>

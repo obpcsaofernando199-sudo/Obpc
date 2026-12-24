@@ -309,6 +309,7 @@
  .pr-adm header .h-tit small{display:none}.pr-adm header .h-tit{font-size:1.05rem!important}
  .pr-adm header [data-versao]{font-size:.8rem!important;white-space:normal;max-width:74px;line-height:1.15!important;padding:5px 7px!important}
  .pr-adm .h-site{white-space:nowrap;padding:.65rem .7rem}
+ .pr-adm header>div:first-child{flex:1 1 0}.pr-adm header .h-tit{min-width:0}
  .pr-adm .atal{gap:15px}
 }
 

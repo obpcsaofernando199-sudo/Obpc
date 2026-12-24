@@ -23,8 +23,8 @@ messaging.onBackgroundMessage(function(payload) {
   var titulo = (payload.notification && payload.notification.title) || 'OBPC São Fernando';
   var opcoes = {
     body: (payload.notification && payload.notification.body) || '',
-    icon: (payload.notification && payload.notification.icon) || 'https://obpcsaofernando199-sudo.github.io/Obpc/icone.png',
-    badge: 'https://obpcsaofernando199-sudo.github.io/Obpc/icone.png',
+    icon: (payload.notification && payload.notification.icon) || 'https://obpcsaofernando199-sudo.github.io/Obpc/favicon-192.png',
+    badge: 'https://obpcsaofernando199-sudo.github.io/Obpc/favicon-192.png',
     data: payload.data || {}
   };
   self.registration.showNotification(titulo, opcoes);
