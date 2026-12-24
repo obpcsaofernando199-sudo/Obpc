@@ -638,7 +638,7 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="home-real.css?v=2">
+<link rel="stylesheet" href="home-real.css?v=3">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -751,7 +751,7 @@ footer li a{display:inline-flex;align-items:center}
       <div class="pl" role="group" aria-label="Controles da rádio">
         <div class="pl-visor"><b id="pl-est">Desligada</b><span id="pl-tempo">00:00</span></div>
         <div class="pl-teclas">
-          <button type="button" id="pl-toca" aria-pressed="false" onclick="if(!radioOn)radioTocar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Tocar</button>
+          <button type="button" id="pl-toca" aria-pressed="false" onclick="radioTocar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Tocar</button>
           <button type="button" id="pl-pausa" aria-pressed="false" onclick="radioPausar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4.2v14H6zM13.8 5H18v14h-4.2z"/></svg>Pausar</button>
           <button type="button" id="pl-para" aria-pressed="false" onclick="_plP=false;radioParar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>Parar</button>
           <button type="button" id="pl-mudo" aria-pressed="false" onclick="radioMudo()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4.5v15L8 15H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Mudo</button>
@@ -759,6 +759,7 @@ footer li a{display:inline-flex;align-items:center}
         <div class="pl-vol"><svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg><div class="pl-trilho"><input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"><i aria-hidden="true"></i></div><b id="pl-vn">10</b></div>
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
+      <a class="pl-fora" href="https://stream2.svrdedicado.org/8006/stream" target="_blank" rel="noopener">Não tocou? Toque aqui para ouvir em outra janela</a>
       <audio id="radio-audio" preload="none"></audio>
     </div>
   </section>
@@ -1108,19 +1109,25 @@ function plUI(){var q=function(i){return document.getElementById(i);},luz=q('rad
 function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar ao vivo');plUI();}
 function radioMudo(){radio.muted=!radio.muted;plUI();}
 setInterval(function(){if(radioOn&&document.getElementById('radio-card').classList.contains('tocando')){_plS++;plUI();}},1000);
-var radioOn=false,_rErr=0,_rT=null;
+var radioOn=false,_rIni=0,_rErr=0,_rT=null;
 function radioMsg(x){document.getElementById('radio-faixa').textContent=x;document.getElementById('mini-txt').textContent=x;}
 /* o visor só acende quando o som sai de verdade */
 function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);plUI();}
 function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
-function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
-function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+'?t='+Date.now();_rT=setTimeout(radioFalhou,15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
-function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'A rádio está fora do ar agora. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
+function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
+function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+(_rErr%2?'':'?t='+Date.now());_rT=setTimeout(radioFalhou,15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
+function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
 function radioParar(){clearTimeout(_rT);radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
 radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;radioLuz(true);radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
 /* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
 window.obpcOcupado=function(){if(radioOn)return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
-function radioAlternar(){if(radioOn)radioParar();else radioTocar();}
+/* só desliga se o som já estiver saindo; se ainda está ligando ou travou, o toque tenta ligar de novo */
+function radioAlternar(){if(radioOn&&(document.getElementById('radio-card').classList.contains('tocando')||Date.now()-_rIni<2500))radioParar();else radioTocar();}
+/* celular/navegador pausou por fora (ligação, fone, tela de bloqueio): o player mostra que parou e um toque liga de novo */
+radio.addEventListener('pause',function(){setTimeout(function(){if(radioOn&&radio.paused&&!radio.error&&radio.getAttribute('src')&&document.getElementById('radio-card').classList.contains('tocando')){radioParar();radioMsg('A rádio foi pausada. Toque em Tocar');}},400);});
+/* se a página se atualizar com a rádio ligada, ela volta a tocar sozinha */
+window.addEventListener('pagehide',function(){if(radioOn)try{sessionStorage.setItem('obpc_radio',String(Date.now()));}catch(e){}});
+setTimeout(function(){try{var t=+sessionStorage.getItem('obpc_radio')||0;sessionStorage.removeItem('obpc_radio');if(Date.now()-t<60000&&!radioOn)radioTocar();}catch(e){}},300);
 radio.addEventListener('error',function(){if(radio.getAttribute('src'))radioFalhou();});
 radio.addEventListener('ended',radioFalhou);
 /* vigia: se o som parar no meio sem dar erro, liga de novo sozinho */
