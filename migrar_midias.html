@@ -26,27 +26,32 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
 .resumo-card .num{font-size:1.6rem;font-weight:700;color:#1E3A5F;}
 .resumo-card .lbl{font-size:.7rem;color:#6b7a90;}
 </style>
+<meta name="theme-color" content="#2A1A10">
+<link rel="stylesheet" href="paginas-real.css?v=1">
+<link rel="stylesheet" href="estudio-real.css?v=1">
 </head>
-<body>
+<body class="rm rm-mid rm-mig">
 
-<h1>🔄 Migrador de Mídias — OBPC São Fernando</h1>
-<p style="font-size:.82rem;color:#6b7a90;margin-bottom:1rem">
-  Esta ferramenta lê as fotos/vídeos salvos localmente (IDB) no seu PC e envia para a nuvem da igreja, para que apareçam no celular também.
-</p>
+<header>
+  <div class="e">OBPC Jd. São Fernando</div>
+  <h1>Migrador de Mídias</h1>
+</header>
+<main>
+<div class="aviso">Esta ferramenta pega as fotos e os vídeos guardados só neste aparelho e envia para a nuvem da igreja, para aparecerem também no celular.</div>
 
 <div class="card">
-  <label>🔑 API Key do ImgBB (reserva, pode deixar vazio)</label>
-  <div style="display:flex;gap:.5rem">
-    <input id="key-inp" placeholder="Cole sua key do ImgBB..." value="">
-    <button class="btn btn-primary" onclick="salvarKey()">💾</button>
+  <label>Chave do ImgBB (reserva, pode deixar vazio)</label>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <input id="key-inp" placeholder="Cole aqui a chave do ImgBB" value="">
+    <button class="btn so" onclick="salvarKey()">Guardar a chave</button>
   </div>
 </div>
 
 <div class="card">
   <div class="resumo" id="resumo-wrap" style="display:none"></div>
   <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-    <button class="btn btn-primary" id="btn-scan" onclick="escanear()">🔍 Escanear dados locais</button>
-    <button class="btn btn-success" id="btn-migrar" onclick="migrar()" disabled>☁️ Migrar tudo para nuvem</button>
+    <button class="btn" id="btn-scan" onclick="escanear()">🔍 Procurar neste aparelho</button>
+    <button class="btn pri" id="btn-migrar" onclick="migrar()" disabled>Enviar tudo para a nuvem</button>
   </div>
 </div>
 
@@ -54,6 +59,7 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
   <div class="barra"><div class="barra-fill" id="barra" style="width:0%"></div></div>
   <div id="log">Aguardando...</div>
 </div>
+</main>
 
 <script>
 /* Refeito em 24/12/2026: antes lia a memória errada do aparelho e gravava em um banco antigo, então nada chegava ao site.
@@ -69,9 +75,9 @@ window.addEventListener('load',()=>{
 });
 function salvarKey(){
   const k=document.getElementById('key-inp').value.trim();
-  if(!k){alert('Cole a key!');return;}
+  if(!k){alert('Cole a chave primeiro.');return;}
   localStorage.setItem(IMGBB_KEY_STORE,k);
-  log('✅ Key salva!','ok');
+  log('✅ Chave guardada!','ok');
 }
 function log(msg,tipo='info'){
   const el=document.getElementById('log'),l=document.createElement('span');
@@ -100,7 +106,7 @@ async function enviarNuvem(blob,nome,video){
 }
 async function enviarImgBB(blob,nome){
   const key=document.getElementById('key-inp').value.trim();
-  if(!key)throw new Error('sem key do ImgBB');
+  if(!key)throw new Error('sem chave do ImgBB');
   const fd=new FormData();fd.append('image',blob,nome);fd.append('name',nome);
   const d=await (await fetch('https://api.imgbb.com/1/upload?key='+encodeURIComponent(key),{method:'POST',body:fd})).json();
   if(d.success&&d.data&&d.data.url)return d.data.url;
@@ -164,7 +170,7 @@ async function escanear(){
     const rw=document.getElementById('resumo-wrap');rw.style.display='grid';
     rw.innerHTML=[[arqs.length,'Arquivos no aparelho',''],[_migrar.length,'Faltam ir para a nuvem','#e74c3c'],[nuvem,'Já na nuvem','#27ae60'],[cultos,'Cultos','']].map(c=>'<div class="resumo-card"><div class="num"'+(c[2]?' style="color:'+c[2]+'"':'')+'>'+c[0]+'</div><div class="lbl">'+c[1]+'</div></div>').join('');
     if(fora)log('⚠️ '+fora+' arquivo(s) estão em outro aparelho. Abra esta página no aparelho em que foram escolhidos.','warn');
-    if(_migrar.length){bm.disabled=false;log('▶️ '+_migrar.length+' arquivo(s) para enviar. Toque em "Migrar tudo para nuvem".');}
+    if(_migrar.length){bm.disabled=false;log('▶️ '+_migrar.length+' arquivo(s) para enviar. Toque em "Enviar tudo para a nuvem".');}
     else if(!fora)log('✅ Está tudo certo: tudo o que está no site já está na nuvem.','ok');
     setBarra(100);
   }catch(e){setBarra(0);log('❌ '+(e.message||e)+'. Confira a internet e tente de novo.','err');}
@@ -187,7 +193,7 @@ async function migrar(){
   for(const k of LISTAS){try{if(Object.keys(mapa).length)trocados+=await trocar(k,mapa);}catch(e){erros++;log('❌ '+(e.message||e),'err');}}
   setBarra(100);
   if(trocados)log('✅ Pronto! '+trocados+' foto(s)/vídeo(s) agora aparecem no site.','ok');
-  if(erros)log('⚠️ '+erros+' erro(s). Nada foi perdido: toque em "Escanear" e tente de novo.','warn');
+  if(erros)log('⚠️ '+erros+' erro(s). Nada foi perdido: toque em "Procurar neste aparelho" e tente de novo.','warn');
   bs.disabled=false;
 }
 </script>

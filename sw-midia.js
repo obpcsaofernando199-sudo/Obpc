@@ -1,12 +1,23 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v9';
+var VERSAO = 'midia-v10';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
   './icone-midia-180.png',
   './icone-midia-192.png',
   './icone-midia-512.png',
+  './paginas-real.css?v=1',
+  './estudio-real.css?v=1',
+  './fotos-real/nogueira.webp',
+  './fotos-real/parede-m.webp',
+  './fotos-real/tecido.webp',
+  './fotos-real/estudio/topo.webp',
+  './fotos-real/estudio/culto.webp',
+  './fotos-real/estudio/fotos.webp',
+  './fotos-real/estudio/podcast.webp',
+  './fotos-real/estudio/entrevista.webp',
+  './icones/real/globo.webp',
   './icones/real/camera.webp',
   './icones/real/fotos.webp',
   './icones/real/microfone.webp',
