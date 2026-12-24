@@ -750,7 +750,7 @@ footer li a{display:inline-flex;align-items:center}
       <div class="eq" id="radio-eq" hidden></div>
       <div class="radio-ctrl">
         <svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg>
-        <input type="range" id="radio-vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volume">
+        <input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume">
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
       <audio id="radio-audio" preload="none"></audio>
@@ -1090,17 +1090,27 @@ var VERS=[
 /* ═════════ RÁDIO OBPC ═════════ */
 (function(){var eq=document.getElementById('radio-eq');var h='';for(var i=0;i<36;i++){h+='<i style="--h:'+(35+Math.round(Math.abs(Math.sin(i*1.7))*60))+'%;animation-delay:'+(i%7*0.12).toFixed(2)+'s"></i>';}eq.innerHTML=h;})();
 var radio=document.getElementById('radio-audio');
-radio.volume=0.9;
+radio.volume=1;
 document.getElementById('radio-vol').addEventListener('input',function(){radio.volume=+this.value;});
-function radioUI(t){document.getElementById('radio-card').classList.toggle('tocando',t);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
-function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}if(!radio.src||radio.src.indexOf('stream')<0){radio.src=RADIO_URL+'?t='+Date.now();}var p=radio.play();if(p&&p.catch)p.catch(function(){document.getElementById('radio-faixa').textContent='Toque no ▶ para ouvir';});radioUI(true);try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}radioFaixa();}
-function radioParar(){radio.pause();radio.removeAttribute('src');radio.load();radioUI(false);}
-function radioAlternar(){if(radio.paused||!radio.src)radioTocar();else radioParar();}
-radio.addEventListener('error',function(){if(radio.getAttribute('src')){document.getElementById('radio-faixa').textContent='Reconectando…';setTimeout(function(){if(!document.getElementById('radio-card').classList.contains('tocando'))return;radio.src=RADIO_URL+'?t='+Date.now();radio.play().catch(function(){});},3000);}});
+var radioOn=false,_rErr=0,_rT=null;
+function radioMsg(x){document.getElementById('radio-faixa').textContent=x;document.getElementById('mini-txt').textContent=x;}
+/* o visor só acende quando o som sai de verdade */
+function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);}
+function radioUI(t){radioOn=t;if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
+function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
+function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+'?t='+Date.now();_rT=setTimeout(radioFalhou,15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
+function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'A rádio está fora do ar agora. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
+function radioParar(){clearTimeout(_rT);radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
+radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;radioLuz(true);radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
+function radioAlternar(){if(radioOn)radioParar();else radioTocar();}
+radio.addEventListener('error',function(){if(radio.getAttribute('src'))radioFalhou();});
+radio.addEventListener('ended',radioFalhou);
+/* vigia: se o som parar no meio sem dar erro, liga de novo sozinho */
+(function(){var ult=-1,par=0;setInterval(function(){if(!radioOn||!document.getElementById('radio-card').classList.contains('tocando')){ult=-1;par=0;return;}if(radio.currentTime===ult){if(++par>=3){par=0;ult=-1;radioFalhou();}}else{ult=radio.currentTime;par=0;}},4000);})();
 var _faixaT=null;
 function radioFaixa(){
   clearTimeout(_faixaT);
-  (function tenta(i){if(i>=RADIO_INFO.length)return;fetch(RADIO_INFO[i]+(RADIO_INFO[i].indexOf('?')>-1?'&':'?')+'_t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){var tit='';try{var j=JSON.parse(t);tit=j.songtitle||j.SONGTITLE||(j.streams&&j.streams[0]&&j.streams[0].songtitle)||'';}catch(e){if(t&&t.length<200&&t.trim()[0]!=='<')tit=t.trim();}if(!tit)throw 0;document.getElementById('radio-faixa').textContent='♪ '+tit;document.getElementById('mini-txt').textContent='♪ '+tit;try{navigator.mediaSession.metadata.title=tit;}catch(e){}}).catch(function(){tenta(i+1);});})(0);
+  (function tenta(i){if(i>=RADIO_INFO.length)return;fetch(RADIO_INFO[i]+(RADIO_INFO[i].indexOf('?')>-1?'&':'?')+'_t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){var tit='';try{var j=JSON.parse(t);tit=j.songtitle||j.SONGTITLE||(j.streams&&j.streams[0]&&j.streams[0].songtitle)||'';}catch(e){if(t&&t.length<200&&t.trim()[0]!=='<')tit=t.trim();}if(!tit)throw 0;if(!document.getElementById('radio-card').classList.contains('tocando'))return;document.getElementById('radio-faixa').textContent='♪ '+tit;document.getElementById('mini-txt').textContent='♪ '+tit;try{navigator.mediaSession.metadata.title=tit;}catch(e){}}).catch(function(){tenta(i+1);});})(0);
   _faixaT=setTimeout(radioFaixa,25000);
 }
 
@@ -1355,7 +1365,7 @@ function podTocar(id){
   if(_pod.id===id&&!a.paused){a.pause();return;}
   if(_pod.id!==id){var old=podCard();if(old){old.classList.remove('tocando');var b=old.querySelector('.pod-play');if(b)b.textContent='▶';old.querySelectorAll('.pod-onda i').forEach(function(i){i.classList.remove('ok');});}
     _pod.id=id;a.src=x.u;}
-  try{if(!radio.paused)radioParar();}catch(e){}
+  try{if(radioOn)radioParar();}catch(e){}
   var p=a.play();if(p&&p.catch)p.catch(function(){toast('Toque de novo no ▶ para ouvir.');});
 }
 function rPodcast(){
@@ -1895,7 +1905,7 @@ function playerHtml(m){
 var _mx=null;
 function abrirMidias(ms,i,tit,tv){
   _mx={l:ms,i:i,t:tit,tv:tv};var n=ms.length;
-  try{if(!radio.paused)radioParar();}catch(e){}
+  try{if(radioOn)radioParar();}catch(e){}
   abrirJanela('<div class="mx-pl">'+playerHtml(ms[i])+(n>1?'<button class="mx-nv l" onclick="mxIr(-1)" aria-label="Anterior">‹</button><button class="mx-nv r" onclick="mxIr(1)" aria-label="Próximo">›</button>':'')+'</div>'
     +'<div class="mx-info"><b>'+esc(tit||'')+'</b>'+(n>1?'<small>'+(i+1)+' de '+n+'</small>':'')+'<button class="bt-sh mx-916" onclick="vertical916(this)"><span>📱 Compartilhar em pé (9:16)</span></button>'+(tv?'<a class="bt-sh" href="'+esc(tv)+'"><span>📺 Abrir na TV OBPC Jd. São Fernando</span></a>':'')+'</div>',true);
   var vd=document.querySelector('#janela-c video');if(vd){vd.onended=function(){if(_mx&&_mx.i<n-1)mxIr(1);};var p=vd.play();if(p&&p.catch)p.catch(function(){});}
