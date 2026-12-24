@@ -638,7 +638,7 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="home-real.css?v=3">
+<link rel="stylesheet" href="home-real.css?v=4">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -739,6 +739,7 @@ footer li a{display:inline-flex;align-items:center}
     <div class="radio" id="radio-card" data-sh="radio:ao-vivo">
       <div class="rd">
         <div class="rd-tela" aria-hidden="true"></div>
+        <div class="rd-luzes" aria-hidden="true"><b><i></i></b><b><i></i></b></div>
         <div class="rd-visor">
           <span class="ao-vivo"><span class="pulso"></span>Ao vivo · 24 horas</span>
           <h3>Rádio OBPC Jd. São Fernando</h3>
@@ -756,7 +757,7 @@ footer li a{display:inline-flex;align-items:center}
           <button type="button" id="pl-para" aria-pressed="false" onclick="_plP=false;radioParar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>Parar</button>
           <button type="button" id="pl-mudo" aria-pressed="false" onclick="radioMudo()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4.5v15L8 15H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Mudo</button>
         </div>
-        <div class="pl-vol"><svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg><div class="pl-trilho"><input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"><i aria-hidden="true"></i></div><b id="pl-vn">10</b></div>
+        <div class="pl-celvol">Volume: use os botões do lado do celular</div><div class="pl-vol"><svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg><div class="pl-trilho"><input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"><i aria-hidden="true"></i></div><b id="pl-vn">10</b></div>
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
       <a class="pl-fora" href="https://stream2.svrdedicado.org/8006/stream" target="_blank" rel="noopener">Não tocou? Toque aqui para ouvir em outra janela</a>
@@ -1023,6 +1024,7 @@ footer li a{display:inline-flex;align-items:center}
    painel.html e midia-estudio.html gravam em /obpc/<chave>. Este site só lê. */
 var FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc';
 var RADIO_URL='https://stream2.svrdedicado.org/8006/stream';
+var RADIO_URLS=[RADIO_URL,'https://stream2.svrdedicado.org/8006/;stream.mp3','https://stream2.svrdedicado.org/8006/stream/1/'];
 var RADIO_INFO=['https://stream2.svrdedicado.org/8006/currentsong','https://stream2.svrdedicado.org/8006/stats?json=1'];
 var WPP='5511993509109';
 var D={};
@@ -1098,12 +1100,19 @@ var VERS=[
 (function(){var eq=document.getElementById('radio-eq');var h='';for(var i=0;i<36;i++){h+='<i style="--h:'+(35+Math.round(Math.abs(Math.sin(i*1.7))*60))+'%;animation-delay:'+(i%7*0.12).toFixed(2)+'s"></i>';}eq.innerHTML=h;})();
 var radio=document.getElementById('radio-audio');
 radio.volume=1;
+/* celular e tablet: o som é sempre cheio e quem controla é o botão de volume do aparelho
+   (rolando a página, o dedo passava na barra e deixava a rádio sem som; no iPhone a barra nem funciona) */
+var _cel=matchMedia('(hover:none) and (pointer:coarse)').matches;if(_cel)document.body.classList.add('no-cel');
+try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){} /* iPhone: toca mesmo com a chave no silencioso */
+/* com a rádio ligada, os vídeos mudos da página param (sobra internet e o celular não disputa o som) */
+var _vq=[];function videosVoltam(){_vq.splice(0).forEach(function(v){var p=v.play();if(p&&p.catch)p.catch(function(){});});}
+function videosQuietos(){[].forEach.call(document.querySelectorAll('video'),function(v){if(v.muted&&!v.paused){v.pause();_vq.push(v);}});[].forEach.call(document.querySelectorAll('iframe[src*="youtube.com/embed"][src*="enablejsapi"]'),function(f){try{f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}','*');}catch(e){}});}
 document.getElementById('radio-vol').addEventListener('input',function(){radio.volume=+this.value;if(radio.muted&&+this.value>0)radio.muted=false;plUI();});
 /* player: teclas, relógio e volume do aparelho */
 var _plP=false,_plS=0;
 function plUI(){var q=function(i){return document.getElementById(i);},luz=q('radio-card').classList.contains('tocando');
   [['pl-toca',radioOn],['pl-pausa',_plP&&!radioOn],['pl-mudo',radio.muted]].forEach(function(x){q(x[0]).setAttribute('aria-pressed',x[1]?'true':'false');});
-  q('pl-est').textContent=radioOn?(luz?(radio.muted?'Sem som (mudo)':'Tocando'):'Ligando'):(_plP?'Pausada':'Desligada');
+  q('pl-est').textContent=radioOn?(luz?(radio.muted?'Sem som (mudo)':radio.volume<.05?'Volume no zero':'Tocando'):'Ligando'):(_plP?'Pausada':'Desligada');
   q('pl-vn').textContent=Math.round(radio.volume*10);q('radio-card').classList.toggle('mudo',radio.muted);
   q('pl-tempo').textContent=(_plS>=3600?Math.floor(_plS/3600)+':':'')+('0'+Math.floor(_plS/60)%60).slice(-2)+':'+('0'+_plS%60).slice(-2);}
 function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar ao vivo');plUI();}
@@ -1115,10 +1124,12 @@ function radioMsg(x){document.getElementById('radio-faixa').textContent=x;docume
 function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);plUI();}
 function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
 function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
-function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+(_rErr%2?'':'?t='+Date.now());_rT=setTimeout(radioFalhou,15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
+function radioConecta(){clearTimeout(_rT);/* celular às vezes não abre um dos endereços da transmissão: a cada falha tenta o próximo (todos são a mesma rádio) */
+  if(_cel){radio.volume=1;radio.muted=false;}
+  radio.src=RADIO_URLS[_rErr%RADIO_URLS.length]+'?t='+Date.now();_rT=setTimeout(radioFalhou,_cel?12000:15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
 function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
-function radioParar(){clearTimeout(_rT);radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
-radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;radioLuz(true);radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
+function radioParar(){clearTimeout(_rT);videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
+radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
 /* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
 window.obpcOcupado=function(){if(radioOn)return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
 /* só desliga se o som já estiver saindo; se ainda está ligando ou travou, o toque tenta ligar de novo */
@@ -1492,19 +1503,19 @@ function rRedesTV(){
   var lista=ml?ml[1]:(mc?'UU'+mc[1].slice(2):'');
   if(lista){var assl='ytl:'+lista;if(_rtv.ass===assl)return;_rtv.ass=assl;_rtv.lista=[];
     sec.hidden=false;document.getElementById('rtv-som').hidden=true;document.getElementById('rtv-tit').textContent='▶ Vídeos da igreja no YouTube, um atrás do outro';
-    tela.innerHTML='<iframe src="https://www.youtube.com/embed/videoseries?list='+esc(lista)+'&autoplay=1&mute=1&loop=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Vídeos do YouTube da igreja"></iframe>';
+    tela.innerHTML='<iframe src="https://www.youtube.com/embed/videoseries?list='+esc(lista)+'&autoplay=1&mute=1&loop=1&playsinline=1&enablejsapi=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Vídeos do YouTube da igreja"></iframe>';
     return;}
   var mv=yv.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([A-Za-z0-9_-]{11})/);
   if(mv){var assv='ytv:'+mv[1];if(_rtv.ass===assv)return;_rtv.ass=assv;_rtv.lista=[];
     sec.hidden=false;document.getElementById('rtv-som').hidden=true;document.getElementById('rtv-tit').textContent='▶ Vídeo da igreja no YouTube';
-    tela.innerHTML='<iframe src="https://www.youtube.com/embed/'+mv[1]+'?autoplay=1&mute=1&loop=1&playlist='+mv[1]+'&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Vídeo do YouTube da igreja"></iframe>';
+    tela.innerHTML='<iframe src="https://www.youtube.com/embed/'+mv[1]+'?autoplay=1&mute=1&loop=1&playlist='+mv[1]+'&playsinline=1&enablejsapi=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Vídeo do YouTube da igreja"></iframe>';
     return;}
   /* 26/11: o Pastor pediu o vídeo do YouTube passando na home: o canal da igreja vem primeiro (sem som, tocando sozinho).
      Os vídeos da própria igreja só entram aqui se não houver canal configurado. */
   if(/^UC[A-Za-z0-9_-]{22}$/.test(canal)){
     var ass='yt:'+canal;if(_rtv.ass===ass)return;_rtv.ass=ass;_rtv.lista=[];
     sec.hidden=false;document.getElementById('rtv-som').hidden=true;document.getElementById('rtv-tit').textContent='Canal da igreja no YouTube';
-    tela.innerHTML='<iframe src="https://www.youtube.com/embed/videoseries?list=UU'+esc(canal.slice(2))+'&autoplay=1&mute=1&loop=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy" title="Vídeos do YouTube da igreja"></iframe>';
+    tela.innerHTML='<iframe src="https://www.youtube.com/embed/videoseries?list=UU'+esc(canal.slice(2))+'&autoplay=1&mute=1&loop=1&playsinline=1&enablejsapi=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy" title="Vídeos do YouTube da igreja"></iframe>';
     return;
   }
   var l=itensTV().filter(function(v){var s=v.m.src||v.m.url;return !v.aud&&(v.m.tp==='video'||ehVideo(s))&&urlOk(s);}).slice(0,12);

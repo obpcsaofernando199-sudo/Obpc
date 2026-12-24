@@ -260,6 +260,62 @@ function culto(cv,o){
     return cv;
   });
 }
+/* ═══ CARTÃO DEITADO (1200×675): imagem realista para o que foi publicado no painel sem foto ═══
+   o = {selo, titulo, sub, data:'dd/mm', hora, local, tema} */
+function cartao(cv,o){
+  o=o||{};var es=ESTILOS[o.tema]||ESTILOS.especial,PAL={OURO:OURO,ROSE:ROSE,PRATA:PRATA}[es.pal]||OURO;
+  var W=cv.width=1200,H=cv.height=675,g=cv.getContext('2d'),seed=hashStr(o.titulo);
+  return Promise.all([fontesProntas(),material('mesa'),material('nogueira')]).then(function(r){
+    var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#6a3c1d');bg.addColorStop(1,'#1a0c04');g.fillStyle=bg;g.fillRect(0,0,W,H);
+    if(r[1]){fotoNitida(g,r[1],0,0,W,H);if(o.tema)tingir(g,W,H,es.luz,.3);}
+    g.save();g.globalCompositeOperation='screen';var lz=g.createRadialGradient(W/2,40,10,W/2,120,W*.55);lz.addColorStop(0,rgba(es.luz,.34));lz.addColorStop(1,rgba(es.luz,0));g.fillStyle=lz;g.fillRect(0,0,W,H);g.restore();
+    var md=String(o.data||'').match(/^(\d{1,2})[\/\-.](\d{1,2})/),dia=md?String(+md[1]):'',mes=md?MESES[(+md[2]-1)%12]||'':'';
+    var y=58;
+    if(o.selo){var sl=String(o.selo).toUpperCase(),ts=ajustarFonte(g,sl,560,28,18,"800 $px 'Manrope'");g.font="800 "+ts+"px 'Manrope'";var lw=Math.max(260,g.measureText(sl).width+sl.length*4+130);
+      chapa(g,W/2-lw/2,y,lw,62,PAL,{dois:1,seed:seed+1,r:8,pm:30,pr:9});gravado(g,sl,W/2,y+31+ts*.36,"800 "+ts+"px 'Manrope'",'center',4);}
+    y+=62;
+    /* título em letras de metal, no máximo 2 linhas */
+    var tit=String(o.titulo||'').replace(EMOJI,'').replace(/\s+/g,' ').trim().toUpperCase(),ls=[],tam=104;
+    while(tam>44){g.font="900 "+tam+"px 'Cinzel'";ls=juntarCurtas(quebrar(g,tit,W*.84));if(ls.length<=(tam>74?1:2)&&ls.every(function(l){return g.measureText(l).width<=W*.86;}))break;tam-=4;}
+    if(ls.length>2){ls=ls.slice(0,2);ls[1]+='…';}
+    var livre=(dia||o.hora||o.local?404:470)-y,alt=ls.length*tam*1.1+(o.sub?52:0);y+=Math.max(14,(livre-alt)/2)+tam*.86;
+    ls.forEach(function(l){texto3D(g,l,W/2,y,"900 "+tam+"px 'Cinzel'",tam,{paleta:PAL});y+=tam*1.1;});y-=tam*1.1;
+    if(o.sub){var sb=String(o.sub).replace(EMOJI,'').replace(/\s+/g,' ').trim();g.font="italic 500 40px 'EB Garamond'";var s1=quebrar(g,sb,W*.8);sb=s1[0]+(s1.length>1?'…':'');
+      g.save();g.textAlign='center';g.fillStyle='#FFF1D6';g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=12;g.shadowOffsetY=3;g.fillText(sb,W/2,y+58+(/Ç/.test(ls[ls.length-1])?tam*.12:0));g.restore();}
+    vinheta(g,W,H,.3);
+    /* placa com data, hora e lugar, entre a Bíblia e o vaso */
+    var lin=[];if(o.hora)lin.push(/^às/i.test(o.hora)?o.hora:'às '+o.hora);if(o.dia)lin.unshift(o.dia);
+    if(dia||lin.length||o.local){var pw=dia&&(lin.length||o.local)?500:(dia?190:420),px=W/2-pw/2+(dia&&pw===500?0:0),py=432,ph=172;
+      if(pw>190)chapa(g,px,py,pw,ph,PAL,{seed:seed+4,r:12,pm:26,pr:9});
+      if(dia)folhinha(g,pw>190?px+44:W/2-66,py+(pw>190?28:20),128,122,dia,mes);
+      if(pw>190){var tx=dia?px+200:W/2,al=dia?'left':'center',lg=dia?pw-246:pw-90,tl=0,loc=String(o.local||'');
+        if(loc)tl=ajustarFonte(g,loc,lg,24,15,"700 $px 'Manrope'");
+        var th=lin.length*46+(loc?34:0),ty=py+(ph-th)/2+36;
+        lin.forEach(function(l){gravado(g,l,tx,ty,"800 "+ajustarFonte(g,l,lg,40,22,"800 $px 'Manrope'")+"px 'Manrope'",al);ty+=46;});
+        if(loc){g.font="700 "+tl+"px 'Manrope'";gravado(g,quebrar(g,loc,lg)[0],tx,ty-8,"700 "+tl+"px 'Manrope'",al);}}}
+    grao(g,W,H,seed);moldura(g,W,H,r[2],PAL,22);
+    g.save();g.textAlign='center';g.font="800 20px 'Manrope'";g.fillStyle='#FFF1D6';g.shadowColor='#000';g.shadowBlur=8;if('letterSpacing' in g)g.letterSpacing='3px';g.fillText('OBPC JD. SÃO FERNANDO',W/2,H-36);g.restore();
+    return cv;
+  });
+}
+/* esta foto é um banner do visual antigo? (procura a borda dourada da caixa de data, que só ele tinha) */
+function ehBannerAntigo(im){
+  if(Math.abs(im.width/im.height-9/16)>.01||im.width<500)return false;
+  try{var c=document.createElement('canvas');c.width=1080;c.height=1920;var q=c.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0,1080,1920);var ok=0,n=0;
+    [[66,1500,1590],[1014,1680,1750]].forEach(function(t){for(var y=t[1];y<t[2];y+=10){n++;var d=q.getImageData(t[0]-16,y,33,1).data,mx=0;function l(i){return d[i*4]+d[i*4+1]+d[i*4+2];}
+      for(var x=12;x<=20;x++)mx=Math.max(mx,l(x));if(mx>l(0)+60&&mx>l(32)+60)ok++;}});
+    return ok/n>.7;}catch(e){return false;}
+}
+var DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+function temaDe(t){t=String(t||'').toUpperCase();var k=[['celebracao',/CELEBRA/],['familia',/FAM[ÍI]LIA/],['ceia',/CEIA|PRIM[ÍI]CIAS/],['qoracao',/ORA[ÇC][ÃA]O/],['estudo',/ESTUDO/],['ensino',/ENSINO/],['louvor',/LOUVOR/],['missoes',/MISS[ÕO]/],['jubrac',/JUBRAC|JOVENS/],['menibrac',/MENIBRAC|CRIAN/],['ufebrac',/UFEBRAC|MULHERES/],['umasbrac',/UMASBRAC|HOMENS/],['quarta',/ADORA[ÇC]/]].filter(function(x){return x[1].test(t);})[0];return k?k[0]:'';}
+/* dados do Destaque do mês → banner em pé ou cartão deitado */
+function dadosDestaque(b){
+  var p=String(b.dt||'').split('-'),d=p.length===3?new Date(+p[0],+p[1]-1,+p[2]):null,sub=String(b.subtit||''),v='',m=sub.match(/^(?:Domingo|Segunda-feira|Terça-feira|Quarta-feira|Quinta-feira|Sexta-feira|Sábado)(?: • [^—]*)?(?:\s*— (.*))?$/);
+  if(m){v=m[1]||'';sub='';}
+  return {titulo:b.titulo||'Você é nosso convidado',tema:temaDe(b.titulo),dia:d?DIAS[d.getDay()]:'',data:d?p[2]+'/'+p[1]:'',horario:b.hora||'',hora:b.hora||'',local:b.local||'',versiculo:v,sub:sub,selo:b.badge||'Não perca'};
+}
+function destaqueAntigo(b){return carregar(b.bgUrl).then(function(im){if(!ehBannerAntigo(im))return null;var o=dadosDestaque(b),c=document.createElement('canvas');c.width=1080;c.height=1920;
+  if(!o.sub)delete o.sub;if(TITULOS.indexOf(o.titulo.toUpperCase())<0){o.topo='CULTO';if(o.sub==null)o.sub='';}return culto(c,o).then(function(){return c;});}).catch(function(){return null;});}
 /* banner já publicado no visual antigo: desenha de novo com os mesmos dados, só na tela (não muda o que está gravado) */
 var NOVO=Date.UTC(2026,11,24,15,22,40);
 var TITULOS=['CELEBRAÇÃO','FAMÍLIA','ENSINO','ESTUDO BÍBLICO','CULTO DE ORAÇÃO','ADORAÇÃO','LOUVOR','SANTA CEIA E PRIMÍCIAS','MISSÕES','CULTO DE JOVENS','CULTO DAS CRIANÇAS','CULTO DAS MULHERES','CULTO DOS HOMENS','CULTO ESPECIAL'];
@@ -278,5 +334,5 @@ function renovar(tipo,b){
   else{if(!b.nm)return Promise.resolve(null);p=carregar(b.img).then(function(im){if(Math.abs(im.width/im.height-.8)>.02)throw 0;return aniversario(c,{nome:b.nm,msg:b.msg,rodape:b.rodape,tema:b.tema,foto:fotoAntiga(im)});});}
   return p.then(function(){return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.9);});}).catch(function(){return null;});
 }
-window.Banner3D={renovar:renovar,aniversario:aniversario,culto:culto,estilos:ESTILOS};
+window.Banner3D={renovar:renovar,cartao:cartao,temaDe:temaDe,dadosDestaque:dadosDestaque,destaqueAntigo:destaqueAntigo,aniversario:aniversario,culto:culto,estilos:ESTILOS};
 })();
