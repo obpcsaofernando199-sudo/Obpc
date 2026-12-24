@@ -20,3 +20,9 @@ window.CAMP2027.completa=function(x){var c=window.CAMP2027;if(!x||x.grupo!=='cam
   var n={},k;for(k in x)n[k]=x[k];n.temas=c.temas;if(!n.imgUrl&&(!n.foto||n.foto==='campanha'))n.imgUrl=c.arte;if(!n.subtit||n.subtit==='Venha clamar ao Senhor conosco')n.subtit=c.sub;return n;};
 /* imagem parada que representa a campanha (capa do vídeo e imagem do Compartilhar) */
 window.CAMP2027.capa=function(x,ehVideo,thumb){var c=window.CAMP2027,u=x.imgUrl||'';if(u&&!ehVideo(u))return u;return x.dt===c.de&&/clamor/i.test(x.titulo||'')?c.arte:(u?thumb(u):'');};
+/* Destaque do mês com o vídeo da campanha */
+window.CAMP2027.site='https://obpcsaofernando199-sudo.github.io/Obpc/';
+window.CAMP2027.doMov=function(u){var m=window.CAMP2027.mov;return !!m&&typeof u==='string'&&u===window.CAMP2027.site+m;};
+window.CAMP2027.destaque={badge:'CAMPANHA',titulo:'12 dias de Clamor para 12 meses de Bênçãos',
+  subtit:'2027, o ano da perseverança. De 6 a 17 de janeiro. Segunda a sexta, 20h às 21h30. Sábado, 19h30 às 21h. Domingo, 18h às 20h.',
+  dt:'',hora:'',local:'',cta:'',opac:0,bgTp:'video',bgFmt:'9:16'};
