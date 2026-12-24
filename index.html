@@ -638,10 +638,12 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
+<link rel="stylesheet" href="home-real.css?v=1">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 </head>
 <body class="pr pr-site">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ouro-rel" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="22"><stop offset="0" stop-color="#f6d98a"/><stop offset=".5" stop-color="#c8963a"/><stop offset="1" stop-color="#8a5c17"/></linearGradient><filter id="relevo" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/><feSpecularLighting in="b" surfaceScale="4" specularConstant="1.1" specularExponent="22" lighting-color="#fff6d8" result="l"><feDistantLight azimuth="235" elevation="48"/></feSpecularLighting><feComposite in="l" in2="SourceAlpha" operator="in" result="l"/><feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="0" k2="1" k3=".85" k4="0" result="m"/><feDropShadow in="m" dx="0" dy="2" stdDeviation="1.3" flood-color="#000" flood-opacity=".65"/></filter></defs></svg>
 
 <!-- Desenhos da Bíblia (sem cruz, sem santos) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -703,9 +705,9 @@ footer li a{display:inline-flex;align-items:center}
 
   <!-- BOTÕES EM DESTAQUE -->
   <div class="destaques revela">
-    <a class="atalho dq" href="biblia-harpa.html"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg></span>Bíblia</a>
-    <a class="atalho dq" href="biblia-harpa.html#harpa"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/></svg></span>Harpa Cristã</a>
-    <button type="button" class="atalho dq" onclick="agTudo(true)"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg></span>Abrir agenda</button>
+    <a class="atalho dq com-foto" href="biblia-harpa.html"><span><img src="fotos-real/livro.webp" alt="" width="745" height="250"></span><b class="at-nome">Bíblia</b></a>
+    <a class="atalho dq" href="biblia-harpa.html#harpa"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M9 17v-13h10v13"/><path d="M9 8h10"/></svg></span><b class="at-nome">Harpa Cristã</b></a>
+    <button type="button" class="atalho dq" onclick="agTudo(true)"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></svg></span><b class="at-nome">Abrir agenda</b></button>
   </div>
 
   <!-- AGENDA: só aparece no dia de culto (escala de hoje) ou quando a pessoa toca em "Abrir agenda" -->
@@ -726,25 +728,26 @@ footer li a{display:inline-flex;align-items:center}
   </section>
 
   <div class="atalhos revela">
-    <a class="atalho" href="#tv"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg></span>TV OBPC Jd. São Fernando</a>
-    <a class="atalho" href="#oracao"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg></span>Pedir oração</a>
-    <a class="atalho" href="#visita"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304"/><path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009"/></svg></span>Visita do pastor</a>
-    <a class="atalho" href="#contribua"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span>Dízimos e ofertas</a>
+    <a class="atalho" href="#tv"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M16 3l-4 4l-4 -4"/></svg></span><b class="at-nome">TV OBPC Jd. São Fernando</b></a>
+    <a class="atalho" href="#oracao"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h3.5"/><path d="M10.48 19.512l-2.48 1.488v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.006a2.143 2.143 0 0 0 -.006 3.071l3.355 3.296"/></svg></span><b class="at-nome">Pedir oração</b></a>
+    <a class="atalho" href="#visita"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12l-9 -9l-9 9h2v7a2 2 0 0 0 2 2h6"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2c.39 0 .754 .112 1.061 .304"/><path d="M19 21.5l2.518 -2.58a1.74 1.74 0 0 0 0 -2.413a1.627 1.627 0 0 0 -2.346 0l-.168 .172l-.168 -.172a1.627 1.627 0 0 0 -2.346 0a1.74 1.74 0 0 0 0 2.412l2.51 2.59l0 -.009"/></svg></span><b class="at-nome">Visita do pastor</b></a>
+    <a class="atalho" href="#contribua"><span><svg class="ic3d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/></svg></span><b class="at-nome">Dízimos e ofertas</b></a>
   </div>
 
   <!-- RÁDIO OBPC -->
   <section class="sec revela" id="radio">
     <div class="radio" id="radio-card" data-sh="radio:ao-vivo">
-      <div class="radio-top">
-        <div class="radio-disco"><svg viewBox="0 0 48 48"><use href="#biblia-icone"/></svg></div>
-        <div class="radio-info">
+      <div class="rd">
+        <div class="rd-tela" aria-hidden="true"></div>
+        <div class="rd-visor">
           <span class="ao-vivo"><span class="pulso"></span>Ao vivo · 24 horas</span>
           <h3>Rádio OBPC Jd. São Fernando</h3>
           <div class="radio-faixa" id="radio-faixa">Louvores e Palavra de Deus o dia todo</div>
+          <i class="rd-dial" aria-hidden="true"></i>
         </div>
-        <button class="radio-play" id="radio-play" onclick="radioAlternar()" aria-label="Tocar a rádio">▶</button>
+        <div class="rd-bt"><button class="radio-play" id="radio-play" onclick="radioAlternar()" aria-label="Tocar a rádio">▶</button><b class="rd-rot" id="radio-rot">Ligar</b></div>
       </div>
-      <div class="eq" id="radio-eq"></div>
+      <div class="eq" id="radio-eq" hidden></div>
       <div class="radio-ctrl">
         <svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg>
         <input type="range" id="radio-vol" min="0" max="1" step="0.05" value="0.9" aria-label="Volume">
@@ -1089,7 +1092,7 @@ var VERS=[
 var radio=document.getElementById('radio-audio');
 radio.volume=0.9;
 document.getElementById('radio-vol').addEventListener('input',function(){radio.volume=+this.value;});
-function radioUI(t){document.getElementById('radio-card').classList.toggle('tocando',t);document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
+function radioUI(t){document.getElementById('radio-card').classList.toggle('tocando',t);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
 function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}if(!radio.src||radio.src.indexOf('stream')<0){radio.src=RADIO_URL+'?t='+Date.now();}var p=radio.play();if(p&&p.catch)p.catch(function(){document.getElementById('radio-faixa').textContent='Toque no ▶ para ouvir';});radioUI(true);try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}radioFaixa();}
 function radioParar(){radio.pause();radio.removeAttribute('src');radio.load();radioUI(false);}
 function radioAlternar(){if(radio.paused||!radio.src)radioTocar();else radioParar();}
