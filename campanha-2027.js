@@ -6,6 +6,8 @@ window.CAMP2027={
   sub:'2027, o ano da perseverança',
   arq:'fotos-real/campanha-2027.jpg',
   arte:'https://obpcsaofernando199-sudo.github.io/Obpc/fotos-real/campanha-2027.jpg',
+  /* arte em movimento (mesma arte, só a cena do homem se mexe): quando houver, por o endereço aqui e ela entra no lugar da arte parada */
+  mov:'',
   temas:[
     ['Determinação','Filipenses 3:14'],['Persistência','Hebreus 12:1'],['Constância','1 Coríntios 15:58'],['Firmeza','1 Coríntios 16:13'],
     ['Insistência','Lucas 18:1'],['Resistência','Tiago 1:12'],['Paciência','Romanos 12:12'],['Longanimidade','Gálatas 5:22'],
@@ -15,3 +17,5 @@ window.CAMP2027={
 /* campanha publicada antes de a arte chegar: completa com a arte e os temas, sem precisar publicar de novo */
 window.CAMP2027.completa=function(x){var c=window.CAMP2027;if(!x||x.grupo!=='campanha'||x.temas||x.dt!==c.de||!/clamor/i.test(x.titulo||''))return x;
   var n={},k;for(k in x)n[k]=x[k];n.temas=c.temas;if(!n.imgUrl&&(!n.foto||n.foto==='campanha'))n.imgUrl=c.arte;if(!n.subtit||n.subtit==='Venha clamar ao Senhor conosco')n.subtit=c.sub;return n;};
+/* imagem parada que representa a campanha (capa do vídeo e imagem do Compartilhar) */
+window.CAMP2027.capa=function(x,ehVideo,thumb){var c=window.CAMP2027,u=x.imgUrl||'';if(u&&!ehVideo(u))return u;return x.dt===c.de&&/clamor/i.test(x.titulo||'')?c.arte:(u?thumb(u):'');};
