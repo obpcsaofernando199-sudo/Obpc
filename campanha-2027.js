@@ -26,3 +26,5 @@ window.CAMP2027.doMov=function(u){var m=window.CAMP2027.mov;return !!m&&typeof u
 window.CAMP2027.destaque={badge:'CAMPANHA',titulo:'12 dias de Clamor para 12 meses de Bênçãos',
   subtit:'2027, o ano da perseverança. De 6 a 17 de janeiro. Segunda a sexta, 20h às 21h30. Sábado, 19h30 às 21h. Domingo, 18h às 20h.',
   dt:'',hora:'',local:'',cta:'',opac:0,bgTp:'video',bgFmt:'9:16'};
+/* o mesmo vídeo com áudio, em tamanho maior: usado no Destaque do computador */
+window.CAMP2027.somGrande='fotos-real/campanha-2027-com-som-grande.mp4';

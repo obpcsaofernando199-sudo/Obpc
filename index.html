@@ -226,9 +226,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 1rem 2
 .dq-midia{position:relative;aspect-ratio:16/9;overflow:hidden;background:#05080F}
 .dq-midia::before{content:"";position:absolute;inset:-24px;background:var(--fundo,none) center/cover no-repeat;filter:blur(22px) brightness(.5);transform:scale(1.1)}
 .dq-el{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;display:block}
-.dq-midia.vert{aspect-ratio:9/16;width:100%;max-height:78vh}
+.dq-midia.vert{aspect-ratio:9/16;width:100%}
+/* 24/12/2026 (pedido do Sérgio): foto ou vídeo na largura toda do site, no tamanho natural (sem corte e sem faixa), e o texto sempre embaixo */
+.destaque .dq-midia:not(:has(>iframe)){aspect-ratio:auto}.destaque .dq-midia:not(:has(>iframe))::before{display:none}
+.dq-midia>:is(img,video).dq-el{position:static;height:auto;aspect-ratio:auto 16/9}.dq-midia.vert>:is(img,video).dq-el{aspect-ratio:auto 9/16}
 .destaque.dq .destaque-c{padding:1.3rem 1.3rem 1.5rem}
-@media(min-width:760px){.destaque.dq.vert{grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:center}.destaque.dq.vert .dq-midia{max-height:none}}
+@media(min-width:760px){.destaque.dq .destaque-c{padding:1.8rem 2rem 2rem;text-align:center}.destaque.dq .destaque-c p{font-size:1.25rem}.destaque.dq .destaque-c>div{justify-content:center}}
 .destaque-c h3{font-family:var(--serif);font-weight:600;font-size:clamp(1.8rem,6vw,3rem);line-height:1.05}
 .destaque-c p{color:var(--txt2);margin-top:.4rem}
 
@@ -639,7 +642,7 @@ footer li a{display:inline-flex;align-items:center}
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="home-real.css?v=10">
-<script src="campanha-2027.js?v=7"></script>
+<script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -1236,11 +1239,11 @@ function rDestaque(){
   so('destaque-sec',true);var bg='',img='';
   if(urlOk(b.bgUrl)){var y=ytId(b.bgUrl);
     if(y){bg='<iframe class="destaque-bg" src="https://www.youtube.com/embed/'+y+'?autoplay=1&mute=1&loop=1&playlist='+y+'&controls=0" allow="autoplay" title="Destaque"></iframe>';img='https://img.youtube.com/vi/'+y+'/hqdefault.jpg';}
-    else if(b.bgTp==='video'||ehVideo(b.bgUrl)){bg='<video class="destaque-bg" src="'+esc(b.bgUrl)+'"'+(cm?' poster="'+CAMP2027.arq+'"'+(CAMP2027.som?' data-som="'+esc(CAMP2027.som)+'"':''):'')+' autoplay muted loop playsinline></video>';img=cm?CAMP2027.arte:thumbVideo(b.bgUrl);}
+    else if(b.bgTp==='video'||ehVideo(b.bgUrl)){bg='<video class="destaque-bg" src="'+esc(b.bgUrl)+'"'+(cm?' poster="'+CAMP2027.arq+'"'+(CAMP2027.som?' data-som="'+esc(innerWidth>=760&&CAMP2027.somGrande||CAMP2027.som)+'"':''):'')+' autoplay muted loop playsinline></video>';img=cm?CAMP2027.arte:thumbVideo(b.bgUrl);}
     else{bg='<img class="destaque-bg" src="'+esc(b.bgUrl)+'" alt="">';img=b.bgUrl;}}
   var meta=[];if(b.dt)meta.push(ic('agenda','mi')+fmtData(b.dt));if(b.hora)meta.push(ic('relogio','mi')+esc(b.hora));if(b.local)meta.push(ic('local','mi')+esc(b.local));
   var k=reg({s:'destaque',id:idDe(b.titulo,b.dt,b.bgUrl),t:b.titulo||'Destaque do mês',d:b.subtit,img:img,dt:b.dt,h:b.hora,l:b.local,tipo:b.badge||'Não perca',cta:'Toque e confira',ftc:b.foto||'',arte:cm?CAMP2027.arte:''});
-  /* a foto/vídeo aparece inteira (sem corte), em 16:9 ou 9:16 conforme o que foi enviado; o texto vem embaixo (ou ao lado, no computador, se for em pé) */
+  /* a foto/vídeo aparece inteira (sem corte), em 16:9 ou 9:16 conforme o que foi enviado; o texto vem sempre embaixo */
   if(!bg)bg=imgAuto({selo:b.badge||'Não perca',titulo:b.titulo||'Você é nosso convidado',sub:b.subtit,dt:b.dt,hora:b.hora,local:b.local,foto:b.foto},'destaque-bg');
   var vert0=/shorts\//.test(b.bgUrl||'')||b.fmt==='9:16'||b.bgFmt==='9:16';
   var md=bg?'<div class="dq-midia'+(vert0?' vert':'')+'"'+(img?' style="--fundo:url(&quot;'+esc(img)+'&quot;)"':'')+'>'+bg.replace('class="destaque-bg"','class="dq-el"')+(!cm&&/^<video/.test(bg)?'<button type="button" class="bt bt-vidro bt-sm dq-som" id="dq-som" onclick="event.stopPropagation();dqSom()">🔇 Ligar o som</button>':'')+'</div>':'';
