@@ -361,6 +361,7 @@ body:not(.exportando) #edit-linha-modal .btn-cancelar-load.sem-data-so{display:i
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=3">
+<link rel="stylesheet" href="painel-madeira.css?v=1">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -1983,7 +1984,7 @@ function imprimirEscala(){
   function fim(){document.body.classList.remove('imprimindo');window.removeEventListener('afterprint',fim);}
   window.addEventListener('afterprint',fim);
   var img=f.querySelector('img');
-  function vai(){setTimeout(function(){window.print();setTimeout(fim,1500);},100);}
+  function vai(){setTimeout(function(){window.print();setTimeout(fim,60000);/* no celular a janela de impressão demora a ler a folha */},100);}
   if(img&&!img.complete){var foi=false;var uma=function(){if(!foi){foi=true;vai();}};img.onload=img.onerror=uma;setTimeout(uma,2500);}else vai();
 }
 /* ── PDF PARA COMPARTILHAR (2026-11-23): a mesma folha deitada vira PDF e abre o compartilhar (WhatsApp) ── */
@@ -2065,5 +2066,9 @@ function pdfEscala(){
     return r;};
 })();
 </script>
+<span class="esc-ver" data-versao hidden></span>
+<script>/* não atualiza a página no meio de uma mudança */
+window.obpcOcupado=function(){var ab=function(id){var e=document.getElementById(id);return e&&getComputedStyle(e).display!=='none';};return _pendente||ab('edit-linha-modal')||ab('config-modal')||ab('eln-pick')||document.body.classList.contains('exportando')||document.body.classList.contains('imprimindo');};</script>
+<script src="versao.js" defer></script>
 </body>
 </html>

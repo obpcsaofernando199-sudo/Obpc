@@ -72,8 +72,11 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 .mini button:disabled{opacity:.4;cursor:default}
 @media(prefers-reduced-motion:reduce){.bt{transition:none}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel-real.css?v=3">
+<link rel="stylesheet" href="painel-madeira.css?v=1">
 </head>
-<body>
+<body class="pr pr-bnr">
 <header class="topo"><a href="painel.html" onclick="if(window.opener){window.close();return false;}">← Painel</a><h1>Gerar banner</h1><span data-versao hidden style="font-size:.72rem;font-weight:700;color:#F2C14E;border:1px solid rgba(242,193,78,.45);padding:3px 9px;border-radius:999px;white-space:nowrap"></span></header>
 <main class="wrap">
 
@@ -91,7 +94,11 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <div><label for="horario">Horário</label><input id="horario" value="18h" placeholder="18h"></div>
   </div>
   <input type="hidden" id="dia" value="Domingo">
-  <details class="mais"><summary>➕ Mais opções (versículo, endereço, outro nome)</summary>
+  <details class="mais"><summary>✏️ Editar o banner (frase, versículo, foto, endereço)</summary>
+    <label for="frase">Frase embaixo do título</label><input id="frase">
+    <label>Fundo do banner</label>
+    <div class="grade fundos" id="fundos"><button type="button" class="chip on" data-f="mesa"><span>🖼️</span>Madeira</button><button type="button" class="chip" data-f="biblia"><span>📖</span>Foto da Bíblia</button><button type="button" class="chip" data-f="minha"><span>📷</span>Minha foto</button></div>
+    <input type="file" id="fundoArq" accept="image/*" hidden>
     <label for="versiculo">Versículo</label><input id="versiculo" placeholder='"Onde estiverem dois ou três reunidos em meu nome..."'>
     <label for="referencia">Referência</label><input id="referencia" placeholder="Mateus 18:20">
     <label for="local">Local</label><input id="local" placeholder="Rua Senador José Ermírio de Moraes, 199">
@@ -120,7 +127,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </details>
 
 </main>
-<script src="banner3d.js"></script>
+<script src="banner3d.js?v=2"></script>
 <script>
 /* Gerador de banners do culto — sistema novo.
    Publicar: 1) desenha a imagem (JPEG leve)  2) envia ao Cloudinary  3) grava no Firebase  4) lê de volta para conferir.
@@ -157,7 +164,7 @@ const lsSet=(k,x)=>{try{localStorage.setItem(k,x);}catch(e){}};
 /* passo 1 */
 TIPOS.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=t[0];const nm=t[2].split(' · ');b.innerHTML='<span>'+t[1]+'</span>'+nm[0]+(nm[1]?'<small>'+nm[1]+'</small>':'');
   b.onclick=()=>{tipo=t;marcar();lsSet('obpc_bnr_tipo',t[0]);ajustarDia();mudou();};$('tipos').appendChild(b);});
-function marcar(){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.k===tipo[0]));}
+function marcar(){if($('frase'))$('frase').placeholder=(Banner3D.estilos[tipo[0]]||{}).sub||'';document.querySelectorAll('#tipos .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===tipo[0]));}
 const salvo=TIPOS.find(t=>t[0]===lsGet('obpc_bnr_tipo'));if(salvo)tipo=salvo;marcar();
 
 /* passo 2: data → dia da semana */
@@ -168,14 +175,21 @@ function ajustarDia(){if(tipo[5]>=0){const atual=v('data');const w=atual?new Dat
 $('data').value=proxDomingo();
 function dataBR(){const s=v('data');if(!/^\d{4}-\d\d-\d\d$/.test(s))return '';const p=s.split('-');return p[2]+'/'+p[1];}
 $('data').addEventListener('change',()=>{const s=v('data');if(s){const d=new Date(s+'T12:00:00');$('dia').value=DIAS[d.getDay()];}mudou();});
-['dia','horario','versiculo','referencia','local','titLivre'].forEach(id=>$(id).addEventListener('input',mudou));
+['dia','horario','versiculo','referencia','local','titLivre','frase'].forEach(id=>$(id).addEventListener('input',mudou));
 (function(){const s=v('data');if(s)$('dia').value=DIAS[new Date(s+'T12:00:00').getDay()];})();
 ajustarDia();
 
 /* passo 3: desenho */
 const cv=$('banner'),ctx=cv.getContext('2d');let nDes=0;
 function titulo(){return (v('titLivre')||tipo[3]).toUpperCase();}
-function textosExtras(){return v('titLivre')?{topo:'CULTO',sub:''}:{};}
+function textosExtras(){const x=v('titLivre')?{topo:'CULTO',sub:''}:{};if(v('frase'))x.sub=v('frase');x.fundo=fundo==='minha'?minhaFoto:fundo;return x;}
+/* fundo do banner: madeira, foto da Bíblia ou uma foto do aparelho (reduzida, para não pesar) */
+let fundo='mesa',minhaFoto='';
+function marcarFundo(k){fundo=k;document.querySelectorAll('#fundos .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===k));mudou();}
+document.querySelectorAll('#fundos .chip').forEach(c=>c.onclick=()=>c.dataset.f==='minha'?$('fundoArq').click():marcarFundo(c.dataset.f));
+$('fundoArq').onchange=()=>{const f=$('fundoArq').files[0];$('fundoArq').value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);minhaFoto=c.toDataURL('image/jpeg',.9);URL.revokeObjectURL(u);marcarFundo('minha');};
+  im.onerror=()=>{URL.revokeObjectURL(u);alert('Não consegui abrir essa foto. Tente outra.');};im.src=u;};
 async function desenhar(){
   const n=++nDes,off=document.createElement('canvas');off.width=1080;off.height=1920;$('carregando').style.display='grid';
   try{await Banner3D.culto(off,{titulo:titulo(),versiculo:v('versiculo'),referencia:v('referencia'),dia:v('dia'),data:dataBR(),horario:v('horario'),local:v('local'),tema:tipo[0],cor:tipo[4],...textosExtras()});}
@@ -267,6 +281,6 @@ if(document.fonts&&document.fonts.load){document.fonts.load("900 100px 'Cinzel'"
 </script>
 <script src="versao.js" defer></script>
 <script src="icones-linha.js?v=1" defer></script>
-<script src="painel-real.js?v=1" defer></script>
+<script src="painel-real.js?v=2" defer></script>
 </body>
 </html>
