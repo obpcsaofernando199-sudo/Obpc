@@ -256,10 +256,12 @@ function culto(cv,o){
     var tx=dia?W*.075+324:W/2,al=dia?'left':'center',lg=dia?W*.85-324-56:W*.72;
     var diaSem=String(o.dia||'').trim()||'Venha adorar',hr=String(o.horario||'').trim(),loc=String(o.local||'').trim(),ll=[];
     var tl=30;if(loc){tl=ajustarFonte(g,loc,lg,30,25,"700 $px 'Manrope'");ll=quebrar(g,loc,lg).slice(0,2);}
-    var alt=66+(hr?72:0)+ll.length*38,ty=by+(bh-alt)/2+54,td=ajustarFonte(g,diaSem,lg,64,34,"800 $px 'Manrope'");
+    /* campanha: um horário para cada dia, uma linha cada */
+    var hs=o.horas&&o.horas.length?o.horas.slice(0,3):null;if(hs){hr='';ll=hs;tl=36;hs.forEach(function(l){tl=Math.min(tl,ajustarFonte(g,l,lg,36,24,"700 $px 'Manrope'"));});}var pl=hs?46:38;
+    var alt=66+(hr?72:0)+ll.length*pl,ty=by+(bh-alt)/2+54,td=ajustarFonte(g,diaSem,lg,64,34,"800 $px 'Manrope'");
     gravado(g,diaSem,tx,ty,"800 "+td+"px 'Manrope'",al);
     if(hr){ty+=74;gravado(g,'às '+hr.replace(/^às\s*/i,''),tx,ty,"800 "+ajustarFonte(g,'às '+hr,lg,62,34,"800 $px 'Manrope'")+"px 'Manrope'",al);}
-    ll.forEach(function(l,i){gravado(g,l,tx,ty+48+i*38,"700 "+tl+"px 'Manrope'",al);});
+    ll.forEach(function(l,i){gravado(g,l,tx,ty+(hs?54:48)+i*pl,"700 "+tl+"px 'Manrope'",al);});
     grao(g,W,H,seed);
     moldura(g,W,H,nog,PAL,36);
     g.save();g.textAlign='center';g.font="800 32px 'Manrope'";g.fillStyle='#FFF1D6';g.shadowColor='#000';g.shadowBlur=10;g.shadowOffsetY=2;if('letterSpacing' in g)g.letterSpacing='4px';g.fillText('OBPC JD. SÃO FERNANDO',W/2+2,H-62);g.restore();
@@ -295,15 +297,18 @@ function cartao(cv,o){
     /* objeto de verdade sobre a mesa (ex.: a rádio) */
     if(r[3]){var ow=520,oh=ow*r[3].height/r[3].width;g.save();g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=30;g.shadowOffsetY=14;g.drawImage(r[3],W/2-ow/2+30,H-62-oh,ow,oh);g.restore();}
     /* placa com data, hora e lugar, entre a Bíblia e o vaso */
-    var lin=[];if(o.hora)lin.push(/^às/i.test(o.hora)?o.hora:'às '+o.hora);if(o.dia)lin.unshift(o.dia);
+    var hs=o.horas&&o.horas.length?o.horas.slice(0,3):null;if(hs)o.local=hs[0];
+    var lin=[];if(o.hora&&!hs)lin.push(/^às/i.test(o.hora)?o.hora:'às '+o.hora);if(o.dia)lin.unshift(o.dia);
     if(dia||lin.length||o.local){var pw=dia&&(lin.length||o.local)?(o.local?570:500):(dia?190:460),px=W/2-pw/2+(pw>190?24:0),py=432,ph=172;
       if(pw>190)chapa(g,px,py,pw,ph,PAL,{seed:seed+4,r:12,pm:26,pr:9});
       if(dia)folhinha(g,pw>190?px+44:W/2-66,py+(pw>190?28:20),128,122,dia,mes);
       if(pw>190){var tx=dia?px+200:px+pw/2,al=dia?'left':'center',lg=dia?pw-246:pw-90,tl=0,loc=String(o.local||'');
         if(loc)tl=ajustarFonte(g,loc,lg,24,14,"700 $px 'Manrope'");
-        var th=lin.length*46+(loc?34:0),ty=py+(ph-th)/2+36;
+        if(hs){tl=27;hs.forEach(function(l){tl=Math.min(tl,ajustarFonte(g,l,lg,27,16,"700 $px 'Manrope'"));});}
+        var th=lin.length*46+(hs?hs.length*31:loc?34:0),ty=py+(ph-th)/2+36;
         lin.forEach(function(l){gravado(g,l,tx,ty,"800 "+ajustarFonte(g,l,lg,40,22,"800 $px 'Manrope'")+"px 'Manrope'",al);ty+=46;});
-        if(loc){g.font="700 "+tl+"px 'Manrope'";gravado(g,quebrar(g,loc,lg)[0],tx,ty-8,"700 "+tl+"px 'Manrope'",al);}}}
+        if(hs)hs.forEach(function(l,i){gravado(g,l,tx,ty-10+i*31,"700 "+tl+"px 'Manrope'",al);});
+        else if(loc){g.font="700 "+tl+"px 'Manrope'";gravado(g,quebrar(g,loc,lg)[0],tx,ty-8,"700 "+tl+"px 'Manrope'",al);}}}
     grao(g,W,H,seed);moldura(g,W,H,r[2],PAL,22);
     g.save();g.textAlign='center';g.font="800 20px 'Manrope'";g.fillStyle='#FFF1D6';g.shadowColor='#000';g.shadowBlur=8;if('letterSpacing' in g)g.letterSpacing='3px';g.fillText('OBPC JD. SÃO FERNANDO',W/2,H-36);g.restore();
     return cv;
@@ -348,5 +353,7 @@ function renovar(tipo,b){
 /* período de uma campanha: '6 a 17 de janeiro' */
 var MES_N=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 function periodo(de,ate){var a=String(de||'').split('-'),z=String(ate||'').split('-');if(a.length!==3||z.length!==3||ate<=de)return '';return +a[2]+(a[1]===z[1]?'':' de '+MES_N[a[1]-1])+' a '+(+z[2])+' de '+MES_N[z[1]-1];}
-window.Banner3D={periodo:periodo,renovar:renovar,cartao:cartao,temaDe:temaDe,dadosDestaque:dadosDestaque,destaqueAntigo:destaqueAntigo,aniversario:aniversario,culto:culto,estilos:ESTILOS,fotos:FOTOS,fotoUrl:fotoUrl};
+/* horários diferentes na semana, no sábado e no domingo */
+function horas(sem,sab,dom){return sab||dom?[['Seg. a sexta: ',sem],['Sábado: ',sab],['Domingo: ',dom]].filter(function(x){return x[1];}).map(function(x){return x[0]+x[1];}):[];}
+window.Banner3D={periodo:periodo,horas:horas,renovar:renovar,cartao:cartao,temaDe:temaDe,dadosDestaque:dadosDestaque,destaqueAntigo:destaqueAntigo,aniversario:aniversario,culto:culto,estilos:ESTILOS,fotos:FOTOS,fotoUrl:fotoUrl};
 })();
