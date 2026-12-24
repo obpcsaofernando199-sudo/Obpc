@@ -208,3 +208,4 @@ html body.pr-site.pr :is(.shf-c,#x):nth-child(n){background:linear-gradient(180d
 /* foto do culto em cima do cartão */
 .pr-site .culto:has(.culto-foto){flex-wrap:wrap}
 .pr-site .culto-foto{flex:0 0 100%;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:4px;border:5px solid #5a3018;box-shadow:0 0 0 1.5px #c79a40,0 4px 8px rgba(0,0,0,.4)}
+.pr-site .culto .camp-bt{flex:1 1 100%;width:100%;justify-content:center}

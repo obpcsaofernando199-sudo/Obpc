@@ -638,7 +638,7 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="home-real.css?v=8">
+<link rel="stylesheet" href="home-real.css?v=9">
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -1340,15 +1340,19 @@ function rHorarios(){
   box.innerHTML=l.map(function(x){return '<div class="hor"><div class="hor-dia">'+esc(String(x.dia||'').slice(0,3))+'</div><div><b>'+esc(x.h||'')+'</b><small>'+esc(x.tipo||'')+(x.dia?' · '+esc(x.dia):'')+'</small></div></div>';}).join('');
 }
 /* foto de verdade de cada culto: a enviada no painel ou a pronta do tipo (fotos-real/culto) */
-var FT_CULTO={geral:'especial',santa_ceia:'ceia',umasbrac:'homens',ufebrac:'mulheres',menibrac:'criancas',jubrac:'jovens',celebracao:'celebracao',familia:'familia',primicias:'primicias',missoes:'missoes',adoracao:'adoracao',oracao:'oracao',louvor:'louvor'};
+var FT_CULTO={geral:'especial',santa_ceia:'ceia',umasbrac:'homens',ufebrac:'mulheres',menibrac:'criancas',jubrac:'jovens',celebracao:'celebracao',familia:'familia',primicias:'primicias',missoes:'missoes',adoracao:'adoracao',oracao:'oracao',louvor:'louvor',campanha:'campanha'};
+/* campanha: banner montado com o tema e as datas; se tiver vídeo, o toque abre o vídeo */
+function periodoTxt(a,z){var i=dt(a),f=dt(z);if(!i||!f||f<=i)return '';return i.getDate()+(i.getMonth()===f.getMonth()?'':' de '+MESES[i.getMonth()])+' a '+f.getDate()+' de '+MESES[f.getMonth()];}
+function capaCampanha(x){var v=urlOk(x.video)&&ehVideo(x.video)?x.video:'',im=urlOk(x.imgUrl)&&!ehVideo(x.imgUrl)?'<img class="culto-foto" src="'+esc(x.imgUrl)+'" alt="" loading="lazy">':imgAuto({selo:'Campanha',titulo:x.titulo,sub:x.subtit,dt:x.dt,dia:periodoTxt(x.dt,x.ate),hora:x.hora,local:x.local,tema:'campanha',foto:/^[a-z]+\d?$/.test(x.foto||'')?x.foto:'campanha'},'culto-foto');
+  return im+(v?'<button type="button" class="bt bt-ouro camp-bt" onclick="event.stopPropagation();soUmSom();abrirVideo(\''+esc(v)+'\',\'mp4\')">▶ Assistir ao vídeo da campanha</button>':'');}
 function fotoCulto(x){var u=x.imgUrl||x.img;if(urlOk(u))return ehVideo(u)?thumbVideo(u):u;var k=/^[a-z]+\d?$/.test(x.foto||'')?x.foto:FT_CULTO[x.grupo];return k?'fotos-real/culto/'+k+'-h.webp':'';}
 function rProximos(){
   var hs=hojeStr();
-  var l=lista(D.proximos_cultos&&D.proximos_cultos.lista).filter(function(x){return !x.dt||x.dt>=hs;}).sort(function(a,b){return (a.dt||'9')<(b.dt||'9')?-1:1;}).slice(0,6);
+  var l=lista(D.proximos_cultos&&D.proximos_cultos.lista).filter(function(x){return !x.dt||(x.ate||x.dt)>=hs;}).sort(function(a,b){return (a.dt||'9')<(b.dt||'9')?-1:1;}).slice(0,6);
   so('prox-wrap',l.length>0);
   document.getElementById('proximos').innerHTML=l.map(function(x){var d=dt(x.dt);var icx=(x.ic==='⛪'||!x.ic)?ic('sino','culto-ic'):esc(x.ic);
-    var k=reg({s:'culto',id:idDe(x.titulo,x.dt,x.hora),t:x.titulo||'Culto',d:x.subtit,img:urlOk(x.img)?x.img:'',dt:x.dt,h:x.hora,l:x.local,tipo:'Próximo culto',cta:'Venha adorar conosco',ftc:x.foto||FT_CULTO[x.grupo]||''}),ft=fotoCulto(x);
-    return '<div class="card culto" data-sh="'+k+'">'+(ft?'<img class="culto-foto" src="'+esc(ft)+'" alt="" loading="lazy" onerror="this.remove()">':'')+(d?'<div class="culto-data"><b>'+d.getDate()+'</b><small>'+MES3[d.getMonth()]+'</small></div>':'<div class="culto-data"><b>'+icx+'</b></div>')+'<div style="flex:1;min-width:0"><h3 style="margin:0">'+esc(x.titulo||'Culto')+'</h3>'+(x.subtit?'<p>'+esc(x.subtit)+'</p>':'')+'<div class="meta" style="margin-top:.2rem">'+(x.hora?'<span>'+ic('relogio','mi')+esc(x.hora)+'</span>':'')+(x.local?'<span>'+ic('local','mi')+esc(x.local)+'</span>':'')+'</div></div>'+btSh(k,'ic')+'</div>';}).join('');
+    var k=reg({s:'culto',id:idDe(x.titulo,x.dt,x.hora),t:x.titulo||'Culto',d:x.subtit,img:urlOk(x.img)?x.img:'',dt:x.dt,h:x.hora,l:x.local,tipo:'Próximo culto',cta:'Venha adorar conosco',ftc:x.foto||FT_CULTO[x.grupo]||'',per:periodoTxt(x.dt,x.ate)}),ft=fotoCulto(x);
+    return '<div class="card culto" data-sh="'+k+'">'+(x.grupo==='campanha'?capaCampanha(x):ft?'<img class="culto-foto" src="'+esc(ft)+'" alt="" loading="lazy" onerror="this.remove()">':'')+(d?'<div class="culto-data"><b>'+d.getDate()+'</b><small>'+MES3[d.getMonth()]+'</small></div>':'<div class="culto-data"><b>'+icx+'</b></div>')+'<div style="flex:1;min-width:0"><h3 style="margin:0">'+esc(x.titulo||'Culto')+'</h3>'+(x.subtit?'<p>'+esc(x.subtit)+'</p>':'')+'<div class="meta" style="margin-top:.2rem">'+(periodoTxt(x.dt,x.ate)?'<span>'+ic('agenda','mi')+periodoTxt(x.dt,x.ate)+'</span>':'')+(x.hora?'<span>'+ic('relogio','mi')+esc(x.hora)+'</span>':'')+(x.local?'<span>'+ic('local','mi')+esc(x.local)+'</span>':'')+'</div></div>'+btSh(k,'ic')+'</div>';}).join('');
 }
 
 /* ── blocos de mídia ── */
@@ -1632,11 +1636,11 @@ function rFotos(){
    (cadastro no painel > Aniversariantes). O botão manda o banner no WhatsApp: a pessoa escolhe o grupo da igreja. ═══ */
 var _anvH={ass:'',blob:null,nome:''};
 function anivHojeLista(){var h=new Date(),m=h.getMonth()+1,d=h.getDate();return lista(D.aniversariantes).filter(function(a){var p=String(a&&a.dt||'').split('-');if(p.length<2)return false;var mm=+(p.length===3?p[1]:p[0]),dd=+(p.length===3?p[2]:p[1]);return mm===m&&dd===d&&a.nm;});}
-function comBanner3D(f){if(window.Banner3D)return f();var sc=document.querySelector('script[data-b3]');if(!sc){sc=document.createElement('script');sc.src='banner3d.js?v=5';sc.setAttribute('data-b3','1');document.head.appendChild(sc);}sc.addEventListener('load',f);}
+function comBanner3D(f){if(window.Banner3D)return f();var sc=document.querySelector('script[data-b3]');if(!sc){sc=document.createElement('script');sc.src='banner3d.js?v=6';sc.setAttribute('data-b3','1');document.head.appendChild(sc);}sc.addEventListener('load',f);}
 /* publicado sem foto: o site monta sozinho uma imagem realista (mesa, Bíblia, placa de latão) com o título e a data */
 var _auto={o:{},u:{}};
 function dadosCartao(o){var p=/^\d{4}-\d\d-\d\d/.test(o.dt||'')?String(o.dt).slice(0,10).split('-'):null,d=p?new Date(+p[0],+p[1]-1,+p[2]):null;
-  return {selo:o.selo||'',titulo:o.titulo||'',sub:o.sub||'',data:p?p[2]+'/'+p[1]:'',dia:d&&o.hora?['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][d.getDay()]:'',hora:o.hora||'',local:o.local||'',tema:o.tema||'',foto:o.foto||'',objeto:o.objeto||''};}
+  return {selo:o.selo||'',titulo:o.titulo||'',sub:o.sub||'',data:p?p[2]+'/'+p[1]:'',dia:o.dia?o.dia:d&&o.hora?['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][d.getDay()]:'',hora:o.hora||'',local:o.local||'',tema:o.tema||'',foto:o.foto||'',objeto:o.objeto||''};}
 function imgAuto(o,cls){var d=dadosCartao(o),k='a'+hash53(JSON.stringify(d));_auto.o[k]=d;return '<img class="'+(cls||'card-img')+' auto" data-auto="'+k+'"'+(_auto.u[k]?' src="'+_auto.u[k]+'"':'')+' alt="'+esc(d.titulo)+'">';}
 function pintarAuto(k){if(_auto.u[k]||_auto.o[k]._ja)return;_auto.o[k]._ja=1;comBanner3D(function(){var c=document.createElement('canvas'),d=_auto.o[k];if(!d.tema)d.tema=Banner3D.temaDe(d.titulo);
   Banner3D.cartao(c,d).then(function(){c.toBlob(function(b){if(!b)return;_auto.u[k]=URL.createObjectURL(b);document.querySelectorAll('img[data-auto="'+k+'"]').forEach(function(i){i.src=_auto.u[k];var m=i.closest('.dq-midia');if(m)m.style.setProperty('--fundo','url("'+_auto.u[k]+'")');});},'image/jpeg',.88);}).catch(function(){});});}
@@ -1896,7 +1900,7 @@ function preparar(o){
   return fontesProntas().then(pegarMadeira).then(function(){return carregaImg(foto).then(function(im){return {im:im,da:'card'};},function(){return carregaImg(fundo).then(function(im){return {im:im,da:'biblia'};},function(){return {im:null,da:'nada'};});});})
   .then(function(x){if(o.cartaz)return {im:null,da:'cartaz'};if(x.da==='card'||o.verso||(o.linhas&&o.linhas.length))return x;
     /* sem foto própria: o cartão realista (mesa, Bíblia, placa) */
-    return new Promise(function(ok){comBanner3D(ok);}).then(function(){var c=document.createElement('canvas'),d=dadosCartao({selo:o.tipo||'OBPC',titulo:o.s==='radio'?'Rádio OBPC':o.t,sub:o.s==='radio'?'Louvores e Palavra de Deus, 24 horas':o.dt||o.linhas?'':(o.d||''),dt:o.dt,hora:o.h,local:o.l,objeto:o.s==='radio'?'radio':'',foto:o.ftc||''});d.tema=Banner3D.temaDe(d.titulo);return Banner3D.cartao(c,d);}).then(function(c){x.pronto=c;return x;},function(){return x;});})
+    return new Promise(function(ok){comBanner3D(ok);}).then(function(){var c=document.createElement('canvas'),d=dadosCartao({selo:o.tipo||'OBPC',titulo:o.s==='radio'?'Rádio OBPC':o.t,sub:o.s==='radio'?'Louvores e Palavra de Deus, 24 horas':o.dt||o.linhas?'':(o.d||''),dt:o.dt,hora:o.h,local:o.l,objeto:o.s==='radio'?'radio':'',foto:o.ftc||'',dia:o.per||''});d.tema=Banner3D.temaDe(d.titulo);return Banner3D.cartao(c,d);}).then(function(c){x.pronto=c;return x;},function(){return x;});})
   .then(function(x){var c=x.pronto||desenhar(o,x.im);r.previa=c.toDataURL('image/jpeg',.8);r.png=new Promise(function(ok){try{c.toBlob(function(b){ok(b);},'image/png');}catch(e){ok(null);}});
     /* se a foto do card não deixou desenhar (proteção do servidor), a prévia usa a própria foto do card */
     r.semMontagem=!!foto&&x.da!=='card';
