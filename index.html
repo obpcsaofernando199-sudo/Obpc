@@ -639,7 +639,7 @@ footer li a{display:inline-flex;align-items:center}
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
 <link rel="stylesheet" href="home-real.css?v=10">
-<script src="campanha-2027.js?v=5"></script>
+<script src="campanha-2027.js?v=6"></script>
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -1350,13 +1350,13 @@ function periodoTxt(a,z){var i=dt(a),f=dt(z);if(!i||!f||f<=i)return '';return i.
 /* horário de cada dia da campanha */
 function horasCamp(x){return x.horaSab||x.horaDom?[['Seg. a sexta: ',x.hora],['Sábado: ',x.horaSab],['Domingo: ',x.horaDom]].filter(function(h){return h[1];}).map(function(h){return h[0]+h[1];}):[];}
 function horaNoDia(x,d){var w=d.getDay();return w===6&&x.horaSab||w===0&&x.horaDom||x.hora||'';}
-function capaCampanha(x){var mv=urlOk(x.imgUrl)&&ehVideo(x.imgUrl)?x.imgUrl:x.imgUrl===CAMP2027.arte?CAMP2027.mov:'',cp=CAMP2027.capa(x,ehVideo,thumbVideo);var v=urlOk(x.video)&&ehVideo(x.video)?x.video:'',im=mv?/* arte em movimento: inteira, sem som, no lugar da imagem */'<video class="culto-foto camp-arte" src="'+esc(mv)+'"'+(cp?' poster="'+esc(cp)+'"':'')+' data-camp muted loop playsinline preload="none" aria-label="'+esc(x.titulo||'Campanha')+'" onclick="event.stopPropagation();soUmSom();this.muted=true;campTxt();abrirVideo(this.src,\'mp4\')"></video>'+(mv!==CAMP2027.mov||CAMP2027.som?'<button type="button" class="bt bt-ouro camp-bt" id="camp-som" onclick="event.stopPropagation();campSom()">🔇 Ligar o som</button>':''):urlOk(x.imgUrl)&&!ehVideo(x.imgUrl)?'<img class="culto-foto camp-arte" src="'+esc(x.imgUrl)+'" alt="'+esc(x.titulo||'Campanha')+'" loading="lazy" onclick="event.stopPropagation();abrirFoto(this.src)">':imgAuto({selo:'Campanha',titulo:x.titulo,sub:x.subtit,dt:x.dt,dia:periodoTxt(x.dt,x.ate),hora:x.hora,horas:horasCamp(x),local:x.local,tema:'campanha',foto:/^[a-z]+\d?$/.test(x.foto||'')?x.foto:'campanha'},'culto-foto');
+function capaCampanha(x){var mv=urlOk(x.imgUrl)&&ehVideo(x.imgUrl)?x.imgUrl:x.imgUrl===CAMP2027.arte?CAMP2027.mov:'',cp=CAMP2027.capa(x,ehVideo,thumbVideo);var v=urlOk(x.video)&&ehVideo(x.video)?x.video:'',im=mv?/* arte em movimento: inteira, sem som, no lugar da imagem */'<video class="culto-foto camp-arte" src="'+esc(mv)+'"'+(cp?' poster="'+esc(cp)+'"':'')+' data-camp'+(mv===CAMP2027.mov&&CAMP2027.som?' data-som="'+esc(CAMP2027.som)+'"':'')+' muted loop playsinline preload="none" aria-label="'+esc(x.titulo||'Campanha')+'" onclick="event.stopPropagation();soUmSom();this.muted=true;campTxt();abrirVideo(this.getAttribute(\'data-som\')||this.src,\'mp4\')"></video>'+(mv!==CAMP2027.mov||CAMP2027.som?'<button type="button" class="bt bt-ouro camp-bt" id="camp-som" onclick="event.stopPropagation();campSom()">🔇 Ligar o som</button>':''):urlOk(x.imgUrl)&&!ehVideo(x.imgUrl)?'<img class="culto-foto camp-arte" src="'+esc(x.imgUrl)+'" alt="'+esc(x.titulo||'Campanha')+'" loading="lazy" onclick="event.stopPropagation();abrirFoto(this.src)">':imgAuto({selo:'Campanha',titulo:x.titulo,sub:x.subtit,dt:x.dt,dia:periodoTxt(x.dt,x.ate),hora:x.hora,horas:horasCamp(x),local:x.local,tema:'campanha',foto:/^[a-z]+\d?$/.test(x.foto||'')?x.foto:'campanha'},'culto-foto');
   return im+(v?'<button type="button" class="bt bt-ouro camp-bt" onclick="event.stopPropagation();soUmSom();abrirVideo(\''+esc(v)+'\',\'mp4\')">▶ Assistir ao vídeo da campanha</button>':'');}
 /* vídeo da campanha: só baixa e passa quando está na tela, começa sem som e nunca toca junto com a rádio ou outro vídeo */
 function campVid(){return document.querySelector('video[data-camp]');}
 function campTxt(){var v=campVid(),b=document.getElementById('camp-som');if(v&&b)b.textContent=v.muted?'🔇 Ligar o som':'🔊 Desligar o som';}
 function campToca(v){var p=v.play();if(p&&p.catch)p.catch(function(){});}
-function campSom(){var v=campVid();if(!v)return;if(v.muted){soUmSom();[].forEach.call(document.querySelectorAll('video'),function(o){if(o!==v)o.muted=true;});botoesSom();}v.muted=!v.muted;v.volume=1;campTxt();campToca(v);}
+function campSom(){var v=campVid();if(!v)return;if(v.muted){soUmSom();[].forEach.call(document.querySelectorAll('video'),function(o){if(o!==v)o.muted=true;});botoesSom();var s=v.getAttribute('data-som');if(s&&v.getAttribute('src')!==s)v.src=s;try{v.currentTime=0;}catch(e){}}v.muted=!v.muted;v.volume=1;campTxt();campToca(v);}
 document.addEventListener('volumechange',function(e){var v=campVid(),t=e.target;if(v&&t!==v&&t.tagName==='VIDEO'&&!t.muted&&!v.muted)v.muted=true;campTxt();},true);
 var _campObs='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(!e.isIntersecting)v.pause();else if(!radioOn&&!matchMedia('(prefers-reduced-motion:reduce)').matches)campToca(v);});},{threshold:.2}):null;
 function campVer(){if(_campObs){_campObs.disconnect();[].forEach.call(document.querySelectorAll('video[data-camp]'),function(v){_campObs.observe(v);});}}
@@ -1367,6 +1367,7 @@ function temasCamp(x,hoje){var l=lista(Array.isArray(x.temas)||x.temas&&typeof x
   return (f?'<div class="camp-hoje"><span>'+(h?'Tema de hoje':'Primeiro dia, '+dia(f))+'</span>'+txt(f)+'</div>':'')+'<details class="camp-dias" onclick="event.stopPropagation()"><summary>Ver o tema de cada dia</summary><ul>'+l.map(function(t){return '<li'+(t.d===hoje?' class="on"':'')+'><i>'+dia(t)+'</i><span>'+txt(t)+'</span></li>';}).join('')+'</ul></details>';}
 function fotoCulto(x){var u=x.imgUrl||x.img;if(urlOk(u))return ehVideo(u)?thumbVideo(u):u;var k=/^[a-z]+\d?$/.test(x.foto||'')?x.foto:FT_CULTO[x.grupo];return k?'fotos-real/culto/'+k+'-h.webp':'';}
 function rProximos(){
+  var cv=campVid();if(cv&&!cv.muted&&!cv.paused)return; /* com o som ligado, não refaz o cartão para não cortar o áudio */
   var hs=hojeStr();
   var l=lista(D.proximos_cultos&&D.proximos_cultos.lista).filter(function(x){return !x.dt||(x.ate||x.dt)>=hs;}).sort(function(a,b){return (a.dt||'9')<(b.dt||'9')?-1:1;}).slice(0,6);
   l=l.map(CAMP2027.completa);so('prox-wrap',l.length>0);
