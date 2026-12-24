@@ -640,7 +640,7 @@ footer li a{display:inline-flex;align-items:center}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
-<link rel="stylesheet" href="painel-real.css?v=3">
+<link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="home-real.css?v=10">
 <script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
@@ -1406,7 +1406,8 @@ function midiaBloco(m,titulo){
 /* imagem que representa uma mídia (para a prévia do compartilhamento) */
 function capaDe(m){var src=m&&(m.src||m.url);if(!urlOk(src))return '';var y=ytId(src);if(y)return 'https://img.youtube.com/vi/'+y+'/hqdefault.jpg';if(ehAudio(src))return '';if(m.tp==='video'||ehVideo(src))return m.thumb||thumbVideo(src);return src;}
 /* mídias de um culto do painel: fotos/vídeos enviados + links colados (que vêm como texto) */
-function midiasCulto(c){var md=boas(c.midias);if(!md.length){var u=c.urls;u=Array.isArray(u)?u:(u&&typeof u==='object'?Object.keys(u).map(function(k){return u[k];}):[]);md=boas(u.map(function(x){return typeof x==='string'?{src:x.trim()}:x;}).filter(function(x){return x&&typeof x==='object';}));}return md.filter(function(m){return !deFora(m&&(m.src||m.url));});}
+function midiasCulto(c){if(c.ts&&AGORA-c.ts>45*864e5)return []; /* 45 dias no ar, igual à TV e ao painel */
+  var md=boas(c.midias);if(!md.length){var u=c.urls;u=Array.isArray(u)?u:(u&&typeof u==='object'?Object.keys(u).map(function(k){return u[k];}):[]);md=boas(u.map(function(x){return typeof x==='string'?{src:x.trim()}:x;}).filter(function(x){return x&&typeof x==='object';}));}return md.filter(function(m){return !deFora(m&&(m.src||m.url));});}
 function boas(md){return lista(md).filter(function(m){var s=m.src||m.url;return s&&!m.local&&String(s).indexOf('idb:')!==0;});}
 
 /* ═════════ TV OBPC Jd. São Fernando: tudo o que o Estúdio de Mídia e os cultos publicam ═════════
@@ -1506,6 +1507,8 @@ function rTV(){
 }
 
 /* ── avisos ── */
+/* link do comunicado: aceita também sem https:// na frente */
+function linkSite(u){u=String(u||'').trim();return /^https?:\/\/\S+$/i.test(u)?u:/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(u)?'https://'+u:'';}
 function rAvisos(){
   var l=lista(D.avisos);
   l.sort(function(a,b){var pa=/urgente|alta/i.test(a.pri||'')?1:0,pb=/urgente|alta/i.test(b.pri||'')?1:0;return pb-pa||(b.ts||0)-(a.ts||0);});
@@ -1514,7 +1517,7 @@ function rAvisos(){
   box.innerHTML=l.slice(0,9).map(function(a,i){
     var tit=a.tit||a.com_tit||'Aviso';var txt=a.txt||a.com_sub||'';var urg=/urgente|alta/i.test(a.pri||'');
     var k=reg({s:'avisos',id:a.ts?String(a.ts):idDe(tit,a.dt),t:tit,d:txt,img:urlOk(a.img)?a.img:'',dt:a.dt,tipo:urg?'Aviso importante':(a.com_badge||'Aviso da igreja'),cta:'Toque e saiba mais'});
-    return '<article class="card" data-sh="'+k+'">'+(urlOk(a.img)?'<img class="card-img" src="'+esc(a.img)+'" alt="" loading="lazy">':imgAuto({selo:urg?'Importante':(a.com_badge||'Aviso da igreja'),titulo:tit.replace(/\*\*/g,'')}))+'<div class="card-c">'+(urg?'<span class="selo selo-urg">Importante</span>':(a.com_badge?'<span class="selo">'+esc(a.com_badge)+'</span>':''))+'<h3>'+esc(tit)+'</h3><p>'+esc(txt.length>220?txt.slice(0,220)+'…':txt)+'</p>'+(a.com_itens?'<p style="margin-top:.4rem">'+esc(a.com_itens)+'</p>':'')+'<div class="meta">'+(a.dt?'<span>'+ic('agenda','mi')+fmtData(a.dt)+'</span>':'')+(txt.length>220?'<a href="javascript:void 0" onclick="abrirTexto(\'avisos\','+i+')">Ler tudo</a>':'')+(urlOk(a.com_link)?'<a href="'+esc(a.com_link)+'" target="_blank" rel="noopener">Saiba mais</a>':'')+'</div><div class="card-pe">'+btSh(k)+'</div></div></article>';
+    return '<article class="card" data-sh="'+k+'">'+(urlOk(a.img)?'<img class="card-img" src="'+esc(a.img)+'" alt="" loading="lazy">':imgAuto({selo:urg?'Importante':(a.com_badge||'Aviso da igreja'),titulo:tit.replace(/\*\*/g,'')}))+'<div class="card-c">'+(urg?'<span class="selo selo-urg">Importante</span>':(a.com_badge?'<span class="selo">'+esc(a.com_badge)+'</span>':''))+'<h3>'+esc(tit.replace(/\*\*/g,''))+'</h3><p>'+esc(txt.length>220?txt.slice(0,220)+'…':txt)+'</p>'+(a.com_tit&&a.tit&&a.com_tit!==a.tit?'<p><b>'+esc(a.com_tit.replace(/\*\*/g,''))+'</b></p>':'')+(a.com_sub&&a.txt?'<p>'+esc(a.com_sub)+'</p>':'')+(a.com_itens?'<p style="margin-top:.4rem;white-space:pre-line">'+esc(a.com_itens)+'</p>':'')+(a.com_checks?'<p style="margin-top:.4rem;white-space:pre-line">'+String(a.com_checks).split('\n').filter(function(x){return x.trim();}).map(function(x){return '✓ '+esc(x.trim());}).join('\n')+'</p>':'')+(a.com_vers?'<p style="margin-top:.4rem"><i>'+esc(a.com_vers)+'</i></p>':'')+'<div class="meta">'+(a.dt?'<span>'+ic('agenda','mi')+fmtData(a.dt)+'</span>':'')+(txt.length>220?'<a href="javascript:void 0" onclick="abrirTexto(\'avisos\','+i+')">Ler tudo</a>':'')+(linkSite(a.com_link)?'<a href="'+esc(linkSite(a.com_link))+'" target="_blank" rel="noopener">Saiba mais</a>':'')+'</div><div class="card-pe">'+btSh(k)+'</div></div></article>';
   }).join('');
 }
 function rEventos(){
@@ -1531,7 +1534,7 @@ function rPalavras(){
   D.palavras_ord=l;var box=document.getElementById('lista-palavras');
   if(!l.length){box.innerHTML=vazio('Em breve, novas mensagens do nosso pastor.');return;}
   box.innerHTML=l.slice(0,6).map(function(p,i){
-    var md=boas(p.midias);var m0=md.length?md[0]:(p.url?{src:p.url}:null);var bloco=m0?midiaBloco(m0,p.tit):imgAuto({selo:'Palavra do Pastor',titulo:p.tit||'Palavra do Pastor',sub:p.aut||''});var txt=p.txt||'';
+    var md=boas(p.midias);var m0=md.length?md[0]:(urlOk(p.url)?{src:p.url}:null);var bloco=m0?midiaBloco(m0,p.tit):imgAuto({selo:'Palavra do Pastor',titulo:p.tit||'Palavra do Pastor',sub:p.aut||''});var txt=p.txt||'';
     var k=reg({s:'palavra',id:p.ts?String(p.ts):idDe(p.tit,p.dt),t:p.tit||'Palavra do Pastor',d:txt,img:m0?capaDe(m0):'',dt:p.dt,tipo:'Palavra do Pastor',cta:m0&&capaDe(m0)!==(m0.src||m0.url)?'Toque para assistir':'Toque e leia a mensagem',video:!!(m0&&(ytId(m0.src||m0.url)||ehVideo(m0.src||m0.url)))});
     return '<article class="card'+(p.urg?' card-urg':'')+'" data-sh="'+k+'">'+bloco+'<div class="card-c">'+(p.urg?'<span class="selo selo-urg sinal"><i></i>Urgente</span>':'')+'<h3>'+esc(p.tit||'Palavra do Pastor')+'</h3>'+(txt?'<p>'+esc(txt.length>200?txt.slice(0,200)+'…':txt)+'</p>':'')+'<div class="meta">'+(p.aut?'<span>'+ic('biblia','mi')+esc(p.aut)+'</span>':'')+(p.dt?'<span>'+ic('agenda','mi')+fmtData(p.dt)+'</span>':'')+(txt.length>200?'<a href="javascript:void 0" onclick="abrirTexto(\'palavras\','+i+')">Ler mensagem</a>':'')+'</div><div class="card-pe"><a class="bt bt-vidro bt-sm" href="tv-obpc.html'+(p.ts?'#p'+esc(p.ts):'')+'">'+ic('tv')+'Ver na TV OBPC Jd. São Fernando</a>'+btSh(k)+'</div></div></article>';
   }).join('');
@@ -1540,7 +1543,7 @@ function rSermoes(){
   var l=lista(D.sermoes).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
   so('sermoes-sec',l.length>0);
   document.getElementById('lista-sermoes').innerHTML=l.slice(0,6).map(function(s){var y='',mv=urlOk(s.url)&&ehVideo(s.url)?{src:s.url,tp:'video'}:null;
-    var k=reg({s:'sermao',id:s.ts?String(s.ts):idDe(s.tit,s.dt),t:s.tit||'Sermão',d:s.res,img:mv?capaDe(mv):'',dt:s.dt,tipo:s.pas?'Sermão · '+s.pas:'Sermão',cta:'Toque para assistir',video:!!y});
+    var k=reg({s:'sermao',id:s.ts?String(s.ts):idDe(s.tit,s.dt),t:s.tit||'Sermão',d:s.res,img:mv?capaDe(mv):'',dt:s.dt,tipo:s.pas?'Sermão · '+s.pas:'Sermão',cta:mv?'Toque para assistir':'Toque e leia',video:!!mv});
     return '<article class="card" data-sh="'+k+'">'+(mv?midiaBloco(mv,s.tit):imgAuto({selo:'Sermão',titulo:s.tit||'Sermão',sub:s.pas||''}))+'<div class="card-c">'+(s.pas?'<span class="selo">'+ic('biblia','mi')+esc(s.pas)+'</span>':'')+'<h3>'+esc(s.tit)+'</h3>'+(s.res?'<p>'+esc(s.res)+'</p>':'')+'<div class="meta">'+(s.preg?'<span>'+ic('microfone','mi')+esc(s.preg)+'</span>':'')+(s.dt?'<span>'+ic('agenda','mi')+fmtData(s.dt)+'</span>':'')+'</div><div class="card-pe">'+btSh(k)+'</div></div></article>';}).join('');
 }
 /* vídeos de fora do estúdio (YouTube, Facebook) — os cultos agora ficam na TV OBPC Jd. São Fernando */
@@ -2173,22 +2176,34 @@ function copiarPix(b){var c=document.getElementById('pix-chave').textContent.rep
 var CHAVES=/^(info|banner_culto|banner_culto_img|proximos_cultos|horarios|avisos|eventos|palavras|sermoes|videos|campanhas|redes|banner_aniversario|cultos|informativos|galeria_fotos|galeria|aniversariantes|lideranca|obreiros|escala_agenda|escala_pro)$/;
 function guardar(){try{var leve={};Object.keys(D).forEach(function(k){if(CHAVES.test(k))leve[k]=D[k];});localStorage.setItem('obpc_site_cache',JSON.stringify(leve));}catch(e){}}
 function carregar(){
-  return fetch(FB+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){D=d||{};document.getElementById('aviso-net').style.display='none';render();guardar();}).catch(function(){document.getElementById('aviso-net').style.display='block';});
+  return fetch(FB+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){D=d||{};_ultCarga=Date.now();document.getElementById('aviso-net').style.display='none';render();guardar();}).catch(function(){document.getElementById('aviso-net').style.display='block';});
 }
 /* escuta mudanças em tempo real (gravação nova no estúdio aparece na hora) */
+var _vivo=null,_ultCarga=0;
+/* ligado ao vivo, o site recebe cada mudança na hora: não precisa baixar tudo de novo a cada 2 minutos */
+function aoVivo(){return !!_vivo&&_vivo.readyState===1;}
 function escutar(){
   if(!window.EventSource)return;
   /* 02/12/2026: UMA conexão só, ouvindo TUDO (painel no PC ou celular, Estúdio de Mídia). Antes eram 8 conexões e só algumas partes. */
-  try{var es=new EventSource(FB+'.json');var primeiro=true,t=null;function mudou(){if(primeiro){primeiro=false;return;}clearTimeout(t);t=setTimeout(carregar,1500);}es.addEventListener('put',mudou);es.addEventListener('patch',function(){primeiro=false;mudou();});es.onerror=function(){primeiro=true;};}catch(e){}
+  try{var es=_vivo=new EventSource(FB+'.json');var primeiro=true,t=null;
+    function mudou(ev){
+      /* a primeira mensagem de cada conexão já traz tudo: usa ela, assim nada se perde entre a carga da página e a ligação (nem numa queda de internet) */
+      if(primeiro){primeiro=false;var m=null;try{m=JSON.parse(ev.data);}catch(e){}
+        if(m&&m.path==='/'){var igual=JSON.stringify(m.data||{})===JSON.stringify(D);D=m.data||{};_ultCarga=Date.now();document.getElementById('aviso-net').style.display='none';if(!igual){render();guardar();}return;}}
+      clearTimeout(t);t=setTimeout(carregar,1500);}
+    es.addEventListener('put',mudou);es.addEventListener('patch',mudou);
+    es.onerror=function(){primeiro=true;if(es.readyState===2)setTimeout(escutar,30000);};}catch(e){}
 }
 try{var c=JSON.parse(localStorage.getItem('obpc_site_cache')||'null');if(c)D=c;}catch(e){}
 render();irDeepLink(false);
 carregar().then(function(){irDeepLink(true);setTimeout(escutar,4000);});
-setInterval(carregar,120000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)carregar();});
+setInterval(function(){if(!document.hidden&&(!aoVivo()||Date.now()-_ultCarga>18e5))carregar();},120000);
+setInterval(function(){if(aoVivo())render();},300000); /* sem baixar nada: tira o que venceu e vira o dia */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!aoVivo()||Date.now()-_ultCarga>3e5))carregar();});
 /* O site, o Estúdio de Mídia e o painel (avisos no celular) dividem o mesmo endereço.
-   Só registra o sw.js se o aparelho ainda não tiver o do Estúdio ou o das notificações, para não desligar o deles. */
-if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
+   O do Estúdio agora cuida só da página dele; se sobrou o antigo dele cuidando do site todo, o sw.js entra no lugar.
+   O das notificações antigo não é trocado, para não desligar os avisos. */
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
