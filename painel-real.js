@@ -5,7 +5,7 @@
   'use strict';
   if (window.__painelReal) return; window.__painelReal = 1;
   var pg = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (/^(index|painel|agenda)\.html$/.test(pg)) return; /* estas usam o painel-real.css */
+  if (/^(index|painel|agenda|banners_culto)\.html$/.test(pg)) return; /* estas usam o painel-real.css */
   var raiz = document.documentElement;
   if (raiz.hasAttribute('data-painel')) return;
 

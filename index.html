@@ -638,7 +638,7 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="home-real.css?v=1">
+<link rel="stylesheet" href="home-real.css?v=2">
 <script src="icones-linha.js?v=1"></script>
 <script src="calendario.js?v=2"></script>
 </head>
@@ -748,9 +748,15 @@ footer li a{display:inline-flex;align-items:center}
         <div class="rd-bt"><button class="radio-play" id="radio-play" onclick="radioAlternar()" aria-label="Tocar a rádio">▶</button><b class="rd-rot" id="radio-rot">Ligar</b></div>
       </div>
       <div class="eq" id="radio-eq" hidden></div>
-      <div class="radio-ctrl">
-        <svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg>
-        <input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+      <div class="pl" role="group" aria-label="Controles da rádio">
+        <div class="pl-visor"><b id="pl-est">Desligada</b><span id="pl-tempo">00:00</span></div>
+        <div class="pl-teclas">
+          <button type="button" id="pl-toca" aria-pressed="false" onclick="if(!radioOn)radioTocar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Tocar</button>
+          <button type="button" id="pl-pausa" aria-pressed="false" onclick="radioPausar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4.2v14H6zM13.8 5H18v14h-4.2z"/></svg>Pausar</button>
+          <button type="button" id="pl-para" aria-pressed="false" onclick="_plP=false;radioParar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>Parar</button>
+          <button type="button" id="pl-mudo" aria-pressed="false" onclick="radioMudo()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4.5v15L8 15H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Mudo</button>
+        </div>
+        <div class="pl-vol"><svg class="ic3d vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/></svg><div class="pl-trilho"><input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"><i aria-hidden="true"></i></div><b id="pl-vn">10</b></div>
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
       <audio id="radio-audio" preload="none"></audio>
@@ -1091,12 +1097,22 @@ var VERS=[
 (function(){var eq=document.getElementById('radio-eq');var h='';for(var i=0;i<36;i++){h+='<i style="--h:'+(35+Math.round(Math.abs(Math.sin(i*1.7))*60))+'%;animation-delay:'+(i%7*0.12).toFixed(2)+'s"></i>';}eq.innerHTML=h;})();
 var radio=document.getElementById('radio-audio');
 radio.volume=1;
-document.getElementById('radio-vol').addEventListener('input',function(){radio.volume=+this.value;});
+document.getElementById('radio-vol').addEventListener('input',function(){radio.volume=+this.value;if(radio.muted&&+this.value>0)radio.muted=false;plUI();});
+/* player: teclas, relógio e volume do aparelho */
+var _plP=false,_plS=0;
+function plUI(){var q=function(i){return document.getElementById(i);},luz=q('radio-card').classList.contains('tocando');
+  [['pl-toca',radioOn],['pl-pausa',_plP&&!radioOn],['pl-mudo',radio.muted]].forEach(function(x){q(x[0]).setAttribute('aria-pressed',x[1]?'true':'false');});
+  q('pl-est').textContent=radioOn?(luz?(radio.muted?'Sem som (mudo)':'Tocando'):'Ligando'):(_plP?'Pausada':'Desligada');
+  q('pl-vn').textContent=Math.round(radio.volume*10);q('radio-card').classList.toggle('mudo',radio.muted);
+  q('pl-tempo').textContent=(_plS>=3600?Math.floor(_plS/3600)+':':'')+('0'+Math.floor(_plS/60)%60).slice(-2)+':'+('0'+_plS%60).slice(-2);}
+function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar ao vivo');plUI();}
+function radioMudo(){radio.muted=!radio.muted;plUI();}
+setInterval(function(){if(radioOn&&document.getElementById('radio-card').classList.contains('tocando')){_plS++;plUI();}},1000);
 var radioOn=false,_rErr=0,_rT=null;
 function radioMsg(x){document.getElementById('radio-faixa').textContent=x;document.getElementById('mini-txt').textContent=x;}
 /* o visor só acende quando o som sai de verdade */
-function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);}
-function radioUI(t){radioOn=t;if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
+function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);plUI();}
+function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';}
 function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+'?t='+Date.now();_rT=setTimeout(radioFalhou,15000);var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
 function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'A rádio está fora do ar agora. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
@@ -1553,7 +1569,7 @@ function rAnivHoje(){
   function desenha(){var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;
     Banner3D.aniversario(cv,{nome:nome,msg:'Que Deus abençoe sua vida com saúde, paz e muitas alegrias!',rodape:'Com carinho, Família OBPC Jd. São Fernando',tema:l[0].gen||'m'}).then(function(){
       cv.toBlob(function(b){if(!b)return;_anvH.blob=b;img.src=URL.createObjectURL(b);},'image/jpeg',.9);}).catch(function(){});}
-  if(window.Banner3D)desenha();else{var sc=document.createElement('script');sc.src='banner3d.js';sc.onload=desenha;document.head.appendChild(sc);}
+  if(window.Banner3D)desenha();else{var sc=document.createElement('script');sc.src='banner3d.js?v=2';sc.onload=desenha;document.head.appendChild(sc);}
 }
 function anivHojeEnviar(btn){
   var txt='🎂 Hoje é aniversário de '+_anvH.nome+'! Vamos dar os parabéns! 🎉\n'+location.origin+location.pathname;
@@ -1673,6 +1689,9 @@ function linhaInfo(o){var p=[];if(o.dt&&dt(o.dt))p.push(fmtData(o.dt).replace(/<
 
 /* ── a imagem da prévia (1200×630) ── */
 function carregaImg(u){return new Promise(function(ok,erro){if(!u)return erro();var im=new Image();im.crossOrigin='anonymous';var t=setTimeout(erro,9000);im.onload=function(){clearTimeout(t);ok(im);};im.onerror=function(){clearTimeout(t);erro();};im.src=u;});}
+/* parede de madeira ao fundo dos cartões (igual à página); se a foto não abrir, fica a cor lisa */
+var _mad=null;function pegarMadeira(){return _mad?Promise.resolve():carregaImg('fotos-real/parede-m.webp').then(function(i){_mad=i;},function(){});}
+function fundoMadeira(g,W,H){g.fillStyle='#2A1608';g.fillRect(0,0,W,H);if(_mad){var r=Math.max(W/_mad.width,H/_mad.height),w=_mad.width*r,h=_mad.height*r;g.drawImage(_mad,(W-w)/2,(H-h)/2,w,h);}var s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'rgba(20,9,3,.28)');s.addColorStop(1,'rgba(20,9,3,.62)');g.fillStyle=s;g.fillRect(0,0,W,H);}
 function fontesProntas(){try{return Promise.race([Promise.all(['600 64px Fraunces','italic 500 50px Fraunces','800 26px Manrope','600 28px Manrope'].map(function(f){return document.fonts.load(f);})),new Promise(function(r){setTimeout(r,2500);})]);}catch(e){return Promise.resolve();}}
 function quebra(g,txt,larg,max){var ps=String(txt).split(/\s+/),ls=[],l='';ps.forEach(function(p){var t=l?l+' '+p:p;if(g.measureText(t).width>larg&&l){ls.push(l);l=p;}else l=t;});if(l)ls.push(l);if(ls.length>max){ls=ls.slice(0,max);var u=ls[max-1];while(u.length&&g.measureText(u+'…').width>larg)u=u.slice(0,-1);ls[max-1]=u.replace(/[\s,.;:]+$/,'')+'…';}return ls;}
 function pilula(g,x,y,w,h){var r=h/2;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
@@ -1684,7 +1703,7 @@ function desenharCartaz(o,icn){
   var alt=itens.map(function(it){return Math.max(150,96+lin(it)*40);});
   var H=Math.max(itens.length>1?1350:1080,(o.cartazSub?490:430)+alt.reduce(function(a,b){return a+b+22;},0)+230);
   var c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
-  var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1A2754');bg.addColorStop(.5,'#0F1733');bg.addColorStop(1,'#070B18');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  fundoMadeira(g,W,H);
   var gl=g.createRadialGradient(W-120,80,10,W-120,80,700);gl.addColorStop(0,'rgba(242,193,78,.35)');gl.addColorStop(1,'rgba(242,193,78,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);
   var ouro=g.createLinearGradient(0,0,W,0);ouro.addColorStop(0,'#FFE29A');ouro.addColorStop(.5,'#F2C14E');ouro.addColorStop(1,'#C8902E');
   g.strokeStyle='rgba(242,193,78,.6)';g.lineWidth=4;g.strokeRect(22,22,W-44,H-44);
@@ -1702,7 +1721,7 @@ function desenharCartaz(o,icn){
     g.save();
     g.lineWidth=it.hj?4:2;g.strokeStyle=it.hj?'#F2C14E':'rgba(255,255,255,.14)';
     g.beginPath();var r=26;g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
-    g.fillStyle=it.hj?'rgba(242,193,78,.16)':'rgba(255,255,255,.06)';g.fill();g.stroke();
+    g.fillStyle=it.hj?'rgba(120,72,10,.78)':'rgba(26,12,4,.72)';g.fill();g.stroke();
     /* folhinha do calendário (igual à do site) */
     var cx=x+26,cy=y+24,cw=122,ch=118;
     g.fillStyle=it.hj?'#F7D774':'#F4EFE3';g.beginPath();g.moveTo(cx+14,cy);g.arcTo(cx+cw,cy,cx+cw,cy+ch,14);g.arcTo(cx+cw,cy+ch,cx,cy+ch,14);g.arcTo(cx,cy+ch,cx,cy,14);g.arcTo(cx,cy,cx+cw,cy,14);g.closePath();g.fill();
@@ -1728,11 +1747,11 @@ function desenhar(o,im,icn){
   if(o.cartaz)return desenharCartaz(o,icn);
   var W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
   var SER='Fraunces, Georgia, serif',SAN='Manrope, Arial, sans-serif';
-  g.fillStyle='#0A1022';g.fillRect(0,0,W,H);
+  g.fillStyle='#2A1608';g.fillRect(0,0,W,H);
   if(im){var r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);}
-  else{var bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#16224A');bg.addColorStop(1,'#070B18');g.fillStyle=bg;g.fillRect(0,0,W,H);}
-  var vl=g.createLinearGradient(0,0,W,0);vl.addColorStop(0,'rgba(7,11,24,.9)');vl.addColorStop(.45,'rgba(7,11,24,.62)');vl.addColorStop(.8,'rgba(7,11,24,.12)');vl.addColorStop(1,'rgba(7,11,24,0)');g.fillStyle=vl;g.fillRect(0,0,W,H);
-  var vb=g.createLinearGradient(0,H*.45,0,H);vb.addColorStop(0,'rgba(7,11,24,0)');vb.addColorStop(1,'rgba(7,11,24,.85)');g.fillStyle=vb;g.fillRect(0,0,W,H);
+  else fundoMadeira(g,W,H);
+  var vl=g.createLinearGradient(0,0,W,0);vl.addColorStop(0,'rgba(20,9,3,.9)');vl.addColorStop(.45,'rgba(20,9,3,.62)');vl.addColorStop(.8,'rgba(20,9,3,.12)');vl.addColorStop(1,'rgba(20,9,3,0)');g.fillStyle=vl;g.fillRect(0,0,W,H);
+  var vb=g.createLinearGradient(0,H*.45,0,H);vb.addColorStop(0,'rgba(20,9,3,0)');vb.addColorStop(1,'rgba(20,9,3,.85)');g.fillStyle=vb;g.fillRect(0,0,W,H);
   var gl=g.createRadialGradient(120,60,0,120,60,520);gl.addColorStop(0,'rgba(242,193,78,.30)');gl.addColorStop(1,'rgba(242,193,78,0)');g.fillStyle=gl;g.fillRect(0,0,W,H);
   var ouro=g.createLinearGradient(0,0,W,H);ouro.addColorStop(0,'#FFE29A');ouro.addColorStop(.45,'#F2C14E');ouro.addColorStop(1,'#C8902E');
   g.strokeStyle='rgba(242,193,78,.55)';g.lineWidth=3;g.strokeRect(18,18,W-36,H-36);
@@ -1761,7 +1780,7 @@ function desenhar(o,im,icn){
   g.textAlign='right';g.font='italic 500 30px '+SER;g.fillStyle='#FFE29A';g.fillText('OBPC Jd. São Fernando',W-64,H-86);
   g.font='700 18px '+SAN;g.fillStyle='rgba(244,241,234,.7)';g.fillText('O BRASIL PARA CRISTO',W-64,H-54);g.textAlign='left';
   /* botão de play */
-  if(o.video&&im){var px=W-215,py=250;g.beginPath();g.arc(px,py,78,0,Math.PI*2);g.fillStyle='rgba(7,11,24,.45)';g.fill();g.lineWidth=5;g.strokeStyle='#FFE29A';g.stroke();g.beginPath();g.moveTo(px-24,py-38);g.lineTo(px+40,py);g.lineTo(px-24,py+38);g.closePath();g.fillStyle='#FFE29A';g.fill();}
+  if(o.video&&im){var px=W-215,py=250;g.beginPath();g.arc(px,py,78,0,Math.PI*2);g.fillStyle='rgba(20,9,3,.45)';g.fill();g.lineWidth=5;g.strokeStyle='#FFE29A';g.stroke();g.beginPath();g.moveTo(px-24,py-38);g.lineTo(px+40,py);g.lineTo(px-24,py+38);g.closePath();g.fillStyle='#FFE29A';g.fill();}
   return c;
 }
 function paraBlob(c){return new Promise(function(ok,erro){try{c.toBlob(function(b){b?ok(b):erro();},'image/jpeg',.86);}catch(e){erro(e);}});}
@@ -1774,11 +1793,11 @@ function leve(u){if(/res\.cloudinary\.com/.test(u)&&u.indexOf('/image/upload/')>
 function preparar(o){
   var foto=o.img&&urlOk(o.img)&&!/^data:/.test(o.img)?o.img:'';
   var fundo=FOTOS_BIBLIA[Math.abs(parseInt(hid(o.s+o.id),36))%FOTOS_BIBLIA.length].replace('w=1920','w=1400');
-  var assin=hash53(JSON.stringify([o.s,o.id,o.t,o.d,foto,o.dt,o.h,o.l,o.linhas,o.cta,o.tipo,o.cartaz||0,o.cartazTit||'',o.cartazSub||'','v4']));
+  var assin=hash53(JSON.stringify([o.s,o.id,o.t,o.d,foto,o.dt,o.h,o.l,o.linhas,o.cta,o.tipo,o.cartaz||0,o.cartazTit||'',o.cartazSub||'','v5']));
   var cache=lerJ('obpc_sh_img');
   var r={};
   var nomeIc=o.ic3d||ICS[o.s]||'';
-  return fontesProntas().then(function(){return carregaImg(foto).then(function(im){return {im:im,da:'card'};},function(){return carregaImg(fundo).then(function(im){return {im:im,da:'biblia'};},function(){return {im:null,da:'nada'};});});})
+  return fontesProntas().then(pegarMadeira).then(function(){return carregaImg(foto).then(function(im){return {im:im,da:'card'};},function(){return carregaImg(fundo).then(function(im){return {im:im,da:'biblia'};},function(){return {im:null,da:'nada'};});});})
   .then(function(x){if(o.cartaz)x={im:null,da:'cartaz'};if(x.da==='card'||!nomeIc)return x;return carregaImg('icones/'+nomeIc+'.webp').then(function(i){x.icn=i;return x;},function(){return x;});})
   .then(function(x){var c=desenhar(o,x.im,x.icn);r.previa=c.toDataURL('image/jpeg',.8);r.png=new Promise(function(ok){try{c.toBlob(function(b){ok(b);},'image/png');}catch(e){ok(null);}});
     /* se a foto do card não deixou desenhar (proteção do servidor), a prévia usa a própria foto do card */

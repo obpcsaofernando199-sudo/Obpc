@@ -65,11 +65,28 @@ html body.pr-site.pr :is(.destaques,.atalhos,#x) .atalho:nth-child(n):active{tra
 .pr-site .radio .radio-play:active{transform:rotate(14deg) scale(.98)}
 .pr-site .radio .radio-play:focus-visible{outline:3px solid #ffb32e;outline-offset:4px}
 .rd-rot{position:absolute;left:112%;top:50%;transform:translateY(-50%);padding:.35em .7em;border-radius:3px;background:var(--latao);box-shadow:var(--borda-latao);color:#2b1802;font:700 1rem/1 var(--ftec);text-shadow:0 1px 0 rgba(255,244,205,.7)}
-/* prateleira com o volume */
-.pr-site .radio-ctrl{position:relative;z-index:1;margin:-10px 0 0;padding:26px 1.3rem 1.05rem;border-radius:3px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent 30px),url(fotos-real/prateleira.webp) 50% 100%/100% 100%;box-shadow:0 14px 22px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,200,140,.25);color:#ffe3b4}
-.pr-site .radio-ctrl input[type=range]{-webkit-appearance:none;appearance:none;height:34px;background:linear-gradient(#0b0502,#0b0502) 50%/100% 8px no-repeat;border-radius:6px;cursor:pointer}
-.pr-site .radio-ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:url(fotos-real/botao.webp) 50%/100%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.7))}
-.pr-site .radio-ctrl input[type=range]::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:url(fotos-real/botao.webp) 50%/100%}
+/* player: painel de latão escovado com teclas de verdade, relógio e volume */
+.pr-site .pl{position:relative;z-index:1;margin:-10px 0 0;padding:34px 1.3rem 1.2rem;border-radius:4px;display:grid;grid-template-columns:auto auto 1fr auto;gap:1rem 1.2rem;align-items:center;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent 26px),var(--par4),var(--latao);box-shadow:inset 0 1px 0 #fff3c9,inset 0 -2px 2px rgba(70,40,0,.7),0 0 0 1px #3a2406,0 14px 22px rgba(0,0,0,.7)}
+.pl-visor{min-width:134px;padding:.55rem .8rem;border-radius:5px;background:#0d0703;box-shadow:inset 0 3px 8px #000,0 1px 0 rgba(255,244,205,.8);color:#ffab4d;display:flex;flex-direction:column;gap:.15rem}
+.pl-visor b{font:600 1rem/1.1 var(--ftec)}
+.pl-visor span{font:400 1.55rem/1 var(--fdig);text-shadow:0 0 8px rgba(255,140,30,.7)}
+.pl-teclas{display:flex;padding:5px 5px 9px;border-radius:7px;background:#120a04;box-shadow:inset 0 3px 7px #000,0 1px 0 rgba(255,244,205,.8);gap:3px}
+.pl-teclas button{min-width:70px;height:66px;padding:.35rem .4rem;border:0;border-radius:4px 4px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;cursor:pointer;color:#2b1802;font:700 .95rem/1 var(--ftec);background:linear-gradient(180deg,#fffdf4,#f1e4c6 58%,#d9c497 92%,#b79c66);box-shadow:inset 0 1px 0 #fff,inset 0 -5px 5px rgba(110,75,20,.35),0 5px 0 #7c6232,0 7px 5px rgba(0,0,0,.7);touch-action:manipulation}
+.pl-teclas button svg{width:24px;height:24px;fill:currentColor}
+/* tecla afundada quando está valendo */
+.pl-teclas button:active,.pl-teclas button[aria-pressed=true]{transform:translateY(4px);background:linear-gradient(180deg,#d8c79e,#eadbb6 60%,#e2cf9f);box-shadow:inset 0 4px 7px rgba(60,35,5,.6),0 1px 0 #7c6232}
+.pl-teclas button[aria-pressed=true]{color:#a3180c}
+.pl-teclas button:focus-visible{outline:3px solid #ffb32e;outline-offset:2px}
+.pl-vol{display:flex;align-items:center;gap:.7rem;min-width:0;color:#2b1802}
+.pr-site .pl-vol .vol{width:1.9rem;height:1.9rem;flex:none;color:#2b1802}
+.pl-trilho{flex:1;min-width:110px;position:relative}
+.pl-trilho i{display:block;height:9px;margin:0 16px;background:repeating-linear-gradient(90deg,#3a2406 0 2px,transparent 2px calc((100% - 2px)/10));opacity:.8}
+.pr-site .pl-trilho input{-webkit-appearance:none;appearance:none;display:block;width:100%;margin:0;height:38px;border-radius:6px;cursor:pointer;background:linear-gradient(#0b0502,#0b0502) 50%/100% 10px no-repeat;filter:drop-shadow(0 1px 0 rgba(255,244,205,.8))}
+.pr-site .pl-trilho input::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:url(fotos-real/botao.webp) 50%/100%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.7))}
+.pr-site .pl-trilho input::-moz-range-thumb{width:38px;height:38px;border:0;border-radius:50%;background:url(fotos-real/botao.webp) 50%/100%}
+.pl-vol>b{min-width:2.1ch;padding:.35em .4em;border-radius:4px;text-align:center;background:#0d0703;color:#ffab4d;font:400 1.2rem/1 var(--fdig);box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,244,205,.8)}
+@media(max-width:1000px){.pr-site .pl{grid-template-columns:auto 1fr}.pl-teclas{justify-content:space-between}.pl-teclas button{flex:1}.pr-site .pl .bt-sh{justify-self:end}}
+@media(max-width:560px){.pr-site .pl{grid-template-columns:1fr;padding:34px 1rem 1.2rem}.pl-visor{flex-direction:row;justify-content:space-between;align-items:center}.pl-teclas button{min-width:0;height:72px;font-size:1rem}.pr-site .pl .bt-sh{justify-self:center}}
 
 /* ── TV de madeira: moldura de nogueira, friso de latão, tecido do alto-falante e botões ── */
 .pr-site .rtv-player{border:0;border-radius:16px;overflow:visible;padding:20px 20px 76px;background:linear-gradient(180deg,rgba(255,225,185,.35),transparent 14px),linear-gradient(0deg,rgba(0,0,0,.5),transparent 18px),var(--nog) 0 0/360px;filter:brightness(1.12);box-shadow:var(--mold-mad),0 0 0 1px #150a04;aspect-ratio:auto;height:auto}
