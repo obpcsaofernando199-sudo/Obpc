@@ -70,17 +70,25 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 .mini b{display:block;font-size:.92rem;margin-bottom:6px}
 .mini button{width:100%;border-radius:999px;border:1px solid rgba(255,122,122,.45);background:transparent;color:#ffb3b3;font:700 .85rem 'Manrope',sans-serif;padding:9px;cursor:pointer}
 .mini button:disabled{opacity:.4;cursor:default}
+@media(max-width:560px){#tipos{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}#tipos .chip{font-size:.86rem}}
+#tipos .chip{padding:8px 6px 10px;justify-content:flex-start}
+#tipos .chip img{width:100%;aspect-ratio:1.25;object-fit:cover;border-radius:7px;display:block;box-shadow:inset 0 0 0 1px #0006,0 2px 5px #0007}
+.fotos{display:flex;gap:10px;overflow-x:auto;padding:6px 4px 12px;scroll-snap-type:x proximity}
+.fotos button{flex:0 0 104px;scroll-snap-align:start;border:0;border-radius:9px;padding:5px;background:#2b1608;color:#ffe9c8;font:700 .8rem/1.2 'Manrope',sans-serif;cursor:pointer;box-shadow:0 2px 6px #0008}
+.fotos button img{width:94px;height:94px;object-fit:cover;border-radius:6px;display:block;margin-bottom:5px}
+.fotos button i{display:grid;place-items:center;width:94px;height:94px;margin-bottom:5px;font-size:2.6rem;font-style:normal;background:#f7ecd2;border-radius:6px}
+.fotos button.on{outline:4px solid #f0c566;outline-offset:1px}
 @media(prefers-reduced-motion:reduce){.bt{transition:none}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="painel-madeira.css?v=4">
+<link rel="stylesheet" href="painel-madeira.css?v=5">
 </head>
 <body class="pr pr-bnr">
-<header class="topo"><a href="painel.html" onclick="if(window.opener){window.close();return false;}">← Painel</a><h1>Gerar banner</h1><span data-versao hidden style="font-size:.72rem;font-weight:700;color:#F2C14E;border:1px solid rgba(242,193,78,.45);padding:3px 9px;border-radius:999px;white-space:nowrap"></span></header>
+<header class="topo"><a href="painel.html" onclick="if(window.opener){window.close();return false;}">← Painel</a><h1>Banner do culto</h1><span data-versao hidden style="font-size:.72rem;font-weight:700;color:#F2C14E;border:1px solid rgba(242,193,78,.45);padding:3px 9px;border-radius:999px;white-space:nowrap"></span></header>
 <main class="wrap">
 
-<p class="intro">Preencha os 2 passos e toque em <b>Gerar banner</b>.</p>
+<p class="intro">Escolha o culto. O banner <b>já vem pronto</b>, com foto e texto. Mude só o que quiser.</p>
 
 <section class="card">
   <div class="passo"><b>1</b><div><h2>Qual culto?</h2></div></div>
@@ -88,28 +96,26 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </section>
 
 <section class="card">
-  <div class="passo"><b>2</b><div><h2>Quando?</h2></div></div>
+  <div class="passo"><b>2</b><div><h2>Data e horário</h2></div></div>
   <div class="duas">
     <div><label for="data">Data</label><input type="date" id="data"></div>
     <div><label for="horario">Horário</label><input id="horario" value="18h" placeholder="18h"></div>
   </div>
   <input type="hidden" id="dia" value="Domingo">
-  <details class="mais"><summary>✏️ Editar o banner (frase, versículo, foto, endereço)</summary>
-    <label for="frase">Frase embaixo do título</label><input id="frase">
-    <label>Fundo do banner</label>
-    <div class="grade fundos" id="fundos"><button type="button" class="chip on" data-f="mesa"><span>🖼️</span>Madeira</button><button type="button" class="chip" data-f="biblia"><span>📖</span>Foto da Bíblia</button><button type="button" class="chip" data-f="minha"><span>📷</span>Minha foto</button></div>
+  <details class="mais"><summary>✏️ Mudar a foto, a frase ou o versículo</summary>
+    <label>Foto do banner</label>
+    <div class="fotos" id="fundos"></div>
     <input type="file" id="fundoArq" accept="image/*" hidden>
+    <label for="titLivre">Título</label><input id="titLivre">
+    <label for="frase">Frase embaixo do título</label><input id="frase">
     <label for="versiculo">Versículo</label><input id="versiculo" placeholder='"Onde estiverem dois ou três reunidos em meu nome..."'>
     <label for="referencia">Referência</label><input id="referencia" placeholder="Mateus 18:20">
     <label for="local">Local</label><input id="local" placeholder="Rua Senador José Ermírio de Moraes, 199">
-    <label for="titLivre">Outro nome de culto</label><input id="titLivre" placeholder="Ex.: Culto de Ação de Graças">
   </details>
 </section>
 
-<button class="bt bt-ouro bt-gerar" id="btnGerar">🎨 Gerar banner</button>
-
-<section class="card" id="resultado" hidden>
-  <div class="passo"><b>3</b><div><h2>Seu banner</h2><small>Gostou? Toque em Publicar.</small></div></div>
+<section class="card" id="resultado">
+  <div class="passo"><b>3</b><div><h2>Seu banner está pronto</h2><small>Gostou? Toque em Publicar.</small></div></div>
   <div class="previa"><canvas id="banner" width="1080" height="1920"></canvas><div class="carregando" id="carregando">Desenhando…</div></div>
   <div style="margin-top:16px"><button class="bt bt-ouro" id="btnPublicar">🌐 Publicar no site</button></div>
   <div class="sts" id="sts"><ol id="stsLista"></ol><div class="fim" id="stsFim"></div></div>
@@ -127,7 +133,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </details>
 
 </main>
-<script src="banner3d.js?v=4"></script>
+<script src="banner3d.js?v=5"></script>
 <script>
 /* Gerador de banners do culto — sistema novo.
    Publicar: 1) desenha a imagem (JPEG leve)  2) envia ao Cloudinary  3) grava no Firebase  4) lê de volta para conferir.
@@ -137,22 +143,26 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 const FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc';
 const CLOUD='https://api.cloudinary.com/v1_1/dm0egn0ks/image/upload';
 const SITE='https://obpcsaofernando199-sudo.github.io/Obpc/';
-/* [chave, ícone, nome no botão, título no banner, cor, dia da semana (0=domingo, 3=quarta), horário sugerido] */
+/* textos e fotos prontos de cada culto ficam em banner3d.js (ESTILOS) */
+/* [chave, (sem uso), nome no botão, título no banner, cor, dia da semana (0=domingo, 3=quarta), horário sugerido] */
 const TIPOS=[
-  ['celebracao','🎉','Celebração','CELEBRAÇÃO','#FFC94D',0,'18h'],
-  ['familia','👨‍👩‍👧‍👦','Família','FAMÍLIA','#F0B070',0,'18h'],
-  ['ensino','📖','Ensino','ENSINO','#F2C14E',0,''],
-  ['estudo','📚','Quarta · Estudo Bíblico','ESTUDO BÍBLICO','#F4D7A0',3,''],
-  ['qoracao','🙏','Quarta · Oração','CULTO DE ORAÇÃO','#AFC2FF',3,''],
-  ['quarta','🙌','Quarta · Adoração','ADORAÇÃO','#D8B4E8',3,''],
-  ['louvor','🕊️','Louvor','LOUVOR','#E9C877',0,''],
-  ['ceia','🍷','Santa Ceia','SANTA CEIA E PRIMÍCIAS','#E9C877',0,''],
-  ['missoes','🌍','Missões','MISSÕES','#8FD9C4',0,''],
-  ['jubrac','🔥','Jubrac · Jovens','CULTO DE JOVENS','#FF7A3D',-1,''],
-  ['menibrac','🎈','Menibrac · Crianças','CULTO DAS CRIANÇAS','#FFE08A',-1,''],
-  ['ufebrac','🌸','Ufebrac · Mulheres','CULTO DAS MULHERES','#F3B6C9',-1,''],
-  ['umasbrac','🤝','Umasbrac · Homens','CULTO DOS HOMENS','#B9C6D8',-1,''],
-  ['especial','✨','Especial','CULTO ESPECIAL','#F2C14E',-1,'']
+  ['celebracao','','Celebração',Banner3D.estilos.celebracao.tit,Banner3D.estilos.celebracao.luz,0,'18h'],
+  ['familia','','Família',Banner3D.estilos.familia.tit,Banner3D.estilos.familia.luz,0,'18h'],
+  ['ceia','','Santa Ceia',Banner3D.estilos.ceia.tit,Banner3D.estilos.ceia.luz,0,'18h'],
+  ['primicias','','Primícias',Banner3D.estilos.primicias.tit,Banner3D.estilos.primicias.luz,0,'18h'],
+  ['missoes','','Missões',Banner3D.estilos.missoes.tit,Banner3D.estilos.missoes.luz,0,'18h'],
+  ['adoracao','','Adoração',Banner3D.estilos.adoracao.tit,Banner3D.estilos.adoracao.luz,0,'18h'],
+  ['louvor','','Louvor',Banner3D.estilos.louvor.tit,Banner3D.estilos.louvor.luz,0,'18h'],
+  ['ensino','','Ensino',Banner3D.estilos.ensino.tit,Banner3D.estilos.ensino.luz,0,'18h'],
+  ['estudo','','Estudo Bíblico · Quarta',Banner3D.estilos.estudo.tit,Banner3D.estilos.estudo.luz,3,'19h30'],
+  ['qoracao','','Oração · Quarta',Banner3D.estilos.qoracao.tit,Banner3D.estilos.qoracao.luz,3,'19h30'],
+  ['quarta','','Adoração · Quarta',Banner3D.estilos.quarta.tit,Banner3D.estilos.quarta.luz,3,'19h30'],
+  ['oracao','','Oração · Outro dia',Banner3D.estilos.oracao.tit,Banner3D.estilos.oracao.luz,-1,'19h30'],
+  ['umasbrac','','UMASBRAC · Homens',Banner3D.estilos.umasbrac.tit,Banner3D.estilos.umasbrac.luz,-1,'18h'],
+  ['ufebrac','','UFEBRAC · Mulheres',Banner3D.estilos.ufebrac.tit,Banner3D.estilos.ufebrac.luz,-1,'18h'],
+  ['menibrac','','MENIBRAC · Crianças',Banner3D.estilos.menibrac.tit,Banner3D.estilos.menibrac.luz,-1,'18h'],
+  ['jubrac','','JUBRAC · Jovens',Banner3D.estilos.jubrac.tit,Banner3D.estilos.jubrac.luz,-1,'18h'],
+  ['especial','','Especial',Banner3D.estilos.especial.tit,Banner3D.estilos.especial.luz,-1,'18h']
 ];
 const DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 let tipo=TIPOS[0];
@@ -162,16 +172,21 @@ const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
 const lsSet=(k,x)=>{try{localStorage.setItem(k,x);}catch(e){}};
 
 /* passo 1 */
-TIPOS.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=t[0];const nm=t[2].split(' · ');b.innerHTML='<span>'+t[1]+'</span>'+nm[0]+(nm[1]?'<small>'+nm[1]+'</small>':'');
-  b.onclick=()=>{tipo=t;marcar();lsSet('obpc_bnr_tipo',t[0]);ajustarDia();mudou();};$('tipos').appendChild(b);});
-function marcar(){if($('frase'))$('frase').placeholder=(Banner3D.estilos[tipo[0]]||{}).sub||'';document.querySelectorAll('#tipos .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===tipo[0]));}
-const salvo=TIPOS.find(t=>t[0]===lsGet('obpc_bnr_tipo'));if(salvo)tipo=salvo;marcar();
+TIPOS.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.k=t[0];const nm=t[2].split(' · ');b.innerHTML='<img alt="" loading="lazy" src="fotos-real/culto/'+Banner3D.estilos[t[0]].foto+'-p.webp">'+nm[0]+(nm[1]?'<small>'+nm[1]+'</small>':'');
+  b.onclick=()=>{tipo=t;marcar();lsSet('obpc_bnr_tipo',t[0]);fundo='';preencher();ajustarDia();fotos();mudou();$('data').closest('section').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});};$('tipos').appendChild(b);});
+function marcar(){document.querySelectorAll('#tipos .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===tipo[0]));}
+/* textos prontos do culto; o que a pessoa já escreveu não é trocado */
+const auto={};
+function preencher(){const e=Banner3D.estilos[tipo[0]];[['titLivre',e.tit],['frase',e.sub],['versiculo',e.v],['referencia',e.r],['horario',tipo[6]]].forEach(([id,t])=>{if(!v(id)||v(id)===auto[id])$(id).value=t;auto[id]=t;});}
+let fundo='',minhaFoto='';
+const pedido=(new URLSearchParams(location.search).get('tema')||'');
+const salvo=TIPOS.find(t=>t[0]===pedido)||TIPOS.find(t=>t[0]===lsGet('obpc_bnr_tipo'));if(salvo)tipo=salvo;marcar();preencher();
 
 /* passo 2: data → dia da semana */
 function proxDia(w){const d=new Date();d.setHours(12);d.setDate(d.getDate()+((7+w-d.getDay())%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function proxDomingo(){return proxDia(0);}
 /* ao escolher um culto de quarta, a data pula para a próxima quarta (e domingo para o próximo domingo) */
-function ajustarDia(){if(tipo[5]>=0){const atual=v('data');const w=atual?new Date(atual+'T12:00:00').getDay():-1;if(w!==tipo[5]){$('data').value=proxDia(tipo[5]);$('dia').value=DIAS[tipo[5]];}}if(tipo[6]&&!v('horario'))$('horario').value=tipo[6];}
+function ajustarDia(){if(tipo[5]>=0){const atual=v('data');const w=atual?new Date(atual+'T12:00:00').getDay():-1;if(w!==tipo[5]){$('data').value=proxDia(tipo[5]);$('dia').value=DIAS[tipo[5]];}}}
 $('data').value=proxDomingo();
 function dataBR(){const s=v('data');if(!/^\d{4}-\d\d-\d\d$/.test(s))return '';const p=s.split('-');return p[2]+'/'+p[1];}
 $('data').addEventListener('change',()=>{const s=v('data');if(s){const d=new Date(s+'T12:00:00');$('dia').value=DIAS[d.getDay()];}mudou();});
@@ -181,12 +196,15 @@ ajustarDia();
 
 /* passo 3: desenho */
 const cv=$('banner'),ctx=cv.getContext('2d');let nDes=0;
-function titulo(){return (v('titLivre')||tipo[3]).toUpperCase();}
-function textosExtras(){const x=v('titLivre')?{topo:'CULTO',sub:''}:{};if(v('frase'))x.sub=v('frase');x.fundo=fundo==='minha'?minhaFoto:fundo;return x;}
-/* fundo do banner: madeira, foto da Bíblia ou uma foto do aparelho (reduzida, para não pesar) */
-let fundo='mesa',minhaFoto='';
-function marcarFundo(k){fundo=k;document.querySelectorAll('#fundos .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===k));mudou();}
-document.querySelectorAll('#fundos .chip').forEach(c=>c.onclick=()=>c.dataset.f==='minha'?$('fundoArq').click():marcarFundo(c.dataset.f));
+function titulo(){return (v('titLivre')||Banner3D.estilos[tipo[0]].tit).toUpperCase();}
+/* título trocado pela pessoa: a plaquinha de cima vira só "CULTO" se não combinar mais */
+function textosExtras(){const e=Banner3D.estilos[tipo[0]],x={sub:v('frase')};if(titulo()!==e.tit)x.topo=/^CULTO/.test(titulo())&&/^CULTO/.test(e.topo)?'OBPC':/BRAC$/.test(e.topo)?e.topo:'CULTO';x.fundo=fundo==='minha'?minhaFoto:fundo||e.foto;return x;}
+/* fotos prontas: a do próprio culto primeiro */
+function fotos(){const meu=Banner3D.estilos[tipo[0]].foto,l=Banner3D.fotos.slice().sort((a,b)=>(b[0].replace(/\d/,'')===meu.replace(/\d/,''))-(a[0].replace(/\d/,'')===meu.replace(/\d/,'')));
+  $('fundos').innerHTML='<button type="button" data-f="minha"><i>📷</i>Minha foto</button>'+l.map(f=>'<button type="button" data-f="'+f[0]+'"><img alt="" loading="lazy" src="fotos-real/culto/'+f[0]+'-p.webp">'+f[1]+'</button>').join('')+'<button type="button" data-f="mesa"><img alt="" loading="lazy" src="fotos-real/mesa-m.webp">Só madeira</button>';
+  document.querySelectorAll('#fundos button').forEach(c=>c.onclick=()=>c.dataset.f==='minha'?$('fundoArq').click():marcarFundo(c.dataset.f));pintaFundo();}
+function pintaFundo(){const k=fundo||Banner3D.estilos[tipo[0]].foto;document.querySelectorAll('#fundos button').forEach(c=>c.classList.toggle('on',c.dataset.f===k));}
+function marcarFundo(k){fundo=k;pintaFundo();mudou();}
 $('fundoArq').onchange=()=>{const f=$('fundoArq').files[0];$('fundoArq').value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);minhaFoto=c.toDataURL('image/jpeg',.9);URL.revokeObjectURL(u);marcarFundo('minha');};
   im.onerror=()=>{URL.revokeObjectURL(u);alert('Não consegui abrir essa foto. Tente outra.');};im.src=u;};
@@ -201,11 +219,10 @@ function blobJPG(){return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(
 /* passo 4 */
 $('comoDest').addEventListener('change',()=>$('comoDest').closest('.opc').classList.toggle('on',$('comoDest').checked));
 function onde(){return $('comoDest').checked?'destaque':'culto';}
-/* botão Gerar banner: desenha e mostra o resultado */
-let gerado=false;
-$('btnGerar').onclick=async()=>{const b=$('btnGerar');b.disabled=true;b.textContent='⏳ Gerando…';$('resultado').hidden=false;$('sts').classList.remove('vis');
-  $('resultado').scrollIntoView({behavior:'smooth',block:'start'});await desenhar();gerado=true;b.disabled=false;b.textContent='🔄 Gerar de novo';};
-function mudou(){if(gerado){$('btnGerar').textContent='🔄 Gerar de novo (mudou algo)';}}
+/* o banner se desenha sozinho a cada mudança */
+let tMud=0;
+function mudou(){clearTimeout(tMud);tMud=setTimeout(desenhar,350);}
+fotos();desenhar();
 
 const PASSOS=['Gerar a imagem','Enviar a imagem para a internet','Gravar no site','Conferir se ficou gravado'];
 function sts(i,est,extra){const ol=$('stsLista');if(i===0&&est==='agora'){ol.innerHTML=PASSOS.map(p=>'<li>○ '+p+'</li>').join('');$('stsFim').innerHTML='';}
@@ -221,7 +238,6 @@ async function fb(caminho,metodo,corpo){const r=await fetch(FB+'/'+caminho+'.jso
 
 $('btnPublicar').onclick=async()=>{
   const btn=$('btnPublicar'),orig=btn.textContent,alvo=onde();
-  if(!gerado){alert('Primeiro toque em "Gerar banner".');return;}
   if(alvo==='destaque'&&!confirm('Isso vai trocar o Destaque do mês atual por este banner. Continuar?'))return;
   btn.disabled=true;btn.textContent='⏳ Publicando…';let i=0;
   try{
@@ -280,7 +296,7 @@ verNoSite();
 if(document.fonts&&document.fonts.load){document.fonts.load("900 100px 'Cinzel'");document.fonts.load("italic 40px 'EB Garamond'");}
 </script>
 <script src="versao.js" defer></script>
-<script src="icones-linha.js?v=2" defer></script>
+<script src="icones-linha.js?v=3" defer></script>
 <script src="painel-real.js?v=2" defer></script>
 </body>
 </html>

@@ -205,3 +205,6 @@ html body.pr-site.pr :is(.shf-c,#x):nth-child(n){background:linear-gradient(180d
 .pr-site :is(.bt,.bt-sh) .ic-r{width:1.8em;height:1.8em;margin:-.3em .3em -.3em 0}
 @media(max-width:600px){.pr-site .sec-ic.ic-r{width:62px;height:62px;padding:7px}}
 .pr-site .tv-ic .ic-r{width:62px!important;height:62px!important}
+/* foto do culto em cima do cartão */
+.pr-site .culto:has(.culto-foto){flex-wrap:wrap}
+.pr-site .culto-foto{flex:0 0 100%;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:4px;border:5px solid #5a3018;box-shadow:0 0 0 1.5px #c79a40,0 4px 8px rgba(0,0,0,.4)}
