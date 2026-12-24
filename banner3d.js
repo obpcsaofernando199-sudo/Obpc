@@ -207,10 +207,11 @@ var ESTILOS={
   menibrac:{topo:'MENIBRAC',tit:'CULTO DAS CRIANÇAS',sub:'Deixai vir a mim as crianças',luz:'#FFE08A',pal:'OURO',foto:'criancas',v:'Instrui o menino no caminho em que deve andar.',r:'Provérbios 22:6'},
   ufebrac:{topo:'UFEBRAC',tit:'CULTO DAS MULHERES',sub:'Mulheres que servem ao Senhor',luz:'#F3B6C9',pal:'ROSE',foto:'mulheres',v:'A mulher que teme ao Senhor, essa será louvada.',r:'Provérbios 31:30'},
   umasbrac:{topo:'UMASBRAC',tit:'CULTO DOS HOMENS',sub:'Homens de fé e de oração',luz:'#B9C6D8',pal:'PRATA',foto:'homens',v:'Portai-vos varonilmente e fortalecei-vos.',r:'1 Coríntios 16:13'},
+  campanha:{topo:'CAMPANHA',tit:'12 DIAS DE CLAMOR',sub:'por 12 meses de Bênçãos',luz:'#FFB14D',pal:'OURO',foto:'campanha',v:'Clama a mim, e responder-te-ei.',r:'Jeremias 33:3'},
   especial:{topo:'CULTO',tit:'CULTO ESPECIAL',sub:'Você é nosso convidado',luz:'#F2C14E',pal:'OURO',foto:'especial',v:'Grandes coisas fez o Senhor por nós, e por isso estamos alegres.',r:'Salmos 126:3'}
 };
 /* fotos reais prontas (pasta fotos-real/culto; NOME.webp em pé e NOME-h.webp deitada). Fotos: Unsplash (uso livre); Santa Ceia criada no Canva da igreja */
-var FOTOS=[['ceia','Santa Ceia'],['primicias','Cesta de frutas'],['primicias2','Colheita'],['familia','Família'],['familia2','Família ao entardecer'],['missoes','Globo'],['missoes2','Globo e livros'],['celebracao','Celebração'],['celebracao2','Mãos levantadas'],['adoracao','Adoração'],['adoracao2','Violão'],['oracao','Oração'],['oracao2','Mãos em oração'],['louvor','Harpa'],['ensino','Bíblia clara'],['estudo','Bíblia aberta'],['especial','Bíblia na mesa'],['homens','Bíblia e café'],['homens2','Bíblia na madeira'],['mulheres','Flores na Bíblia'],['mulheres2','Bíblia e flores'],['criancas','Blocos de madeira'],['criancas2','Brinquedos'],['jovens','Jovens · Jesus'],['jovens2','Jovens em louvor']];
+var FOTOS=[['campanha','Campanha'],['campanha2','Oração ao amanhecer'],['ceia','Santa Ceia'],['primicias','Cesta de frutas'],['primicias2','Colheita'],['familia','Família'],['familia2','Família ao entardecer'],['missoes','Globo'],['missoes2','Globo e livros'],['celebracao','Celebração'],['celebracao2','Mãos levantadas'],['adoracao','Adoração'],['adoracao2','Violão'],['oracao','Oração'],['oracao2','Mãos em oração'],['louvor','Harpa'],['ensino','Bíblia clara'],['estudo','Bíblia aberta'],['especial','Bíblia na mesa'],['homens','Bíblia e café'],['homens2','Bíblia na madeira'],['mulheres','Flores na Bíblia'],['mulheres2','Bíblia e flores'],['criancas','Blocos de madeira'],['criancas2','Brinquedos'],['jovens','Jovens · Jesus'],['jovens2','Jovens em louvor']];
 function fotoUrl(k,deitada){return FOTOS.some(function(f){return f[0]===k;})?BASE+'fotos-real/culto/'+k+(deitada?'-h':'')+'.webp':'';}
 var MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function culto(cv,o){
@@ -317,7 +318,7 @@ function ehBannerAntigo(im){
     return ok/n>.7;}catch(e){return false;}
 }
 var DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-function temaDe(t){t=String(t||'').toUpperCase();var k=[['celebracao',/CELEBRA/],['familia',/FAM[ÍI]LIA/],['ceia',/CEIA/],['primicias',/PRIM[ÍI]CIAS/],['oracao',/ORA[ÇC][ÃA]O/],['estudo',/ESTUDO/],['ensino',/ENSINO/],['louvor',/LOUVOR/],['missoes',/MISS[ÕO]/],['jubrac',/JUBRAC|JOVENS/],['menibrac',/MENIBRAC|CRIAN/],['ufebrac',/UFEBRAC|MULHERES/],['umasbrac',/UMASBRAC|HOMENS/],['adoracao',/ADORA[ÇC]/]].filter(function(x){return x[1].test(t);})[0];return k?k[0]:'';}
+function temaDe(t){t=String(t||'').toUpperCase();var k=[['celebracao',/CELEBRA/],['familia',/FAM[ÍI]LIA/],['ceia',/CEIA/],['primicias',/PRIM[ÍI]CIAS/],['oracao',/ORA[ÇC][ÃA]O/],['estudo',/ESTUDO/],['ensino',/ENSINO/],['louvor',/LOUVOR/],['missoes',/MISS[ÕO]/],['jubrac',/JUBRAC|JOVENS/],['menibrac',/MENIBRAC|CRIAN/],['ufebrac',/UFEBRAC|MULHERES/],['umasbrac',/UMASBRAC|HOMENS/],['adoracao',/ADORA[ÇC]/],['campanha',/CAMPANHA|CLAMOR/]].filter(function(x){return x[1].test(t);})[0];return k?k[0]:'';}
 /* dados do Destaque do mês → banner em pé ou cartão deitado */
 function dadosDestaque(b){
   var p=String(b.dt||'').split('-'),d=p.length===3?new Date(+p[0],+p[1]-1,+p[2]):null,sub=String(b.subtit||''),v='',m=sub.match(/^(?:Domingo|Segunda-feira|Terça-feira|Quarta-feira|Quinta-feira|Sexta-feira|Sábado)(?: • [^—]*)?(?:\s*— (.*))?$/);
@@ -344,5 +345,8 @@ function renovar(tipo,b){
   else{if(!b.nm)return Promise.resolve(null);p=carregar(b.img).then(function(im){if(Math.abs(im.width/im.height-.8)>.02)throw 0;return aniversario(c,{nome:b.nm,msg:b.msg,rodape:b.rodape,tema:b.tema,foto:fotoAntiga(im)});});}
   return p.then(function(){return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.9);});}).catch(function(){return null;});
 }
-window.Banner3D={renovar:renovar,cartao:cartao,temaDe:temaDe,dadosDestaque:dadosDestaque,destaqueAntigo:destaqueAntigo,aniversario:aniversario,culto:culto,estilos:ESTILOS,fotos:FOTOS,fotoUrl:fotoUrl};
+/* período de uma campanha: '6 a 17 de janeiro' */
+var MES_N=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function periodo(de,ate){var a=String(de||'').split('-'),z=String(ate||'').split('-');if(a.length!==3||z.length!==3||ate<=de)return '';return +a[2]+(a[1]===z[1]?'':' de '+MES_N[a[1]-1])+' a '+(+z[2])+' de '+MES_N[z[1]-1];}
+window.Banner3D={periodo:periodo,renovar:renovar,cartao:cartao,temaDe:temaDe,dadosDestaque:dadosDestaque,destaqueAntigo:destaqueAntigo,aniversario:aniversario,culto:culto,estilos:ESTILOS,fotos:FOTOS,fotoUrl:fotoUrl};
 })();
