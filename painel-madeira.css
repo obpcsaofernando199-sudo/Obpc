@@ -147,3 +147,7 @@ html body.pr-bnr.pr :is(.bt-zap,#x):nth-child(n){background:linear-gradient(180d
 /* a fileira de fotos rola dentro do cartão, sem alargar a tela do celular */
 .pr-adm .dq-grade>*,.pr-adm .dq-form>*{min-width:0}
 @media(max-width:900px){.pr-adm .dq-grade{grid-template-columns:minmax(0,1fr)}}
+.pr-adm .ag-tema{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.pr-adm .ag-tema input{min-width:0;margin:0}
+.pr-adm .foto-pronta.inteira{aspect-ratio:auto;height:auto;max-width:300px}
+@media(max-width:560px){.pr-adm .ag-tema{grid-template-columns:52px minmax(0,1fr)}.pr-adm .ag-tema input:last-child{grid-column:2}}
