@@ -151,28 +151,29 @@ var TEMAS_ANV={
 };
 function aniversario(cv,o){
   o=o||{};var t=TEMAS_ANV[o.tema]||TEMAS_ANV.m,W=cv.width,H=cv.height,g=cv.getContext('2d'),seed=hashStr((o.nome||'')+(o.tema||'')),pal=t.pal;
-  return Promise.all([fontesProntas(),o.foto?carregar(o.foto).catch(function(){return null;}):null,material('parede'),material('nogueira')]).then(function(r){
+  return Promise.all([fontesProntas(),o.foto?carregar(o.foto).catch(function(){return null;}):null,material('mesa-m'),material('nogueira')]).then(function(r){
     var foto=r[1],par=r[2],nog=r[3];
     var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#5a3218');bg.addColorStop(1,'#1c0d05');g.fillStyle=bg;g.fillRect(0,0,W,H);
-    if(par)fotoNitida(g,par,0,0,W,H);
+    // mesa com a Bíblia aberta no pé do banner, parede de madeira atrás
+    if(par){var ih=W*par.height/par.width;g.drawImage(par,0,H-ih,W,ih);}
     if(t.tom)tingir(g,W,H,t.tom[0],t.tom[1]);
-    g.save();g.globalCompositeOperation='screen';var lz=g.createRadialGradient(W/2,330,30,W/2,330,W*.7);lz.addColorStop(0,rgba(t.luz,.34));lz.addColorStop(1,rgba(t.luz,0));g.fillStyle=lz;g.fillRect(0,0,W,H);g.restore();
-    vinheta(g,W,H,.6);
-    chapa(g,W/2-300,84,600,84,pal,{dois:1,seed:seed+1,r:10,pm:36});
-    gravado(g,'FELIZ ANIVERSÁRIO',W/2,139,"800 35px 'Manrope'",'center',5);
+    g.save();g.globalCompositeOperation='screen';var lz=g.createRadialGradient(W/2,150,20,W/2,320,W*.72);lz.addColorStop(0,rgba(t.luz,.5));lz.addColorStop(.5,rgba(t.luz,.16));lz.addColorStop(1,rgba(t.luz,0));g.fillStyle=lz;g.fillRect(0,0,W,H);g.restore();
+    vinheta(g,W,H,.45);
+    chapa(g,W/2-290,66,580,80,pal,{dois:1,seed:seed+1,r:10,pm:36});
+    gravado(g,'FELIZ ANIVERSÁRIO',W/2,118,"800 34px 'Manrope'",'center',5);
     var ini=String(o.nome||'').trim().split(/\s+/).filter(function(p,i){return !i||!/^(da|de|do|das|dos|e)$/i.test(p);}).slice(0,2).map(function(p){return p[0]||'';}).join('').toUpperCase()||'♥';
-    medalhao(g,W/2,412,188,foto,ini,pal);
-    texto3D(g,'Parabéns',W/2,768,"900 122px 'Cinzel'",122,{paleta:pal});
+    medalhao(g,W/2,336,138,foto,ini,pal);
+    texto3D(g,'Parabéns',W/2,628,"900 116px 'Cinzel'",116,{paleta:pal});
     // nome gravado na placa
     var nome=String(o.nome||'Nome do aniversariante').trim();
     var tn=ajustarFonte(g,nome,W*.7,66,30,"700 $px 'EB Garamond'");
     g.font="700 "+tn+"px 'EB Garamond'";var pw=Math.max(520,Math.min(W*.84,g.measureText(nome).width+170));
-    chapa(g,W/2-pw/2,822,pw,112,pal,{dois:1,seed:seed+2,pm:42,pr:12});
-    gravado(g,nome,W/2,878+tn*.3,"700 "+tn+"px 'EB Garamond'");
+    chapa(g,W/2-pw/2,674,pw,106,pal,{dois:1,seed:seed+2,pm:42,pr:12});
+    gravado(g,nome,W/2,727+tn*.3,"700 "+tn+"px 'EB Garamond'");
     // mensagem num papel preso na madeira
     var msg=String(o.msg||'Que Deus te abençoe neste novo ano de vida!').replace(EMOJI,'').replace(/\s+/g,' ').trim();
     g.font="600 40px 'EB Garamond'";var ls=quebrar(g,msg,W*.7).slice(0,3);
-    var ph=122+ls.length*48,py=972;
+    var ph=116+ls.length*48,py=806;
     papel(g,W*.1,py,W*.8,ph,pal,seed);
     g.save();g.textAlign='center';g.fillStyle='#2A1A08';g.font="600 40px 'EB Garamond'";ls.forEach(function(l,i){g.fillText(l,W/2,py+66+i*48);});
     g.font="italic 500 30px 'EB Garamond'";g.fillStyle='#7A2A12';g.fillText('“Este é o dia que o Senhor fez.” Salmos 118:24',W/2,py+66+ls.length*48+14);g.restore();
@@ -180,7 +181,7 @@ function aniversario(cv,o){
     moldura(g,W,H,nog,pal,34);
     // rodapé
     var rod=String(o.rodape||'Com carinho, Família OBPC Jd. São Fernando');var tr=ajustarFonte(g,rod,W*.8,29,18,"700 $px 'Manrope'");
-    g.save();g.textAlign='center';g.font="700 "+tr+"px 'Manrope'";g.fillStyle='#FFF1D6';g.shadowColor='#000';g.shadowBlur=8;g.shadowOffsetY=2;g.fillText(rod,W/2,H-64);g.restore();
+    g.save();g.textAlign='center';g.font="700 "+tr+"px 'Manrope'";g.fillStyle='#FFF1D6';g.shadowColor='#000';g.shadowBlur=8;g.shadowOffsetY=2;g.fillText(rod,W/2,H-58);g.restore();
     return cv;
   });
 }
@@ -259,5 +260,23 @@ function culto(cv,o){
     return cv;
   });
 }
-window.Banner3D={aniversario:aniversario,culto:culto,estilos:ESTILOS};
+/* banner já publicado no visual antigo: desenha de novo com os mesmos dados, só na tela (não muda o que está gravado) */
+var NOVO=Date.UTC(2026,11,24,15,22,40);
+var TITULOS=['CELEBRAÇÃO','FAMÍLIA','ENSINO','ESTUDO BÍBLICO','CULTO DE ORAÇÃO','ADORAÇÃO','LOUVOR','SANTA CEIA E PRIMÍCIAS','MISSÕES','CULTO DE JOVENS','CULTO DAS CRIANÇAS','CULTO DAS MULHERES','CULTO DOS HOMENS','CULTO ESPECIAL'];
+/* recorta a foto redonda do banner antigo; se ali só havia as iniciais (fundo azul-marinho), não há foto */
+function fotoAntiga(im){
+  try{var c=document.createElement('canvas');c.width=c.height=400;var q=c.getContext('2d'),k=im.width/1080;q.drawImage(im,340*k,230*k,400*k,400*k,0,0,400,400);
+    var az=0,n=0;for(var a=0;a<24;a++){var p=q.getImageData(200+Math.round(Math.cos(a*Math.PI/12)*160),200+Math.round(Math.sin(a*Math.PI/12)*160),1,1).data;n++;if(p[2]>=p[0]+3&&p[0]<75&&p[1]<85&&p[2]<130)az++;}
+    return az/n>.6?null:c.toDataURL('image/jpeg',.92);}catch(e){return null;}
+}
+function renovar(tipo,b){
+  if(!b||!b.img||!(+b.ts<NOVO))return Promise.resolve(null);
+  var c=document.createElement('canvas');c.width=1080;c.height=tipo==='culto'?1920:1350;var p;
+  if(tipo==='culto'){if(!b.titulo||!b.tema)return Promise.resolve(null);
+    var o={titulo:b.titulo,tema:b.tema,dia:b.dia,data:b.data,horario:b.horario,local:b.local,versiculo:b.versiculo,referencia:b.referencia};
+    if(TITULOS.indexOf(String(b.titulo).toUpperCase())<0){o.topo='CULTO';o.sub='';}p=culto(c,o);}
+  else{if(!b.nm)return Promise.resolve(null);p=carregar(b.img).then(function(im){if(Math.abs(im.width/im.height-.8)>.02)throw 0;return aniversario(c,{nome:b.nm,msg:b.msg,rodape:b.rodape,tema:b.tema,foto:fotoAntiga(im)});});}
+  return p.then(function(){return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.9);});}).catch(function(){return null;});
+}
+window.Banner3D={renovar:renovar,aniversario:aniversario,culto:culto,estilos:ESTILOS};
 })();

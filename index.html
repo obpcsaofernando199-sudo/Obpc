@@ -1118,6 +1118,8 @@ function radioConecta(){clearTimeout(_rT);radio.src=RADIO_URL+'?t='+Date.now();_
 function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioLuz(false);_rErr++;radioMsg(_rErr<2?'Reconectando…':'A rádio está fora do ar agora. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
 function radioParar(){clearTimeout(_rT);radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
 radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;radioLuz(true);radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
+/* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
+window.obpcOcupado=function(){if(radioOn)return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
 function radioAlternar(){if(radioOn)radioParar();else radioTocar();}
 radio.addEventListener('error',function(){if(radio.getAttribute('src'))radioFalhou();});
 radio.addEventListener('ended',radioFalhou);
@@ -1187,7 +1189,7 @@ function rBannerCulto(){
   if(!ok){bx.innerHTML='';return;}
   var t=b.titulo||'Culto',d=[b.dia,b.data,b.horario].filter(Boolean).join(' · ');
   var k=reg({s:'bculto',id:'banner-'+(b.ts||0),t:t,d:d||b.versiculo||'Venha adorar conosco!',img:b.img,tipo:'Culto',cta:'Venha participar',foto:b.img});
-  bx.innerHTML='<figure class="bculto-banner" data-sh="'+k+'"><img src="'+esc(b.img)+'" alt="'+esc(t+(d?' — '+d:''))+'" loading="lazy" onclick="abrirFoto(this.src)">'+btSh(k,'canto')+'</figure>';
+  bx.innerHTML='<figure class="bculto-banner" data-sh="'+k+'"><img src="'+esc(b.img)+'" alt="'+esc(t+(d?' — '+d:''))+'" loading="lazy" onclick="abrirFoto(this.src)">'+btSh(k,'canto')+'</figure>';renovarBanner('culto',b,bx);
 }
 
 /* ── agenda do mês (destaque) ── */
@@ -1559,6 +1561,15 @@ function rFotos(){
    (cadastro no painel > Aniversariantes). O botão manda o banner no WhatsApp: a pessoa escolhe o grupo da igreja. ═══ */
 var _anvH={ass:'',blob:null,nome:''};
 function anivHojeLista(){var h=new Date(),m=h.getMonth()+1,d=h.getDate();return lista(D.aniversariantes).filter(function(a){var p=String(a&&a.dt||'').split('-');if(p.length<2)return false;var mm=+(p.length===3?p[1]:p[0]),dd=+(p.length===3?p[2]:p[1]);return mm===m&&dd===d&&a.nm;});}
+function comBanner3D(f){if(window.Banner3D)return f();var sc=document.querySelector('script[data-b3]');if(!sc){sc=document.createElement('script');sc.src='banner3d.js?v=3';sc.setAttribute('data-b3','1');document.head.appendChild(sc);}sc.addEventListener('load',f);}
+/* banner publicado antes do visual realista: mostra redesenhado, com os mesmos dados (nada é regravado) */
+var _renov={};
+function renovarBanner(tipo,b,cx){
+  if(!b||!(+b.ts<Date.UTC(2026,11,24,15,22,40)))return;var k=tipo+b.ts;
+  function por(){var im=cx.querySelector('img');if(im&&_renov[k]&&im.src!==_renov[k])im.src=_renov[k];}
+  if(_renov[k])return por();
+  comBanner3D(function(){Banner3D.renovar(tipo,b).then(function(bl){if(bl){_renov[k]=_renov[k]||URL.createObjectURL(bl);por();}});});
+}
 function rAnivHoje(){
   var l=anivHojeLista(),sec=document.getElementById('aniv-hoje-sec');if(!sec)return;
   if(!l.length){sec.hidden=true;_anvH.ass='';return;}
@@ -1569,7 +1580,7 @@ function rAnivHoje(){
   function desenha(){var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;
     Banner3D.aniversario(cv,{nome:nome,msg:'Que Deus abençoe sua vida com saúde, paz e muitas alegrias!',rodape:'Com carinho, Família OBPC Jd. São Fernando',tema:l[0].gen||'m'}).then(function(){
       cv.toBlob(function(b){if(!b)return;_anvH.blob=b;img.src=URL.createObjectURL(b);},'image/jpeg',.9);}).catch(function(){});}
-  if(window.Banner3D)desenha();else{var sc=document.createElement('script');sc.src='banner3d.js?v=2';sc.onload=desenha;document.head.appendChild(sc);}
+  comBanner3D(desenha);
 }
 function anivHojeEnviar(btn){
   var txt='🎂 Hoje é aniversário de '+_anvH.nome+'! Vamos dar os parabéns! 🎉\n'+location.origin+location.pathname;
@@ -1586,7 +1597,7 @@ function rAniv(){
   so('aniv-sec',l.length>0||temBn);document.getElementById('aniv-mes').textContent=MESES[m-1];
   var bx=document.getElementById('aniv-banner');
   if(bx){if(temBn){var kb=reg({s:'aniv',id:'banner-'+(bn.ts||0),t:'Feliz aniversário'+(bn.nm?', '+bn.nm:'')+'!',d:bn.msg||'Deus abençoe sua vida!',img:bn.img,tipo:'Aniversariante',cta:'Deixe seu abraço',foto:bn.img});
-    bx.innerHTML='<figure class="aniv-banner" data-sh="'+kb+'"><img src="'+esc(bn.img)+'" alt="Feliz aniversário'+(bn.nm?', '+esc(bn.nm):'')+'" loading="lazy" onclick="abrirFoto(this.src)">'+btSh(kb,'canto')+'</figure>';bx.hidden=false;}else{bx.innerHTML='';bx.hidden=true;}}
+    bx.innerHTML='<figure class="aniv-banner" data-sh="'+kb+'"><img src="'+esc(bn.img)+'" alt="Feliz aniversário'+(bn.nm?', '+esc(bn.nm):'')+'" loading="lazy" onclick="abrirFoto(this.src)">'+btSh(kb,'canto')+'</figure>';bx.hidden=false;renovarBanner('aniv',bn,bx);}else{bx.innerHTML='';bx.hidden=true;}}
   document.getElementById('lista-aniv').innerHTML=l.map(function(a){var dia=String(a.dt).split('-').pop();
     var k=reg({s:'aniv',id:idDe(a.nm,a.dt),t:'Feliz aniversário, '+(a.nm||'')+'!',d:'Dia '+dia+' de '+MESES[m-1]+'. Deus abençoe sua vida!',img:urlOk(a.foto)?a.foto:'',tipo:'Aniversariante',cta:'Deixe seu abraço'});
     return '<div class="card pessoa" data-sh="'+k+'">'+btSh(k,'canto')+(urlOk(a.foto)?'<img class="avatar" src="'+esc(a.foto)+'" alt="">':'<div class="avatar">'+esc(iniciais(a.nm))+'</div>')+'<b>'+esc(a.nm)+'</b><small>'+ic('aniv','mi')+'dia '+esc(dia)+(a.fn?' · '+esc(a.fn):'')+'</small></div>';}).join('');

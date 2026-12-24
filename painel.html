@@ -2177,7 +2177,7 @@ function anvSelGen(btn){document.querySelectorAll('.anv-gen-btn').forEach(functi
 function anvSetTema(btn){document.querySelectorAll('.anv-tema-btn').forEach(function(b){b.classList.remove('sel');});btn.classList.add('sel');_anvTema=btn.getAttribute('data-tema');anvBnrAtualiza();}
 function anvBnrUpFoto(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){_anvFotoB64=e.target.result;var icon=document.getElementById('anv-bnr-foto-icon');var img=document.getElementById('anv-bnr-foto-img');var pv=document.getElementById('bnranv-foto-pv');if(img){img.src=_anvFotoB64;img.style.display='block';}if(icon)icon.style.display='none';if(pv)pv.innerHTML='<img src="'+_anvFotoB64+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--azul2)">';anvBnrAtualiza();};r.readAsDataURL(f);}
 /* banner realista em 3D (banner3d.js), parado */
-function anvB3d(){return window.Banner3D?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='banner3d.js?v=2';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+function anvB3d(){return window.Banner3D?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='banner3d.js?v=3';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
 function anvBnrDados(){return {nome:((document.getElementById('bnranv-nm')||{}).value||'').trim(),msg:(document.getElementById('bnranv-msg')||{}).value||'',rodape:(document.getElementById('bnranv-rodape')||{}).value||'',foto:_anvFotoB64||'',tema:_anvTema};}
 function anvBnrDesenhar(){var cv=document.getElementById('anv-bnr-cv');if(!cv)return Promise.resolve(null);return anvB3d().then(function(){var off=document.createElement('canvas');off.width=cv.width;off.height=cv.height;return Banner3D.aniversario(off,anvBnrDados()).then(function(){cv.getContext('2d').drawImage(off,0,0);return cv;});});}
 function anvBnrAtualiza(){clearTimeout(_anvT);_anvT=setTimeout(function(){anvBnrDesenhar().catch(function(e){console.warn(e);});},250);}
@@ -4042,7 +4042,7 @@ window.addEventListener('hashchange',vai);})();
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=3">
-<link rel="stylesheet" href="painel-madeira.css?v=1">
+<link rel="stylesheet" href="painel-madeira.css?v=2">
 <script src="versao.js" defer></script>
 </body>
 </html>
