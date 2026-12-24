@@ -62,6 +62,11 @@ html body.pr-adm.pr #anv-painel-banner .card>button[onclick*=Download]{backgroun
 html body.pr-adm.pr #anv-painel-banner .card>button[onclick*=Excluir]{background:linear-gradient(180deg,#ffe1e1,#f39a9a)!important}
 .pr-adm .avp-resumo span{background:var(--papel)!important;border:0!important;border-radius:3px!important;color:#3a2508!important;box-shadow:var(--s-papel)!important}
 
+/* aviso de aniversário: papel preso na madeira, com o nome na plaqueta de latão */
+html body.pr-adm.pr #anv-alerta{background:var(--par4),var(--mad)!important;border:0!important;border-radius:8px!important;box-shadow:var(--mold-mad),0 0 0 3px #b58430!important;color:#fff1d6!important;padding:26px 24px 22px!important;animation:none!important}
+.pr-adm #anv-alerta b.t{color:#fff1d6;font-size:1.25rem;text-shadow:0 2px 3px #000}.pr-adm #anv-alerta .amanha{color:#ffe3b4}
+.pr-adm #anv-alerta .pess span{background:var(--latao);box-shadow:var(--borda-latao);border:0;border-radius:4px;color:#2b1802;font-weight:700;font-size:1.15rem;text-shadow:0 1px 0 rgba(255,244,205,.7)}
+
 /* ── escala ── */
 .pr-esc:not(.exportando) :is(.top-nav,#save-bar,#filter-panel,#active-filter-badge){background:var(--par4),var(--mad)!important;box-shadow:var(--mold-mad)!important;border-radius:10px!important}
 .pr-esc:not(.exportando) #scale-sheet{background:var(--par4),var(--mad)!important;box-shadow:var(--mold-mad)!important;border-radius:10px!important}
