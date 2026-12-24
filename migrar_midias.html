@@ -26,27 +26,32 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
 .resumo-card .num{font-size:1.6rem;font-weight:700;color:#1E3A5F;}
 .resumo-card .lbl{font-size:.7rem;color:#6b7a90;}
 </style>
+<meta name="theme-color" content="#2A1A10">
+<link rel="stylesheet" href="paginas-real.css?v=1">
+<link rel="stylesheet" href="estudio-real.css?v=1">
 </head>
-<body>
+<body class="rm rm-mid rm-mig">
 
-<h1>🔄 Migrador de Mídias — OBPC São Fernando</h1>
-<p style="font-size:.82rem;color:#6b7a90;margin-bottom:1rem">
-  Esta ferramenta lê as fotos/vídeos salvos localmente (IDB) no seu PC e envia para o ImgBB (nuvem), para que apareçam no celular também.
-</p>
+<header>
+  <div class="e">OBPC Jd. São Fernando</div>
+  <h1>Migrador de Mídias</h1>
+</header>
+<main>
+<div class="aviso">Esta ferramenta pega as fotos e os vídeos guardados só neste aparelho e envia para a nuvem (ImgBB), para aparecerem também no celular.</div>
 
 <div class="card">
-  <label>🔑 API Key do ImgBB</label>
-  <div style="display:flex;gap:.5rem">
-    <input id="key-inp" placeholder="Cole sua key do ImgBB..." value="">
-    <button class="btn btn-primary" onclick="salvarKey()">💾</button>
+  <label>Chave (API Key) do ImgBB</label>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <input id="key-inp" placeholder="Cole aqui a chave do ImgBB" value="">
+    <button class="btn so" onclick="salvarKey()">Guardar a chave</button>
   </div>
 </div>
 
 <div class="card">
   <div class="resumo" id="resumo-wrap" style="display:none"></div>
   <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-    <button class="btn btn-primary" id="btn-scan" onclick="escanear()">🔍 Escanear dados locais</button>
-    <button class="btn btn-success" id="btn-migrar" onclick="migrar()" disabled>☁️ Migrar tudo para nuvem</button>
+    <button class="btn" id="btn-scan" onclick="escanear()">🔍 Procurar neste aparelho</button>
+    <button class="btn pri" id="btn-migrar" onclick="migrar()" disabled>Enviar tudo para a nuvem</button>
   </div>
 </div>
 
@@ -54,6 +59,7 @@ label{font-size:.78rem;font-weight:600;color:#6b7a90;display:block;margin:.4rem 
   <div class="barra"><div class="barra-fill" id="barra" style="width:0%"></div></div>
   <div id="log">Aguardando...</div>
 </div>
+</main>
 
 <script>
 const FB_URL='https://fcosta-31125-default-rtdb.firebaseio.com/obpc';
@@ -200,7 +206,7 @@ async function escanear(){
   setBarra(100);
   if(totalLocal>0){
     document.getElementById('btn-migrar').disabled=false;
-    log('▶️ Clique em "Migrar tudo para nuvem" para começar.','info');
+    log('▶️ Toque em "Enviar tudo para a nuvem" para começar.','info');
   } else {
     log('✅ Nenhuma mídia local encontrada — tudo já está na nuvem!','ok');
   }
