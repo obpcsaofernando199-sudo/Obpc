@@ -187,3 +187,5 @@ html body.pr-site.pr :is(.destaques,.atalhos,#x) .atalho:nth-child(n):active{tra
 .pl-celvol{display:none}
 .no-cel .pr-site .pl-vol,.pr-site.no-cel .pl-vol{display:none}
 .no-cel .pl-celvol{display:block;text-align:center;color:#2b1802;font:700 1.08rem/1.25 var(--ftec);text-shadow:0 1px 0 rgba(255,244,205,.7)}
+/* janela de compartilhar em madeira */
+html body.pr-site.pr :is(.shf-c,#x):nth-child(n){background:linear-gradient(180deg,rgba(255,225,185,.22),transparent 60px),#4a2612 url(fotos-real/nogueira.webp) 0 0/420px!important;box-shadow:inset 0 2px 1px rgba(255,226,190,.6),0 -3px 0 #b58430,0 -6px 20px rgba(0,0,0,.7)!important}

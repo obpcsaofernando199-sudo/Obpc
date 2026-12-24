@@ -198,7 +198,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
 .hb-d{background:#fff8e1;color:#f57f17;}
 .hist-acao{background:none;border:none;color:var(--azul2);cursor:pointer;font-size:.8rem;font-weight:600;}
 @media(max-width:520px){.tipo-grid,.btn-grid-ofe{grid-template-columns:1fr;}.btn-env-full{grid-column:auto;}}
-/* ═══ COMUNICADO VISUAL (estilo roxo/dourado) ═══ */
+/* ═══ COMUNICADO VISUAL (madeira, latão e papel) ═══ */
 .com-toggle-box{background:#f5f0fc;border:1.5px solid #d9c7f5;border-radius:10px;padding:.7rem 1rem;margin-top:.6rem}
 .com-campos{display:none;margin-top:.6rem}
 .com-campos.show{display:block}
@@ -473,7 +473,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
     <div class="row" style="margin-top:.4rem"><div><label>Prioridade</label><select id="av-pri"><option value="normal">Normal</option><option value="importante">Importante</option><option value="urgente">Urgente</option></select></div><div><label>Data</label><input type="date" id="av-dt"></div></div>
     <div class="com-toggle-box">
       <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;margin:0">
-        <input type="checkbox" id="av-com-on" onchange="comToggle()"> 🎨 Transformar em <strong>Comunicado Visual</strong> (estilo roxo/dourado)
+        <input type="checkbox" id="av-com-on" onchange="comToggle()"> 🎨 Transformar em <strong>Comunicado Visual</strong> (madeira, latão e papel)
       </label>
       <div id="com-campos" class="com-campos">
         <label>🏷️ Badge (selo no topo)</label><input id="com-badge" placeholder="COMUNICADO AOS MEMBROS" oninput="comAtualiza()">
@@ -1931,8 +1931,8 @@ function dmPreencher(d){
 }
 /* descobre se a foto/vídeo é deitado (16:9) ou em pé (9:16) */
 function dmFmtDe(el){var w=el.naturalWidth||el.videoWidth,h=el.naturalHeight||el.videoHeight;if(!w||!h)return;var f=h>w*1.05?'9:16':'16:9';if(f!==_dm.fmt){_dm.fmt=f;dmPrevFmt();dmMidiaInfo();}}
-function dmPrevFmt(){var m=document.getElementById('dm-prev-m'),c=document.getElementById('dm-prev-fmt');if(!m)return;m.classList.toggle('vert',_dm.fmt==='9:16');m.classList.toggle('vazio',!_dm.bgUrl);if(c){c.style.display=_dm.bgUrl&&_dm.fmt?'block':'none';c.textContent=_dm.fmt==='9:16'?'Em pé 9:16':'Deitado 16:9';}}
-function dmMidiaInfo(){var el=document.getElementById('dm-midia-info');if(!el)return;if(!_dm.bgUrl){el.innerHTML='Nenhuma foto ou vídeo escolhido.';return;}el.innerHTML='✅ <b>'+(_dm.bgTp==='video'?'Vídeo pronto':'Foto pronta')+'</b>'+(_dm.fmt?' <span class="dq-chip">'+(_dm.fmt==='9:16'?'Em pé (9:16)':'Deitado (16:9)')+'</span>':'')+' <button type="button" class="btn bsm" style="background:#64748b;color:#fff" onclick="dmTirarFundo()">✖ Tirar</button>';}
+function dmPrevFmt(){var m=document.getElementById('dm-prev-m'),c=document.getElementById('dm-prev-fmt');if(!m)return;m.classList.toggle('vert',_dm.fmt==='9:16');m.classList.toggle('vazio',false);if(c){c.style.display=_dm.bgUrl&&_dm.fmt?'block':'none';c.textContent=_dm.fmt==='9:16'?'Em pé 9:16':'Deitado 16:9';}}
+function dmMidiaInfo(){var el=document.getElementById('dm-midia-info');if(!el)return;if(!_dm.bgUrl){el.innerHTML='Sem foto, o site monta sozinho uma imagem realista com o seu texto. Veja ao lado.';return;}el.innerHTML='✅ <b>'+(_dm.bgTp==='video'?'Vídeo pronto':'Foto pronta')+'</b>'+(_dm.fmt?' <span class="dq-chip">'+(_dm.fmt==='9:16'?'Em pé (9:16)':'Deitado (16:9)')+'</span>':'')+' <button type="button" class="btn bsm" style="background:#64748b;color:#fff" onclick="dmTirarFundo()">✖ Tirar</button>';}
 function dmPrev(){
   var bg=document.getElementById('dm-prev-bg');if(!bg)return;
   var url=_dm.bgUrl||'';
@@ -1943,8 +1943,9 @@ function dmPrev(){
       var capa=ehV?(/res\.cloudinary\.com/.test(url)?url.replace(/\/video\/upload\/(?:[a-z]{1,3}_[^\/]*\/)*/,'/video/upload/so_1,w_640,q_auto/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg'):''):url;
       if(capa){var fd=document.createElement('div');fd.className='fundo';fd.style.backgroundImage='url("'+capa.replace(/"/g,'%22')+'")';bg.appendChild(fd);}
       if(ehV){var v=document.createElement('video');v.src=url;v.muted=true;v.autoplay=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.onloadedmetadata=function(){dmFmtDe(v);};bg.appendChild(v);v.play().catch(function(){});}
-      else{var im=document.createElement('img');im.alt='';im.onload=function(){dmFmtDe(im);};im.src=url;bg.appendChild(im);}
-    }else{bg.innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;color:#7D8499;font-size:.85rem">Sem foto ou vídeo</div>';}
+      else{var im=document.createElement('img');im.alt='';im.onload=function(){dmFmtDe(im);};im.src=url;bg.appendChild(im);
+        if(!ehV)anvB3d().then(function(){return Banner3D.destaqueAntigo({bgUrl:url,titulo:sgV('dm-tit'),subtit:sgV('dm-sub'),dt:sgV('dm-dt'),hora:sgV('dm-hora'),local:sgV('dm-loc')});}).then(function(c){if(c&&_dm.pv===url)im.src=c.toDataURL('image/jpeg',.88);}).catch(function(){});}
+    }else{bg.innerHTML='<img alt="" id="dm-auto">';}
     dmPrevFmt();dmMidiaInfo();
   }
   var badge=sgV('dm-badge'),tit=sgV('dm-tit'),sub=sgV('dm-sub'),dt=sgV('dm-dt'),hora=sgV('dm-hora'),loc=sgV('dm-loc'),cta=sgV('dm-cta');
@@ -1960,7 +1961,12 @@ function dmPrev(){
   if(cta)h+='<span class="ct" style="background:'+_dm.cor+';color:'+txtCor(_dm.cor)+'">'+sgEsc(cta)+'</span>';
   if(!h)h='<div class="vz">Escreva o título no passo 2 para ver aqui.</div>';
   var t=document.getElementById('dm-prev-txt');if(t)t.innerHTML=h;
+  if(!url){clearTimeout(_dm.tAuto);_dm.tAuto=setTimeout(function(){dmAuto({selo:badge||'Não perca',titulo:tit||'Você é nosso convidado',sub:sub,dt:dt,hora:hora,local:loc});},350);}
 }
+/* sem foto: o site monta sozinho a imagem realista; aqui aparece a mesma */
+function dmAuto(o){anvB3d().then(function(){var p=/^\d{4}-/.test(o.dt||'')?o.dt.split('-'):null,c=document.createElement('canvas');
+  return Banner3D.cartao(c,{selo:o.selo,titulo:o.titulo,sub:o.sub,data:p?p[2]+'/'+p[1]:'',dia:p&&o.hora?['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][new Date(+p[0],p[1]-1,+p[2]).getDay()]:'',hora:o.hora,local:o.local,tema:Banner3D.temaDe(o.titulo)});
+}).then(function(c){var i=document.getElementById('dm-auto');if(i)i.src=c.toDataURL('image/jpeg',.88);}).catch(function(){});}
 function dmSetUrl(u){u=(u||'').trim();if(/youtu\.?be|facebook\.com|fb\.watch/i.test(u)){showToast('⚠️ Link do YouTube/Facebook não serve. Envie o arquivo.');sgSet('dm-url','');return;}_dm.bgUrl=u;_dm.bgTp=u?sgTipo(u):'img';_dm.fmt='';dmPrev();}
 function dmTirarFundo(){_dm.bgUrl='';_dm.bgTp='img';_dm.fmt='';sgSet('dm-url','');dmPrev();}
 async function dmUpMidia(inp){
