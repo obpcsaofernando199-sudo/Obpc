@@ -1,16 +1,19 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v7';
+var VERSAO = 'midia-v8';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
   './icone-midia-180.png',
   './icone-midia-192.png',
   './icone-midia-512.png',
-  './icones/camera.webp',
-  './icones/fotos.webp',
-  './icones/microfone.webp',
-  './icones/entrevista.webp'
+  './icones/real/camera.webp',
+  './icones/real/fotos.webp',
+  './icones/real/microfone.webp',
+  './icones/real/entrevista.webp',
+  './icones/real/pasta.webp',
+  './icones/real/cadeado.webp',
+  './icones/real/celular.webp'
 ];
 
 self.addEventListener('install', function (e) {
