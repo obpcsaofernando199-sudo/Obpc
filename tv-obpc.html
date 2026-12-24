@@ -500,7 +500,7 @@ setInterval(()=>carregar(true),30000);
 /* vídeo novo aparece na hora: escuta o Firebase ao vivo (antes só olhava a cada 90 s) */
 (function(){if(!window.EventSource)return;let t=null;['videos'].forEach(k=>{try{const es=new EventSource(FB+k+'.json');let pri=true;const mud=()=>{if(pri){pri=false;return;}clearTimeout(t);t=setTimeout(()=>carregar(true),800);};es.addEventListener('put',mud);es.addEventListener('patch',mud);}catch(e){}});})();
 </script>
-<script src="icones-linha.js?v=2" defer></script>
+<script src="icones-linha.js?v=3" defer></script>
 <script src="painel-real.js?v=1" defer></script>
 </body>
 </html>
