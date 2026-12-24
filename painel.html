@@ -405,7 +405,9 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
         <div class="row" style="margin-top:.4rem">
           <div><label id="ag-dt-lb">📅 Data</label><input type="date" id="ag-dt"></div>
           <div id="ag-ate-cx" hidden><label>📅 Vai até</label><input type="date" id="ag-ate"></div>
-          <div><label>🕐 Horário</label><input id="ag-hora" placeholder="19:00"></div>
+          <div><label id="ag-hora-lb">🕐 Horário</label><input id="ag-hora" placeholder="19:00"></div>
+          <div class="ag-so-camp" hidden><label>🕐 Horário no sábado</label><input id="ag-hs" placeholder="19h30 às 21h"></div>
+          <div class="ag-so-camp" hidden><label>🕐 Horário no domingo</label><input id="ag-hd" placeholder="18h às 20h"></div>
         </div>
         <label>📍 Local</label><input id="ag-loc" placeholder="Rua Sen. José Ermírio de Moraes, 199">
         <div id="ag-vid-cx" hidden>
@@ -2074,7 +2076,7 @@ var AG_GRUPOS=[
   {id:'ufebrac',nm:'UFEBRAC',tema:'ufebrac',foto:'mulheres',tit:'Culto das Mulheres (UFEBRAC)',sub:'Mulheres que servem ao Senhor',ic:'🌸',cor:'#e91e8c',g:'linear-gradient(160deg,#4a2612,#1d0f06)'},
   {id:'menibrac',nm:'MENIBRAC',tema:'menibrac',foto:'criancas',tit:'Culto das Crianças (MENIBRAC)',sub:'Deixai vir a mim as crianças',ic:'🎈',cor:'#ffa000',g:'linear-gradient(160deg,#4a2612,#1d0f06)'},
   {id:'jubrac',nm:'JUBRAC',tema:'jubrac',foto:'jovens',tit:'Culto de Jovens (JUBRAC)',sub:'Juventude que adora a Deus',ic:'🔥',cor:'#5c6bc0',g:'linear-gradient(160deg,#4a2612,#1d0f06)'},
-  {id:'campanha',nm:'Campanha',tema:'campanha',foto:'campanha',tit:'12 dias de Clamor por 12 meses de Bênçãos',sub:'Venha clamar ao Senhor conosco',dt:'2027-01-06',ate:'2027-01-17',ic:'🔥',cor:'#C98A2E',g:'linear-gradient(160deg,#4a2612,#1d0f06)'}
+  {id:'campanha',nm:'Campanha',tema:'campanha',foto:'campanha',tit:'12 dias de Clamor por 12 meses de Bênçãos',sub:'Venha clamar ao Senhor conosco',dt:'2027-01-06',ate:'2027-01-17',hora:'20h às 21h30',hs:'19h30 às 21h',hd:'18h às 20h',ic:'🔥',cor:'#C98A2E',g:'linear-gradient(160deg,#4a2612,#1d0f06)'}
 ];
 var _ag={lista:[],sel:'geral',editKey:null,imgUrl:'',audioUrl:'',foto:'',at:{}};
 /* fotos prontas (fotos-real/culto): lista para tocar e escolher */
@@ -2082,7 +2084,7 @@ function fotosProntas(id,sel,ao){var c=document.getElementById(id);if(!c)return;
   c.innerHTML=Banner3D.fotos.map(function(f){return '<button type="button" data-f="'+f[0]+'"'+(f[0]===sel?' class="on"':'')+'><img alt="" loading="lazy" src="fotos-real/culto/'+f[0]+'-p.webp">'+f[1]+'</button>';}).join('');
   [].forEach.call(c.children,function(b){b.onclick=function(){[].forEach.call(c.children,function(x){x.classList.toggle('on',x===b);});ao(b.getAttribute('data-f'));};});}).catch(function(){});}
 function agFoto(){var g=agGrupo(_ag.sel),i=document.getElementById('ag-foto'),k=_ag.foto||g.foto,m=_ag.imgUrl&&sgTipo(_ag.imgUrl)!=='video'?_ag.imgUrl:'';if(i)i.src=m||'fotos-real/culto/'+k+'-h.webp';
-  fotosProntas('ag-fotos',k,function(f){_ag.foto=f;if(_ag.imgUrl){_ag.imgUrl='';agInfo();}agFoto();});var a=document.getElementById('ag-bnr');if(a){a.href='banners_culto.html?tema='+g.tema;a.onclick=function(){var q=['tema='+g.tema],pr=g.id==='campanha'&&sgV('ag-tit').trim()===g.tit;[['tit',pr||sgV('ag-tit').trim()===g.tit?'':sgV('ag-tit')],['sub',pr?'':sgV('ag-sub')],['dt',sgV('ag-dt')],['ate',g.id==='campanha'?sgV('ag-ate'):''],['hora',sgV('ag-hora')],['local',sgV('ag-loc')],['foto',_ag.foto]].forEach(function(x){if(x[1])q.push(x[0]+'='+encodeURIComponent(x[1]));});a.href='banners_culto.html?'+q.join('&');};}}
+  fotosProntas('ag-fotos',k,function(f){_ag.foto=f;if(_ag.imgUrl){_ag.imgUrl='';agInfo();}agFoto();});var a=document.getElementById('ag-bnr');if(a){a.href='banners_culto.html?tema='+g.tema;a.onclick=function(){var q=['tema='+g.tema],pr=g.id==='campanha'&&sgV('ag-tit').trim()===g.tit;[['tit',pr||sgV('ag-tit').trim()===g.tit?'':sgV('ag-tit')],['sub',pr?'':sgV('ag-sub')],['dt',sgV('ag-dt')],['ate',g.id==='campanha'?sgV('ag-ate'):''],['hora',sgV('ag-hora')],['painel',g.id==='campanha'?'1':''],['hs',g.id==='campanha'?sgV('ag-hs'):''],['hd',g.id==='campanha'?sgV('ag-hd'):''],['local',sgV('ag-loc')],['foto',_ag.foto]].forEach(function(x){if(x[1])q.push(x[0]+'='+encodeURIComponent(x[1]));});a.href='banners_culto.html?'+q.join('&');};}}
 function agGrupo(id){return AG_GRUPOS.filter(function(g){return g.id===id;})[0]||AG_GRUPOS[0];}
 function agKey(it){return String(it.ts||'')+'|'+(it.titulo||'')+'|'+(it.dt||'')+'|'+(it.hora||'');}
 function agNorm(d){
@@ -2102,12 +2104,12 @@ function agSel(id){
   /* título e frase prontos; o que a pessoa escreveu não é trocado */
   _ag.foto='';var dom=new Date();dom.setDate(dom.getDate()+(7-dom.getDay())%7);dom=dom.getFullYear()+'-'+('0'+(dom.getMonth()+1)).slice(-2)+'-'+('0'+dom.getDate()).slice(-2);
   var camp=g.id==='campanha',vale=camp&&sgHoje()<=g.ate;
-  [['ag-tit',g.tit],['ag-sub',g.sub],['ag-dt',camp?(vale?g.dt:''):dom],['ag-ate',vale?g.ate:''],['ag-hora',camp?'':'18h']].forEach(function(x){var at=sgV(x[0]).trim();if(!at||at===_ag.at[x[0]])sgSet(x[0],x[1]);_ag.at[x[0]]=x[1];});
+  [['ag-tit',g.tit],['ag-sub',g.sub],['ag-dt',camp?(vale?g.dt:''):dom],['ag-ate',vale?g.ate:''],['ag-hora',camp?(vale?g.hora:''):'18h'],['ag-hs',vale?g.hs:''],['ag-hd',vale?g.hd:'']].forEach(function(x){var at=sgV(x[0]).trim();if(!at||at===_ag.at[x[0]])sgSet(x[0],x[1]);_ag.at[x[0]]=x[1];});
   agChips();
 }
 /* campanha: tema, começo e fim, e o vídeo que já está no site */
 function agCampos(){var c=_ag.sel==='campanha',t=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;},m=function(id,v){var e=document.getElementById(id);if(e)e.hidden=!v;};
-  t('ag-tit-lb',c?'📌 Tema da campanha':'📌 Título');t('ag-dt-lb',c?'📅 Começa em':'📅 Data');m('ag-ate-cx',c);m('ag-vid-cx',c);if(c)agVideos();}
+  t('ag-tit-lb',c?'📌 Tema da campanha':'📌 Título');t('ag-dt-lb',c?'📅 Começa em':'📅 Data');m('ag-ate-cx',c);t('ag-hora-lb',c?'🕐 Horário de segunda a sexta':'🕐 Horário');[].forEach.call(document.querySelectorAll('.ag-so-camp'),function(e){e.hidden=!c;});m('ag-vid-cx',c);if(c)agVideos();}
 function agVideos(){
   var ks=['campanhas','videos','cultos','eventos','avisos','informativos','banner_culto'];
   (_ag.vids?Promise.resolve(_ag.vids):Promise.all(ks.map(function(k){return sgGet(k).catch(function(){return null;});})).then(function(ds){
@@ -2136,7 +2138,7 @@ function agLista(){
   if(!lista.length){c.innerHTML='<p style="color:var(--muted);font-size:.82rem">Nenhum culto cadastrado.</p>';return;}
   c.innerHTML=lista.map(function(it,i){
     var g=agGrupo(it.grupo),passou=it.dt&&(it.ate||it.dt)<hoje,hojeIt=it.dt===hoje;
-    var linha=[];if(it.dt)linha.push('📅 '+sgDataFmt(it.dt)+(it.ate?' a '+sgDataFmt(it.ate):''));if(it.hora)linha.push('🕐 '+sgEsc(it.hora));if(it.local)linha.push('📍 '+sgEsc(it.local));
+    var linha=[];if(it.dt)linha.push('📅 '+sgDataFmt(it.dt)+(it.ate?' a '+sgDataFmt(it.ate):''));if(it.hora)linha.push('🕐 '+sgEsc(it.hora));if(it.horaSab)linha.push('sáb. '+sgEsc(it.horaSab));if(it.horaDom)linha.push('dom. '+sgEsc(it.horaDom));if(it.local)linha.push('📍 '+sgEsc(it.local));
     var tags='';if(it.imgUrl)tags+=' · 🖼️ foto/vídeo';if(it.audioUrl)tags+=' · 🎵 música';if(it.video)tags+=' · 🎬 vídeo da campanha';
     return '<div class="li" style="flex-wrap:wrap;gap:.4rem;border-left:4px solid '+(it.bgCor1||g.cor)+';'+(passou?'opacity:.55':'')+'">'
       +'<div style="flex:1;min-width:170px"><div style="font-size:.84rem;font-weight:700">'+(it.ic||g.ic)+' '+sgEsc(it.titulo||'(sem título)')+(hojeIt?' <span style="background:#e0961e;color:#fff;border-radius:10px;padding:1px 7px;font-size:.62rem">HOJE</span>':'')+'</div>'
@@ -2152,7 +2154,7 @@ function agInfo(){
 }
 function agLimpar(){
   _ag.editKey=null;_ag.foto='';_ag.video=null;_ag.at={};_ag.imgUrl='';_ag.audioUrl='';_ag.sel='geral';
-  ['ag-tit','ag-sub','ag-dt','ag-ate','ag-hora','ag-loc'].forEach(function(i){sgSet(i,'');});
+  ['ag-tit','ag-sub','ag-dt','ag-ate','ag-hora','ag-hs','ag-hd','ag-loc'].forEach(function(i){sgSet(i,'');});
   var m=document.getElementById('ag-modo');if(m)m.style.display='none';
   var b=document.getElementById('ag-btn-pub');if(b)b.textContent='🌐 Publicar no site';
   var c=document.getElementById('ag-btn-cancel');if(c)c.style.display='none';
@@ -2160,7 +2162,7 @@ function agLimpar(){
 }
 function agEditar(i){
   var it=_ag.lista[i];if(!it)return;
-  _ag.editKey=agKey(it);_ag.foto=it.foto||'';_ag.video=it.video||'';_ag.at={};sgSet('ag-ate',it.ate);_ag.sel=it.grupo||'geral';_ag.imgUrl=sgLocal(it.imgUrl)?'':(it.imgUrl||'');_ag.audioUrl=sgLocal(it.audioUrl)?'':(it.audioUrl||'');
+  _ag.editKey=agKey(it);_ag.foto=it.foto||'';_ag.video=it.video||'';_ag.at={};sgSet('ag-ate',it.ate);sgSet('ag-hs',it.horaSab);sgSet('ag-hd',it.horaDom);_ag.sel=it.grupo||'geral';_ag.imgUrl=sgLocal(it.imgUrl)?'':(it.imgUrl||'');_ag.audioUrl=sgLocal(it.audioUrl)?'':(it.audioUrl||'');
   sgSet('ag-tit',it.titulo);sgSet('ag-sub',it.subtit);sgSet('ag-dt',it.dt);sgSet('ag-hora',it.hora);sgSet('ag-loc',it.local);
   var m=document.getElementById('ag-modo');if(m)m.style.display='block';
   var b=document.getElementById('ag-btn-pub');if(b)b.textContent='💾 Salvar alteração';
@@ -2173,7 +2175,7 @@ function agSalvar(){
   if(!tit){sgMsg('ag-ok','Informe o título do culto.',false);return;}
   if(sgLocal(_ag.imgUrl)||sgLocal(_ag.audioUrl)){sgMsg('ag-ok','❌ A foto/música só existe neste aparelho. Envie de novo.',false);return;}
   var g=agGrupo(_ag.sel);
-  var campos={titulo:tit,subtit:sgV('ag-sub').trim(),dt:sgV('ag-dt'),hora:sgV('ag-hora').trim(),local:sgV('ag-loc').trim(),grupo:g.id,ic:g.ic,bgCor1:g.cor,gradiente:g.g,foto:_ag.foto||g.foto,imgUrl:_ag.imgUrl||'',audioUrl:_ag.audioUrl||'',ate:g.id==='campanha'?sgV('ag-ate'):'',video:g.id==='campanha'?(_ag.video||''):''};
+  var campos={titulo:tit,subtit:sgV('ag-sub').trim(),dt:sgV('ag-dt'),hora:sgV('ag-hora').trim(),local:sgV('ag-loc').trim(),grupo:g.id,ic:g.ic,bgCor1:g.cor,gradiente:g.g,foto:_ag.foto||g.foto,imgUrl:_ag.imgUrl||'',audioUrl:_ag.audioUrl||'',ate:g.id==='campanha'?sgV('ag-ate'):'',horaSab:g.id==='campanha'?sgV('ag-hs').trim():'',horaDom:g.id==='campanha'?sgV('ag-hd').trim():'',video:g.id==='campanha'?(_ag.video||''):''};
   if(campos.ate&&campos.dt&&campos.ate<campos.dt){sgMsg('ag-ok','O fim da campanha está antes do começo. Confira as datas.',false);return;}
   var key=_ag.editKey;
   var btn=document.getElementById('ag-btn-pub');var txt=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='⏳ Publicando...';}
@@ -2246,7 +2248,7 @@ function anvSelGen(btn){document.querySelectorAll('.anv-gen-btn').forEach(functi
 function anvSetTema(btn){document.querySelectorAll('.anv-tema-btn').forEach(function(b){b.classList.remove('sel');});btn.classList.add('sel');_anvTema=btn.getAttribute('data-tema');anvBnrAtualiza();}
 function anvBnrUpFoto(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){_anvFotoB64=e.target.result;var icon=document.getElementById('anv-bnr-foto-icon');var img=document.getElementById('anv-bnr-foto-img');var pv=document.getElementById('bnranv-foto-pv');if(img){img.src=_anvFotoB64;img.style.display='block';}if(icon)icon.style.display='none';if(pv)pv.innerHTML='<img src="'+_anvFotoB64+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--azul2)">';anvBnrAtualiza();};r.readAsDataURL(f);}
 /* banner realista em 3D (banner3d.js), parado */
-function anvB3d(){return window.Banner3D?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='banner3d.js?v=6';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+function anvB3d(){return window.Banner3D?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='banner3d.js?v=7';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
 function anvBnrDados(){return {nome:((document.getElementById('bnranv-nm')||{}).value||'').trim(),msg:(document.getElementById('bnranv-msg')||{}).value||'',rodape:(document.getElementById('bnranv-rodape')||{}).value||'',foto:_anvFotoB64||'',tema:_anvTema};}
 function anvBnrDesenhar(){var cv=document.getElementById('anv-bnr-cv');if(!cv)return Promise.resolve(null);return anvB3d().then(function(){var off=document.createElement('canvas');off.width=cv.width;off.height=cv.height;return Banner3D.aniversario(off,anvBnrDados()).then(function(){cv.getContext('2d').drawImage(off,0,0);return cv;});});}
 function anvBnrAtualiza(){clearTimeout(_anvT);_anvT=setTimeout(function(){anvBnrDesenhar().catch(function(e){console.warn(e);});},250);}

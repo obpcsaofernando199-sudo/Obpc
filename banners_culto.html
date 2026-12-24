@@ -101,6 +101,8 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
     <div><label for="data">Data</label><input type="date" id="data"></div>
     <div><label for="horario">Horário</label><input id="horario" placeholder="18h"></div>
     <div id="ateCx" hidden><label for="ate">Vai até</label><input type="date" id="ate"></div>
+    <div class="soCamp" hidden><label for="hSab">Horário no sábado</label><input id="hSab" placeholder="19h30 às 21h"></div>
+    <div class="soCamp" hidden><label for="hDom">Horário no domingo</label><input id="hDom" placeholder="18h às 20h"></div>
   </div>
   <input type="hidden" id="dia" value="Domingo">
   <details class="mais"><summary>✏️ Mudar a foto, a frase ou o versículo</summary>
@@ -134,7 +136,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </details>
 
 </main>
-<script src="banner3d.js?v=6"></script>
+<script src="banner3d.js?v=7"></script>
 <script>
 /* Gerador de banners do culto — sistema novo.
    Publicar: 1) desenha a imagem (JPEG leve)  2) envia ao Cloudinary  3) grava no Firebase  4) lê de volta para conferir.
@@ -191,16 +193,17 @@ function proxDomingo(){return proxDia(0);}
 function ajustarDia(){if(tipo[5]>=0){const atual=v('data');const w=atual?new Date(atual+'T12:00:00').getDay():-1;if(w!==tipo[5]){$('data').value=proxDia(tipo[5]);$('dia').value=DIAS[tipo[5]];}}}
 $('data').value=proxDomingo();
 /* campanha: tem começo e fim */
-function campanha(){const c=tipo[0]==='campanha';$('ateCx').hidden=!c;if(c&&!v('ate')&&proxDia(new Date().getDay())<='2027-01-17'){$('data').value='2027-01-06';$('ate').value='2027-01-17';}}
+function campanha(){const c=tipo[0]==='campanha';$('ateCx').hidden=!c;document.querySelectorAll('.soCamp').forEach(e=>e.hidden=!c);if(c&&!v('ate')&&proxDia(new Date().getDay())<='2027-01-17'){$('data').value='2027-01-06';$('ate').value='2027-01-17';$('horario').value='20h às 21h30';$('hSab').value='19h30 às 21h';$('hDom').value='18h às 20h';}}
+function horasTexto(){return tipo[0]==='campanha'?Banner3D.horas(v('horario'),v('hSab'),v('hDom')):[];}
 function diaTexto(){return tipo[0]==='campanha'&&Banner3D.periodo(v('data'),v('ate'))||v('dia');}
 $('ate').addEventListener('change',mudou);
 function dataBR(){const s=v('data');if(!/^\d{4}-\d\d-\d\d$/.test(s))return '';const p=s.split('-');return p[2]+'/'+p[1];}
 $('data').addEventListener('change',()=>{const s=v('data');if(s){const d=new Date(s+'T12:00:00');$('dia').value=DIAS[d.getDay()];}mudou();});
-['dia','horario','versiculo','referencia','local','titLivre','frase'].forEach(id=>$(id).addEventListener('input',mudou));
+['dia','horario','hSab','hDom','versiculo','referencia','local','titLivre','frase'].forEach(id=>$(id).addEventListener('input',mudou));
 (function(){const s=v('data');if(s)$('dia').value=DIAS[new Date(s+'T12:00:00').getDay()];})();
 ajustarDia();campanha();
 /* dados que já vieram preenchidos do painel */
-(function(){const q=new URLSearchParams(location.search);[['tit','titLivre'],['sub','frase'],['dt','data'],['ate','ate'],['hora','horario'],['local','local']].forEach(([a,id])=>{const x=q.get(a);if(x)$(id).value=x;});if(q.get('dt')){const d=new Date(q.get('dt')+'T12:00:00');if(!isNaN(d))$('dia').value=DIAS[d.getDay()];}const f=q.get('foto');if(f&&Banner3D.fotos.some(z=>z[0]===f))fundo=f;})();
+(function(){const q=new URLSearchParams(location.search);if(q.get('painel'))['horario','hSab','hDom','ate'].forEach(i=>$(i).value='');[['tit','titLivre'],['sub','frase'],['dt','data'],['ate','ate'],['hora','horario'],['hs','hSab'],['hd','hDom'],['local','local']].forEach(([a,id])=>{const x=q.get(a);if(x)$(id).value=x;});if(q.get('dt')){const d=new Date(q.get('dt')+'T12:00:00');if(!isNaN(d))$('dia').value=DIAS[d.getDay()];}const f=q.get('foto');if(f&&Banner3D.fotos.some(z=>z[0]===f))fundo=f;})();
 
 /* passo 3: desenho */
 const cv=$('banner'),ctx=cv.getContext('2d');let nDes=0;
@@ -218,7 +221,7 @@ $('fundoArq').onchange=()=>{const f=$('fundoArq').files[0];$('fundoArq').value='
   im.onerror=()=>{URL.revokeObjectURL(u);alert('Não consegui abrir essa foto. Tente outra.');};im.src=u;};
 async function desenhar(){
   const n=++nDes,off=document.createElement('canvas');off.width=1080;off.height=1920;$('carregando').style.display='grid';
-  try{await Banner3D.culto(off,{titulo:titulo(),versiculo:v('versiculo'),referencia:v('referencia'),dia:diaTexto(),data:dataBR(),horario:v('horario'),local:v('local'),tema:tipo[0],cor:tipo[4],...textosExtras()});}
+  try{await Banner3D.culto(off,{titulo:titulo(),versiculo:v('versiculo'),referencia:v('referencia'),dia:diaTexto(),data:dataBR(),horario:v('horario'),horas:horasTexto(),local:v('local'),tema:tipo[0],cor:tipo[4],...textosExtras()});}
   catch(e){console.warn(e);}
   if(n!==nDes)return;ctx.clearRect(0,0,1080,1920);ctx.drawImage(off,0,0);$('carregando').style.display='none';
 }
@@ -251,7 +254,7 @@ $('btnPublicar').onclick=async()=>{
   try{
     sts(0,'agora');await desenhar();const blob=await blobJPG();sts(0,'ok');
     i=1;sts(1,'agora');const url=await enviar(blob);sts(1,'ok');
-    i=2;sts(2,'agora');const ts=Date.now(),dia=diaTexto(),dt=dataBR(),hr=v('horario');
+    i=2;sts(2,'agora');const ts=Date.now(),dia=diaTexto(),dt=dataBR(),hr=horasTexto().join(' · ')||v('horario');
     let lugar;
     if(alvo==='culto'){
       const dados={img:url,titulo:titulo(),dia:dia,data:dt,dataISO:v('data'),horario:hr,local:v('local'),versiculo:v('versiculo'),referencia:v('referencia'),tema:tipo[0],visivel:true,ts:ts};
