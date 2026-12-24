@@ -157,3 +157,4 @@ html body.pr-site.pr :is(.destaques,.atalhos,#x) .atalho:nth-child(n):active{tra
  .rd-rot{left:calc(100% + 12px)}
 }
 @media print{.pr-site::after{display:none}}
+.pr-site .pl-fora{display:block;width:max-content;max-width:100%;margin:18px auto 0;padding:.6rem 1rem;color:#fff1d6;font:600 1.05rem/1.25 var(--ftec);text-align:center;text-decoration:underline;text-shadow:0 1px 3px #000}
