@@ -1,8 +1,9 @@
 /* RÁDIO PRÓPRIA DA IGREJA (gratuita)
    Não existe servidor de rádio: as músicas ficam guardadas na nuvem e a programação segue o relógio.
-   Como todo aparelho faz a mesma conta, todos ouvem a mesma música ao mesmo tempo, como numa rádio.
-   Dados no Firebase: radio_lista = [{url,nome,tipo,dur,ts,lista}]  ·  radio_cfg = {misturar,cada,fora:[playlists desligadas]}
-   tipo: musica | pregacao | vinheta */
+   Como todo aparelho monta a mesma grade do dia, todos ouvem a mesma coisa ao mesmo tempo, como numa rádio.
+   Dados no Firebase: radio_lista = [{url,nome,nome0,tipo,dur,ts,lista}] (nome0 só se o nome foi trocado)
+   radio_cfg = {misturar, vinheta, anuncio, hora e tempo (de quantos em quantos minutos; 0 = desligado; o tempo vai junto com a hora), palavra (a cada quantos louvores), fora:[playlists desligadas], paga}
+   tipo: musica | pregacao | vinheta | gravacao | anuncio | hora (falada, radio-voz.js) */
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;}).map(function(x){
@@ -10,7 +11,7 @@
     if(x.tipo==='musica'&&/^vinheta/i.test(x.nome0||x.nome||'')){var y={};for(var k in x)y[k]=x[k];y.tipo='vinheta';return y;}
     return x;
   });}
-  /* os hinos livres que já vêm com a rádio (radio-musicas/lista.js), para ela nunca ficar sem áudio, e as músicas do painel */
+  /* músicas que já vêm com a rádio (radio-musicas/lista.js) e as do painel */
   function tudo(v){return lista(g.OBPC_RADIO_BASE).concat(lista(v));}
   /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
   function muda(x){return !x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
@@ -23,32 +24,64 @@
     for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),x=a[i];a[i]=a[j];a[j]=x;}
     return a;
   }
-  /* uma volta da programação: músicas e pregações, com uma vinheta a cada N */
-  function volta(l,cfg,semente,vez){ /* vez: a volta 0 usa as primeiras vinhetas, a 1 as seguintes... */
-    cfg=cfg||{};
-    var prog=l.filter(function(x){return x.tipo!=='vinheta';}),vin=l.filter(function(x){return x.tipo==='vinheta';});
-    if(!prog.length)return vin;
-    if(cfg.misturar!==false)prog=mistura(prog,semente);
-    if(!vin.length)return prog;
-    var cada=Math.max(1,+cfg.cada||3),out=[],n=(vez||0)*Math.floor(prog.length/cada);
-    prog.forEach(function(x,i){out.push(x);if((i+1)%cada===0)out.push(vin[n++%vin.length]);});
-    return out;
+  /* entrega os itens um por um, sem repetir enquanto não tocar todos */
+  function saco(l,semente,misturar,ini){
+    var a=misturar?mistura(l,semente):l,i=misturar?0:ini%l.length,volta=0,ult=null;
+    return function(){
+      if(i>=a.length){i=0;if(misturar){a=mistura(l,semente+ ++volta*7919);if(a.length>1&&a[0]===ult){a.push(a.shift());}}}
+      return ult=a[i++];
+    };
   }
   var DIA=864e5,FUSO=3*36e5; /* o dia da rádio começa à meia-noite de Brasília */
-  /* o que está no ar no instante t: {item, pos (segundos), prox} */
+  function min(v,padrao){return v===undefined||v===null?padrao:Math.max(0,+v||0);}
+  function conf(cfg){cfg=cfg||{};return {mist:cfg.misturar!==false,vinheta:min(cfg.vinheta,15),anuncio:min(cfg.anuncio,30),palavra:Math.max(1,+cfg.palavra||4),hora:min(cfg.hora,10),tempo:min(cfg.tempo,30)};}
+  /* muda quando a lista ou a programação muda */
+  function marca(l,c){var h=0,s=JSON.stringify(c)+l.map(function(x){return x.url+x.tipo+x.dur;}).join('');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return l.length+'/'+h;}
+  var guardadas={};
+  /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
+  function grade(l,c,dia,m){
+    var k=dia+'#'+m;if(guardadas[k])return guardadas[k];
+    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao'].indexOf(x.tipo)<0;}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta';}),anu=l.filter(function(x){return x.tipo==='anuncio';});
+    if(!mus.length){mus=pal.length?pal:vin.concat(anu);if(pal.length)pal=[];else vin=anu=[];}
+    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pa=anu.length&&saco(anu,0,false,dia*5);
+    function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
+    /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo, para não virem todos juntos.
+       Entram no fim do louvor que estiver tocando, sem cortar. */
+    function relogio(m,meio){var u=meio?0:-1;return function(){if(!m)return false;var k=Math.floor((t+(meio?m*30:0))/(m*60));if(k<=u)return false;u=k;return true;};}
+    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true);
+    while(t<86400&&out.length<20000){
+      if(pv&&eVin())poe(pv());
+      if(pa&&eAnu())poe(pa());
+      if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
+      poe(pm());n++;
+      if(pp&&n%c.palavra===0)poe(pp());
+    }
+    var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};
+    return guardadas[k]=out;
+  }
+  /* o que está no ar no instante t: {item, pos (segundos), prox, e o lugar na grade para seguinte()} */
   function agora(l,cfg,t){
     l=ativas(l,cfg);if(!l.length)return null;
-    var dia=Math.floor((t-FUSO)/DIA),seg=(t-FUSO-dia*DIA)/1000;
-    /* um bloco tem uma volta para cada vinheta: assim todas tocam a mesma quantidade e o bloco tem sempre o mesmo tamanho */
-    var V=Math.max(1,l.filter(function(x){return x.tipo==='vinheta';}).length),total=0,k,i;
-    for(k=0;k<V;k++)total+=volta(l,cfg,0,k).reduce(function(s,x){return s+x.dur;},0);
-    var n=Math.floor(seg/total),pos=seg-n*total,v;
-    function faz(k){return volta(l,cfg,dia*1000+n*V+k,k%V);}
-    for(k=0;k<V;k++)for(v=faz(k),i=0;i<v.length;i++){
-      if(pos<v[i].dur)return {item:v[i],pos:pos,prox:v[i+1]||faz(k+1)[0]};
-      pos-=v[i].dur;
-    }
-    v=faz(0);return {item:v[0],pos:0,prox:v[1]||v[0]};
+    var c=conf(cfg),m=marca(l,c),dia=Math.floor((t-FUSO)/DIA),seg=(t-FUSO-dia*DIA)/1000,gr=grade(l,c,dia,m),i=0;
+    while(i<gr.length-1&&gr[i+1].ini<=seg)i++;
+    return {item:gr[i].item,pos:seg-gr[i].ini,prox:gr[i+1]?gr[i+1].item:grade(l,c,dia+1,m)[0].item,dia:dia,i:i,m:m};
   }
-  g.OBPCRadio={lista:lista,tudo:tudo,muda:muda,volta:volta,agora:agora};
+  /* o que vem depois de n, tocado do começo. Pequenos atrasos vão se somando; por isso, se já está bem atrasado, pula a vinheta,
+     e só volta para o relógio se a diferença ficar grande (ou se a programação mudou). */
+  function seguinte(v,cfg,t,n){
+    var l=ativas(v,cfg);if(!l.length)return null;
+    var c=conf(cfg),m=marca(l,c);
+    if(n&&n.m===m){
+      var dia=n.dia,i=n.i+1,gr=grade(l,c,dia,m);
+      for(;;i++){
+        if(i>=gr.length){dia++;i=0;gr=grade(l,c,dia,m);}
+        var atraso=(t-FUSO-dia*DIA)/1000-gr[i].ini;
+        if(atraso>45&&gr[i].item.tipo==='vinheta'&&gr.length>1)continue;
+        if(atraso>90||atraso<-90)break;
+        return {item:gr[i].item,pos:0,prox:gr[i+1]?gr[i+1].item:null,dia:dia,i:i,m:m};
+      }
+    }
+    var a=agora(v,cfg,t);if(a.pos<30)a.pos=0;return a;
+  }
+  g.OBPCRadio={lista:lista,tudo:tudo,muda:muda,agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);

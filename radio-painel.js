@@ -1,8 +1,7 @@
 /* Aba "Rádio da igreja" do painel: envia, grava, organiza e apaga o que toca na rádio própria.
    Usa do painel.html: DB, showToast, mappApagaCloud, _dbEnvios. Regras da programação: radio-propria.js. */
-var RAD_TIPOS={musica:'Louvor',pregacao:'Pregação',vinheta:'Vinheta',gravacao:'Gravação'};
+var RAD_TIPOS={musica:'Louvor',pregacao:'Palavra ou sermão',vinheta:'Vinheta',anuncio:'Anúncio',gravacao:'Gravação'};
 var RAD_MAX=100; /* MB por arquivo: limite do plano gratuito da nuvem */
-var _radOcup=false;
 function radLista(){return OBPCRadio.lista(DB.g('radio_lista'));}
 function radCfg(){return DB.g('radio_cfg')||{};}
 function radEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
@@ -11,31 +10,31 @@ function radInfo(t){document.getElementById('rad-info').textContent=t;}
 
 /* ---- deixar o arquivo leve: gasta menos da nuvem gratuita e da internet de quem ouve ---- */
 function radDuracao(f){return new Promise(function(ok){var a=document.createElement('audio'),u=URL.createObjectURL(f),t;function fim(d){clearTimeout(t);URL.revokeObjectURL(u);a.removeAttribute('src');ok(isFinite(d)&&d>0?d:0);}t=setTimeout(function(){fim(0);},15000);a.preload='metadata';a.onloadedmetadata=function(){fim(a.duration);};a.onerror=function(){fim(0);};a.src=u;});}
-/* volume médio de um áudio já aberto (uma amostra a cada 16) */
-function radVolume(b){var c=b.getChannelData(0),s=0,n=0;for(var i=0;i<c.length;i+=16){s+=c[i]*c[i];n++;}return n?Math.sqrt(s/n):0;}
+/* volume médio de um áudio já aberto (uma amostra a cada 16); seg = só o começo */
+function radVolume(b,seg){var c=b.getChannelData(0),s=0,n=0,m=seg?Math.min(c.length,seg*b.sampleRate):c.length;for(var i=0;i<m;i+=16){s+=c[i]*c[i];n++;}return n?Math.sqrt(s/n):0;}
 async function radLeve(f,tipo,dur,prog){
-  var fala=tipo==='pregacao'||tipo==='gravacao',lim=fala?45*60:15*60; /* arquivo muito comprido não cabe na memória do aparelho */
-  if(!dur||dur>lim||!window.Worker)return null;
+  var fala=tipo==='pregacao'||tipo==='gravacao',lim=fala?45*60:20*60; /* arquivo muito comprido não cabe na memória do aparelho */
+  if(!dur||dur>lim||!window.Worker||!window.WebAssembly)return null;
   var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
   var taxa=fala?24000:44100,buf=await new AC(1,1,taxa).decodeAudioData(await f.arrayBuffer());
   var est=!fala&&buf.numberOfChannels>1,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):null;
-  var w=new Worker('radio-mp3-worker.js?v=2');
+  var w=new Worker('radio-mp3-worker.js?v=3');
   try{
     var blob=await new Promise(function(ok,erro){
-      var P=1152*200,i=0;
+      var P=taxa*8,i=0;
       function manda(){
         if(i>=L.length){w.postMessage({fim:1});return;}
         var e=L.slice(i,i+P),d=null;
         if(est)d=R.slice(i,i+P);else if(R)for(var k=0;k<e.length;k++)e[k]=(e[k]+R[i+k])/2;
-        i+=P;w.postMessage({e:e,d:d});prog(Math.min(100,Math.round(i/L.length*100)));
+        i+=P;w.postMessage({e:e,d:d},d?[e.buffer,d.buffer]:[e.buffer]);prog(Math.min(100,Math.round(i/L.length*100)));
       }
-      w.onmessage=function(m){if(m.data.pronto)ok(m.data.pronto);else manda();};
+      w.onmessage=function(m){if(m.data.erro)erro(new Error(m.data.erro));else if(m.data.pronto)ok(m.data.pronto);else manda();};
       w.onerror=function(e){erro(e);};
-      w.postMessage({inicio:1,canais:est?2:1,taxa:taxa,kbps:fala?48:112});manda();
+      w.postMessage({inicio:1,canais:est?2:1,taxa:taxa,kbps:fala?48:96});manda();manda(); /* dois pedaços adiantados: o conversor nunca fica parado */
     });
-    /* confere o som: se a versão leve saiu muda ou muito mais baixa, vai o arquivo original */
-    var volta=await new AC(1,1,8000).decodeAudioData(await blob.arrayBuffer());
-    if(radVolume(volta)<radVolume(buf)*.4)throw new Error('a versão leve saiu sem som');
+    /* confere o som do primeiro minuto: se a versão leve saiu muda ou muito mais baixa, vai o arquivo original */
+    var seg=Math.min(60,buf.duration),volta=await new AC(1,1,8000).decodeAudioData(await blob.slice(0,Math.ceil(seg*(fala?6000:12000))).arrayBuffer());
+    if(radVolume(volta)<radVolume(buf,seg)*.4)throw new Error('a versão leve saiu sem som');
     return {blob:blob,dur:buf.duration};
   }finally{w.terminate();}
 }
@@ -61,12 +60,16 @@ async function radEnvia(blob,nome,prog){
 }
 var RAD_AUDIO=/\.(mp3|m4a|aac|wav|ogg|opus|flac|wma|mp4|webm|3gp)$/i;
 /* a pasta onde o arquivo está vira a playlist (igual na rádio paga) */
-function radPasta(f){var p=(f.webkitRelativePath||'').split('/');return p.length>1?p[p.length-2].replace(/_+/g,' ').trim():'';}
-/* já é leve? Então sobe direto, sem converter: é a parte mais demorada no celular */
+function radLimpa(t){return t.replace(/_+/g,' ').replace(/\s+/g,' ').trim();}
+function radPasta(f){if(f._pasta!==undefined)return f._pasta;var p=(f.webkitRelativePath||'').split('/');return p.length>1?radLimpa(p[p.length-2]):'';}
+function radNomeDe(f){return radLimpa(f.name.replace(/\.[^.]+$/,''));}
+function radChave(lst,nome){return (lst||'')+'/'+nome;}
+function radTem(){var t={};radLista().forEach(function(x){if(!OBPCRadio.muda(x))t[radChave(x.lista,x.nome0||x.nome)]=1;});return t;}
+/* já é leve? Então sobe direto, sem converter */
 function radPrecisaLeve(f,tipo,dur){
   if(/^video\//.test(f.type)||!/\.(mp3|m4a|aac)$/i.test(f.name))return true;
   var fala=tipo==='pregacao'||tipo==='gravacao';
-  return dur>0&&f.size*8/dur/1000>(fala?80:200);
+  return dur>0&&f.size*8/dur/1000>(fala?72:140);
 }
 /* formato que nem todo celular toca (ogg, wma, vídeo...): a nuvem entrega em MP3 */
 function radUrl(u){return /\.(mp3|m4a|aac)$/i.test(u)?u:u.replace(/\.[a-z0-9]+$/i,'')+'.mp3';}
@@ -75,152 +78,276 @@ function radFila(n){var uso=0,esp=[];return async function(fn){
   if(uso>=n)await new Promise(function(ok){esp.push(ok);});else uso++;
   try{return await fn();}finally{if(esp.length)esp.shift()();else uso--;}
 };}
-var _radFalhas=[]; /* o que não entrou, para o botão "Tentar de novo" */
-function radDeNovo(){var f=_radFalhas;_radFalhas=[];radSobe(f);}
-function radEscolheu(inp,pasta){
-  var fs=[].slice.call(inp.files||[]);inp.value='';
-  if(pasta)fs=fs.filter(function(f){return RAD_AUDIO.test(f.name);}).sort(function(a,b){return a.webkitRelativePath.localeCompare(b.webkitRelativePath,'pt-BR',{numeric:true});});
-  if(!fs.length){if(pasta)radInfo('Não achei músicas nessa pasta.');return;}
-  return radSobe(fs);
+
+/* ---- escolher ou arrastar ---- */
+function radEscolheu(inp){var fs=[].slice.call(inp.files||[]);inp.value='';if(fs.length)radRevisa(fs);}
+/* pastas soltas na página: lê tudo o que tem dentro, também as pastas dentro de pastas */
+async function radSoltou(dt){
+  var es=[].map.call(dt.items||[],function(i){return i.kind==='file'&&i.webkitGetAsEntry?i.webkitGetAsEntry():null;}).filter(Boolean),soltos=[].slice.call(dt.files||[]),out=[];
+  if(!es.length)return soltos;
+  function arquivo(e,pasta){return new Promise(function(ok){e.file(function(f){f._pasta=pasta;out.push(f);ok();},ok);});}
+  async function anda(e,pasta){
+    if(e.isFile)return arquivo(e,pasta);
+    var r=e.createReader(),nome=radLimpa(e.name);
+    for(;;){var l=await new Promise(function(ok){r.readEntries(ok,function(){ok([]);});});if(!l.length)break;for(var i=0;i<l.length;i++)await anda(l[i],nome);} /* o navegador entrega de 100 em 100 */
+  }
+  for(var i=0;i<es.length;i++)await anda(es[i],'');
+  return out;
 }
-async function radSobe(fs){
-  if(!fs.length)return;
-  if(_radOcup){showToast('Espere terminar o envio atual.');return;}
-  var tipo=document.getElementById('rad-tipo').value,bt=document.getElementById('rad-bt'),barra=document.getElementById('rad-barra'),dn=document.getElementById('rad-denovo');
-  var falhas=[],certo=0,repetidas=0,pct=fs.map(function(){return 0;}),faz={},vez={},ultima=0,salva=Promise.resolve(),visto={};
-  _radOcup=true;_radFalhas=[];_dbEnvios++;bt.disabled=true;dn.style.display='none';barra.style.display='block';
-  /* tela acesa: se o celular apaga a tela, o envio para */
-  var trava=null,fim=false;
-  function acende(){if(!document.hidden&&!fim)try{navigator.wakeLock.request('screen').then(function(l){if(fim)l.release();else trava=l;},function(){});}catch(e){}}
-  acende();document.addEventListener('visibilitychange',acende);
-  function mostra(){
-    var s=0;pct.forEach(function(p){s+=p;});barra.firstChild.style.width=Math.round(s/fs.length)+'%';
-    var a=Object.keys(faz).map(function(i){return faz[i];});
-    radInfo((certo+repetidas+falhas.length)+' de '+fs.length+' prontas. '+(a.length?a.join(' · ')+'. ':'')+'Não feche esta página.');
+(function(){
+  var cx=document.getElementById('aba-rad');if(!cx)return;
+  function temArquivo(e){return e.dataTransfer&&[].indexOf.call(e.dataTransfer.types||[],'Files')>=0;}
+  function aqui(){return cx.classList.contains('on');}
+  var alvo=document.getElementById('rad-solte'),t=null;
+  /* vale soltar em qualquer lugar da tela da rádio */
+  document.addEventListener('dragover',function(e){if(!aqui()||!temArquivo(e))return;e.preventDefault();alvo.classList.add('em');clearTimeout(t);t=setTimeout(function(){alvo.classList.remove('em');},250);});
+  document.addEventListener('drop',function(e){if(!aqui()||!temArquivo(e))return;e.preventDefault();alvo.classList.remove('em');radInfo('Lendo as pastas…');radSoltou(e.dataTransfer).then(function(fs){radInfo('');radRevisa(fs);});});
+})();
+
+/* ---- conferir antes de enviar: uma linha por pasta ---- */
+var _radRev=null;
+function radAdivinha(nome,fs){
+  if(/vinheta|chamada/i.test(nome)||fs.length&&fs.every(function(f){return /^(vinheta|chamada)/i.test(f.name);}))return 'vinheta';
+  if(/an[uú]ncio|propaganda|comercia[li]|patroc/i.test(nome))return 'anuncio';
+  return /serm[aãoõ]|prega|palavra|mensage|miss[aãoõ]|conselho|estudo|devocional/i.test(nome)?'pregacao':'musica';
+}
+function radRevisa(fs){
+  var g={},ordem=[],tem=radTem();
+  fs.forEach(function(f){
+    if(/^(\.|desktop\.ini|thumbs\.db)/i.test(f.name)||/\.(jpe?g|png|gif|bmp|webp|txt|ini|db|m3u8?|pls|nfo|url|lnk|cue|pdf|docx?)$/i.test(f.name))return;
+    var p=radPasta(f),x=g[p];if(!x){x=g[p]={nome:p,fs:[],vazios:0,tem:0,estranhos:0,mb:0};ordem.push(x);}
+    if(!/^audio\//.test(f.type)&&!RAD_AUDIO.test(f.name)&&!/\.(zip|rar|7z)$/i.test(f.name)){x.estranhos++;return;}
+    if(f.size<200){x.vazios++;return;}
+    x.fs.push(f);if(tem[radChave(p,radNomeDe(f))])x.tem++;else x.mb+=f.size/1048576;
+  });
+  ordem=ordem.filter(function(x){return x.fs.length||x.vazios;});
+  if(!ordem.length){radInfo('Não achei músicas aí. Vale MP3, M4A, WAV e outros arquivos de som.');return;}
+  ordem.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR',{numeric:true});});
+  ordem.forEach(function(x){x.fs.sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR',{numeric:true});});x.tipo=radAdivinha(x.nome,x.fs);});
+  _radRev=(_radRev||[]).concat(ordem);rndRadRev();
+  document.getElementById('rad-rev').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function radMb(m){return m>=1000?(m/1024).toFixed(1).replace('.',',')+' GB':Math.max(1,Math.round(m))+' MB';}
+function rndRadRev(){
+  var c=document.getElementById('rad-rev');if(!_radRev){c.innerHTML='';return;}
+  var n=0,mb=0;_radRev.forEach(function(x){if(x.fora)return;n+=x.fs.length-x.tem;mb+=x.mb;});
+  c.innerHTML='<div class="rdx-rev"><b class="rdx-rt">Confira e toque em Enviar</b>'+_radRev.map(function(x,i){
+    var novas=x.fs.length-x.tem,d=[novas+(novas===1?' nova':' novas')];if(x.mb)d.push(radMb(x.mb));if(x.tem)d.push(x.tem+' já na rádio');if(x.vazios)d.push(x.vazios+(x.vazios>1?' vazios, ficam de fora':' vazio, fica de fora'));if(x.estranhos)d.push(x.estranhos+' que não é som');
+    return '<div class="rdx-rl'+(x.fora?' fora':'')+'"><input type="checkbox" aria-label="Enviar '+radEsc(x.nome||'arquivos soltos')+'" '+(x.fora?'':'checked ')+'onchange="_radRev['+i+'].fora=!this.checked;rndRadRev()"><span class="rdx-rn"><input value="'+radEsc(x.nome)+'" placeholder="Sem playlist (músicas avulsas)" aria-label="Nome da playlist" onchange="radRevNome('+i+',this.value)"><small>'+d.join(' · ')+'</small></span><select aria-label="O que é" onchange="_radRev['+i+'].tipo=this.value">'+radTipos(x.tipo)+'</select></div>';
+  }).join('')+'<div class="rad-bts"><button class="btn bs" onclick="radManda()" '+(n?'':'disabled')+'>Enviar '+n+(n===1?' arquivo':' arquivos')+(mb?' ('+radMb(mb)+')':'')+'</button><button class="btn bd" onclick="_radRev=null;rndRadRev()">Cancelar</button></div></div>';
+}
+function radTipos(v){return Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===v?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('');}
+function radRevNome(i,n){
+  var x=_radRev[i],tem=radTem();x.nome=n=radLimpa(n);x.tem=0;x.mb=0;
+  x.fs.forEach(function(f){f._pasta=n;if(tem[radChave(n,radNomeDe(f))])x.tem++;else x.mb+=f.size/1048576;});rndRadRev();
+}
+function radManda(){
+  var novos=[];_radRev.forEach(function(x){if(!x.fora)x.fs.forEach(function(f){novos.push({f:f,lista:x.nome,nome:radNomeDe(f),tipo:x.tipo});});});
+  _radRev=null;rndRadRev();radSobe(novos);
+}
+
+/* ---- enviar: vários ao mesmo tempo, e dá para acrescentar mais enquanto envia ---- */
+var _rs=null,RAD_CEL=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+var _radPrep=radFila(RAD_CEL?1:Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1))),_radRede=radFila(RAD_CEL?2:4);
+function radSobe(novos){
+  var tem=radTem();
+  if(!_rs){
+    _rs={it:[],novas:[],vez:{},salva:Promise.resolve(),ini:Date.now(),corre:0,ult:0,feitoMb:0,trava:null};
+    _dbEnvios++;document.getElementById('rad-denovo').style.display='none';document.getElementById('rad-barra').style.display='block';
+    radAcende();document.addEventListener('visibilitychange',radAcende); /* tela acesa: se o celular apaga a tela, o envio para */
+    _rs.relogio=setInterval(radMostra,400);_rs.guarda=setInterval(radGuardaNovas,40000);
   }
-  /* dois envios ao mesmo tempo no celular e três no computador; converte um por vez (celular) ou dois */
-  var cel=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),filaPrep=radFila(cel?1:2),filaEnvio=radFila(cel?2:3),filaTudo=radFila(cel?3:5);
-  function guarda(i,item){ /* uma por vez e na ordem escolhida; se a internet cair no meio, o que já subiu fica */
-    var p=salva.then(async function(){
-      var l=radLista().filter(function(x){return !(OBPCRadio.muda(x)&&x.nome0===item.nome0);}),pos=l.length; /* a que estava sem som sai */
-      for(var k=0;k<l.length;k++)if(vez[l[k].url]>i){pos=k;break;}
-      item.ts=ultima=Math.max(Date.now(),ultima+1);vez[item.url]=i;l.splice(pos,0,item);
-      if(!await DB.s('radio_lista',l)){
-        await new Promise(function(ok){setTimeout(ok,4000);});
-        if(!await DB.s('radio_lista',radLista()))throw new Error('subiu, mas não salvou na lista');
-      }
-    });
-    salva=p.catch(function(){});return p;
+  _rs.it.forEach(function(x){if(x.est!=='erro')tem[radChave(x.lista,x.nome)]=1;});
+  novos.forEach(function(x){var k=radChave(x.lista,x.nome);x.p=0;x.erro='';x.est=tem[k]?'tem':'espera';tem[k]=1;x.i=_rs.it.length;_rs.it.push(x);}); /* se parou no meio, é só mandar tudo de novo: o que já subiu é pulado */
+  var n=Math.min((RAD_CEL?3:8)-_rs.corre,Math.max(_rs.corre?0:1,_rs.it.filter(function(x){return x.est==='espera';}).length));
+  while(n-->0){_rs.corre++;radCorre();}
+}
+function radAcende(){if(!_rs||document.hidden)return;var r=_rs;try{navigator.wakeLock.request('screen').then(function(l){if(_rs===r)r.trava=l;else l.release();},function(){});}catch(e){}}
+async function radCorre(){
+  for(;;){
+    var x=_rs.it.find(function(y){return y.est==='espera';});if(!x)break;
+    x.est='abre';
+    try{await radUma(x);x.est='ok';_rs.feitoMb+=x.f.size/1048576;}
+    catch(e){x.est='erro';x.erro=e&&e.name==='NotReadableError'?'o aparelho não deixou ler o arquivo':e&&e.message||'erro';}
+    if(_rs.novas.length>=25)radGuardaNovas();
   }
-  async function uma(f,i){
-    var nome=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim(),curto=nome.length>32?nome.slice(0,30)+'…':nome,lst=radPasta(f),chave=lst+'/'+nome;
-    /* se parou no meio, é só escolher tudo de novo: o que já subiu é pulado */
-    if(visto[chave]||radLista().some(function(x){return x.nome0===nome&&(x.lista||'')===lst&&!OBPCRadio.muda(x);})){repetidas++;pct[i]=100;mostra();return;}
-    visto[chave]=1;
-    try{
-      if(/\.(zip|rar|7z)$/i.test(f.name))throw new Error('é um arquivo compactado: abra ele nos Downloads, toque em Extrair e envie as músicas');
-      if(!/^audio\//.test(f.type)&&!RAD_AUDIO.test(f.name))throw new Error('não é música');
-      if(!f.size)throw new Error('arquivo vazio: o download não terminou, baixe de novo');
-      var dur=await radDuracao(f),leve=null;
-      if(radPrecisaLeve(f,tipo,dur))await filaPrep(async function(){
-        faz[i]='Preparando '+curto;mostra();
-        try{leve=await radLeve(f,tipo,dur,function(p){pct[i]=p*.4;faz[i]='Preparando '+curto+' '+p+'%';mostra();});}catch(e){console.warn('rádio: não deu para deixar leve',e);}
-        delete faz[i];
-      });
-      var corpo=f;if(leve&&(leve.blob.size<f.size||/^video\//.test(f.type))){corpo=leve.blob;dur=leve.dur;}
-      if(corpo.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB');
-      var base=pct[i],j=await filaEnvio(function(){
-        faz[i]='Enviando '+curto;mostra();
-        return radEnvia(corpo,corpo===f?f.name:nome+'.mp3',function(p){pct[i]=base+p*(100-base)/100*.98;faz[i]=p>=100?'Guardando '+curto:'Enviando '+curto+' '+p+'%';mostra();});
-      });
-      dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
-      await guarda(i,{ok:1,url:radUrl(j.secure_url),nome:nome,nome0:nome,lista:lst,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100});
-      certo++;delete faz[i];pct[i]=100;mostra();rndRad();
-    }catch(e){delete visto[chave];falhas.push({f:f,t:nome+' ('+(e&&e.name==='NotReadableError'?'o aparelho não deixou ler o arquivo':e&&e.message||'erro')+')'});delete faz[i];pct[i]=100;mostra();}
-  }
-  mostra();
-  await Promise.all(fs.map(function(f,i){return filaTudo(function(){return uma(f,i);});}));
-  fim=true;document.removeEventListener('visibilitychange',acende);try{trava.release();}catch(e){}
-  _radOcup=false;_dbEnvios--;bt.disabled=false;barra.style.display='none';
-  _radFalhas=falhas.map(function(x){return x.f;});dn.style.display=falhas.length?'':'none';
-  radInfo((certo?certo+(certo>1?' arquivos entraram':' arquivo entrou')+' na rádio. ':'')+(repetidas?repetidas+(repetidas>1?' já estavam':' já estava')+' na rádio. ':'')+(falhas.length?'Não entrou: '+falhas.map(function(x){return x.t;}).join('; ')+'.':''));
+  if(!--_rs.corre)radAcaba();
+}
+async function radUma(x){
+  var f=x.f,leve=null;
+  if(/\.(zip|rar|7z)$/i.test(f.name))throw new Error('é um arquivo compactado: abra, extraia e envie as músicas');
+  var dur=await radDuracao(f);
+  if(radPrecisaLeve(f,x.tipo,dur))await _radPrep(async function(){
+    x.est='prep';
+    try{leve=await radLeve(f,x.tipo,dur,function(p){x.p=p*.4;});}catch(e){console.warn('rádio: não deu para deixar leve',f.name,e);}
+  });
+  var corpo=f;if(leve&&(leve.blob.size<f.size||/^video\//.test(f.type))){corpo=leve.blob;dur=leve.dur;}
+  if(corpo.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB');
+  var base=x.p=leve?40:0;x.est=x.est==='prep'?'fila':x.est;
+  var j=await _radRede(function(){x.est='envia';return radEnvia(corpo,corpo===f?f.name:x.nome+'.mp3',function(p){x.p=base+p*(100-base)/100;});});
+  dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
+  var item={ok:1,url:radUrl(j.secure_url),nome:x.nome,tipo:x.tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:_rs.ult=Math.max(Date.now(),_rs.ult+1)};
+  if(x.lista)item.lista=x.lista;
+  _rs.vez[item.url]=x.i;_rs.novas.push(item);x.p=100;
+}
+/* salva de tempos em tempos, e não a cada música: com centenas de arquivos a lista fica grande */
+function radGuardaNovas(){
+  var r=_rs;if(!r)return Promise.resolve(true);
+  return r.salva=r.salva.then(async function(){
+    var nv=r.novas;if(!nv.length)return true;r.novas=[];
+    var nomes={};nv.forEach(function(x){nomes[x.nome]=1;});
+    var l=radLista().filter(function(x){return !(OBPCRadio.muda(x)&&nomes[x.nome0||x.nome]);}); /* a que estava sem som sai */
+    nv.forEach(function(x){var i=r.vez[x.url],pos=l.length;for(var k=0;k<l.length;k++)if(r.vez[l[k].url]>i){pos=k;break;}l.splice(pos,0,x);});
+    for(var n=0;n<3;n++){if(await DB.s('radio_lista',l)){rndRad();return true;}await new Promise(function(ok){setTimeout(ok,4000);});l=radLista();}
+    r.novas=nv.filter(function(x){return !radLista().some(function(y){return y.url===x.url;});}).concat(r.novas);return false;
+  });
+}
+function radMostra(){
+  var r=_rs;if(!r)return;
+  var n={},s=0,falta=0,at=[];r.it.forEach(function(x){n[x.est]=(n[x.est]||0)+1;var fim=x.est==='ok'||x.est==='tem'||x.est==='erro';s+=fim?100:x.p;if(!fim){falta+=x.f.size/1048576*(1-x.p/100);if(x.est!=='espera')at.push(x);}});
+  var fim=(n.ok||0)+(n.tem||0)+(n.erro||0),andou=r.feitoMb,seg=(Date.now()-r.ini)/1000;at.forEach(function(x){andou+=x.f.size/1048576*x.p/100;});
+  document.getElementById('rad-barra').firstChild.style.width=s/r.it.length+'%';
+  var resta=seg>15&&andou>5?falta/(andou/seg):0;
+  radInfo(fim+' de '+r.it.length+' prontos'+(n.erro?', '+n.erro+' não entraram':'')+(resta?'. Falta cerca de '+(resta<90?'1 minuto':resta<5400?Math.round(resta/60)+' minutos':(resta/3600).toFixed(1).replace('.',',')+' horas'):'')+'. Não feche esta página.');
+  document.getElementById('rad-ativos').innerHTML=at.map(function(x){return '<div class="rdx-at"><span>'+radEsc(x.nome)+'</span><small>'+({abre:'Abrindo',prep:'Preparando',fila:'Na fila',envia:x.p>=100?'Guardando':'Enviando'}[x.est]||'')+'</small><i style="width:'+Math.round(x.p)+'%"></i></div>';}).join('');
+}
+async function radAcaba(){
+  var r=_rs,salvou=await radGuardaNovas();
+  if(r.corre||r!==_rs)return; /* entraram mais arquivos enquanto salvava */
+  clearInterval(r.relogio);clearInterval(r.guarda);_rs=null;_dbEnvios--;
+  document.removeEventListener('visibilitychange',radAcende);try{r.trava.release();}catch(e){}
+  var c=function(e){return r.it.filter(function(x){return x.est===e;});},ok=c('ok').length,tem=c('tem').length,er=c('erro');
+  _radFalhas=er.map(function(x){return {f:x.f,lista:x.lista,nome:x.nome,tipo:x.tipo};});
+  document.getElementById('rad-denovo').style.display=er.length?'':'none';document.getElementById('rad-barra').style.display='none';document.getElementById('rad-ativos').innerHTML='';
+  radInfo((ok?ok+(ok>1?' arquivos entraram':' arquivo entrou')+' na rádio. ':'')+(tem?tem+(tem>1?' já estavam':' já estava')+' na rádio. ':'')+(er.length?'Não entrou: '+er.slice(0,8).map(function(x){return x.nome+' ('+x.erro+')';}).join('; ')+(er.length>8?' e mais '+(er.length-8):'')+'. ':'')+(salvou?'':'A internet caiu antes de salvar a lista: envie de novo os últimos.'));
   rndRad();
 }
+var _radFalhas=[]; /* o que não entrou, para o botão "Tentar de novo" */
+function radDeNovo(){var f=_radFalhas;_radFalhas=[];if(f.length)radSobe(f);}
+
+/* ---- a lista ---- */
 function radAcha(ts){var l=radLista();for(var i=0;i<l.length;i++)if(l[i].ts===ts)return {l:l,i:i,x:l[i]};return null;}
 async function radGrava(l){rndRadCom(l);var r=await DB.s('radio_lista',l);rndRad();return r;}
 function radTipo(ts,t){var o=radAcha(ts);if(!o)return;o.x.tipo=t;radGrava(o.l);}
-function radNome(ts,n){var o=radAcha(ts);n=n.trim();if(!o||!n||n===o.x.nome)return;o.x.nome=n;radGrava(o.l);}
-function radMove(ts,d){var o=radAcha(ts);if(!o)return;var j=o.i+d;if(j<0||j>=o.l.length)return;o.l[o.i]=o.l[j];o.l[j]=o.x;radGrava(o.l);}
-async function radApaga(ts){
+function radNome(ts,n){var o=radAcha(ts);n=n.trim();if(!o||!n||n===o.x.nome)return;if(!o.x.nome0)o.x.nome0=o.x.nome;o.x.nome=n;radGrava(o.l);}
+function radMove(ts,d){
+  var o=radAcha(ts);if(!o)return;var j=o.i+d;while(o.l[j]&&(o.l[j].lista||'')!==(o.x.lista||''))j+=d; /* troca com a vizinha da mesma playlist */
+  if(!o.l[j])return;o.l[o.i]=o.l[j];o.l[j]=o.x;radGrava(o.l);
+}
+async function radTira(l,fora){
+  if(!await radGrava(l))return;
+  var f=await mappApagaCloud(fora.map(function(x){return x.url;}));showToast(f.length?'Saiu da rádio, mas '+(f.length>1?f.length+' arquivos ficaram':'o arquivo ficou')+' na nuvem.':fora.length>1?'Apagadas da rádio.':'Apagada da rádio.');
+}
+function radApaga(ts){
   var o=radAcha(ts);if(!o||!confirm('Tirar "'+o.x.nome+'" da rádio e apagar da nuvem?'))return;
-  o.l.splice(o.i,1);
-  if(await radGrava(o.l)){var f=await mappApagaCloud([o.x.url]);showToast(f.length?'Saiu da rádio, mas o arquivo ficou na nuvem.':'Apagada da rádio.');}
+  o.l.splice(o.i,1);radTira(o.l,[o.x]);
 }
-async function radSalvaCfg(){
-  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3,fora:[].concat(radCfg().fora||[]),paga:document.getElementById('rad-paga').value==='1'};
-  return radGravaCfg(c);
+function radOpcao(id,v){document.getElementById(id).value=String(v);}
+function radSalvaCfg(){
+  function v(i){return document.getElementById(i).value;}
+  return radGravaCfg({misturar:v('rad-mist')==='1',vinheta:+v('rad-cada'),anuncio:+v('rad-anuncio'),palavra:+v('rad-palavra')||4,hora:+v('rad-hora'),tempo:+v('rad-tempo'),fora:[].concat(radCfg().fora||[]),paga:v('rad-paga')==='1'});
 }
-async function radGravaCfg(c){
-  if(await DB.s('radio_cfg',c))showToast('Programação salva.');rndRad();
-}
-function radListas(l){var n=[];l.forEach(function(x){var k=x.lista||'';if(n.indexOf(k)<0)n.push(k);});return n;}
+async function radGravaCfg(c){if(await DB.s('radio_cfg',c))showToast('Programação salva.');rndRad();}
+function radListas(l){var n=[];l.forEach(function(x){var k=x.lista||'';if(n.indexOf(k)<0)n.push(k);});return n.sort(function(a,b){return !a?-1:!b?1:a.localeCompare(b,'pt-BR',{numeric:true});});}
+/* as playlists são chamadas pela posição (os nomes podem ter aspas) */
+var _radPl=[],_radAberta={},_radBusca='';
 function radLiga(i,sim){
-  var nome=radListas(OBPCRadio.tudo(radLista()))[i],c=Object.assign({},radCfg()),f=[].concat(c.fora||[]).filter(function(x){return x!==nome;});
+  var nome=_radPl[i],c=Object.assign({},radCfg()),f=[].concat(c.fora||[]).filter(function(x){return x!==nome;});
   if(!sim)f.push(nome);c.fora=f;radGravaCfg(c);
 }
+function radAbre(i){_radAberta[_radPl[i]]=!_radAberta[_radPl[i]];rndRad();}
+function radTipoPl(i,t){var l=radLista();l.forEach(function(x){if((x.lista||'')===_radPl[i])x.tipo=t;});radGrava(l);}
+function radApagaPl(i){
+  var n=_radPl[i],l=radLista(),fora=l.filter(function(x){return (x.lista||'')===n;});
+  if(!fora.length||!confirm('Apagar a playlist "'+(n||'Músicas avulsas')+'" inteira, com '+fora.length+' arquivos? Não dá para desfazer.'))return;
+  radTira(l.filter(function(x){return (x.lista||'')!==n;}),fora);
+}
+function radProcura(v){_radBusca=v;rndRad();}
+/* ouvir ali mesmo, sem sair do painel */
+function radToca(ts){
+  var a=document.getElementById('rad-som'),o=radAcha(ts);if(!o)return;
+  if(a.dataset.ts===String(ts)&&!a.paused){a.pause();return;}
+  a.dataset.ts=ts;a.src=o.x.url;a.play().catch(function(){showToast('Não consegui tocar este arquivo.');});
+}
+function radTocaUi(){var a=document.getElementById('rad-som');document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!a.paused&&b.dataset.ts===a.dataset.ts;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Ouvir');});}
+['play','pause','ended'].forEach(function(t){document.getElementById('rad-som').addEventListener(t,radTocaUi);});
 function rndRad(){rndRadCom(radLista());}
+function radSemAcento(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function rndRadCom(l){
   var c=document.getElementById('lista-rad');if(!c)return;
-  var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0,t=OBPCRadio.tudo(l);t.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
-  document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);document.getElementById('rad-paga').value=cfg.paga?'1':'0';document.getElementById('rad-qual').textContent=cfg.paga?'O site está tocando a rádio paga.':'O site está tocando esta rádio.';
-  document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
-  var ls=radListas(t),fora=[].concat(cfg.fora||[]);
-  document.getElementById('rad-listas').innerHTML=ls.length<2&&!ls[0]?'':ls.map(function(n,i){
-    var it=t.filter(function(x){return (x.lista||'')===n;}),s=0;it.forEach(function(x){s+=x.dur;});
-    return '<label class="rad-pl"><input type="checkbox" '+(fora.indexOf(n)<0?'checked ':'')+'onchange="radLiga('+i+',this.checked)"> <b>'+radEsc(n||'Músicas avulsas')+'</b> <span>'+it.length+' · '+radTempo(s)+'</span></label>';
-  }).join('');
+  var cfg=radCfg(),k=OBPCRadio.conf(cfg),total=0,mb=0,t=OBPCRadio.tudo(l);t.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
+  radOpcao('rad-mist',k.mist?1:0);radOpcao('rad-cada',k.vinheta);radOpcao('rad-anuncio',k.anuncio);radOpcao('rad-palavra',k.palavra);radOpcao('rad-hora',k.hora);radOpcao('rad-tempo',k.tempo);radOpcao('rad-paga',cfg.paga?1:0);
+  document.getElementById('rad-qual').textContent=cfg.paga?'O site está tocando a rádio paga':'';
+  document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' · '+radMb(mb)+' na nuvem':'Nenhuma música ainda';
   radNoAr(l);
-  c.innerHTML=l.map(function(x,i){
-    return '<div class="card rad-item"><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)"><div class="rad-lin"><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+
-      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+(x.lista?' · '+radEsc(x.lista):'')+(OBPCRadio.muda(x)?' · <b>Sem som. Envie este arquivo de novo.</b>':'')+'</span>'+
-      '<a class="btn bs bsm" href="'+radEsc(x.url)+'" target="_blank" rel="noopener">Ouvir</a>'+
-      (mist?'':'<button class="btn bsm rad-mv" '+(i?'':'disabled ')+'onclick="radMove('+x.ts+',-1)">Subir</button><button class="btn bsm rad-mv" '+(i<l.length-1?'':'disabled ')+'onclick="radMove('+x.ts+',1)">Descer</button>')+
-      '<button class="btn bd bsm" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
-  }).join('');
+  var at=document.activeElement;if(at&&c.contains(at)&&at.tagName==='INPUT'&&at.type!=='checkbox')return; /* está digitando um nome: não refaz a lista embaixo do cursor */
+  var fora=[].concat(cfg.fora||[]),q=radSemAcento(_radBusca).trim();_radPl=radListas(l);
+  c.innerHTML=_radPl.map(function(n,i){
+    var it=l.filter(function(x){return (x.lista||'')===n;}),s=0,tipos={},ach=q?it.filter(function(x){return radSemAcento(x.nome+' '+n).indexOf(q)>=0;}):it;
+    if(q&&!ach.length)return '';
+    it.forEach(function(x){s+=x.dur;tipos[x.tipo]=1;});tipos=Object.keys(tipos);
+    var ab=!!q||!!_radAberta[n]||_radPl.length===1,on=fora.indexOf(n)<0;
+    return '<section class="rdx-lista'+(on?'':' off')+'"><div class="rdx-cab"><label class="rdx-ch"><input type="checkbox" '+(on?'checked ':'')+'onchange="radLiga('+i+',this.checked)"><span>'+(on?'No ar':'Fora')+'</span></label>'+
+      '<button class="rdx-tit" aria-expanded="'+ab+'" onclick="radAbre('+i+')"><b>'+radEsc(n||'Músicas avulsas')+'</b><small>'+it.length+(it.length>1?' arquivos':' arquivo')+' · '+radTempo(s)+'</small></button>'+
+      '<select aria-label="O que é esta playlist" onchange="radTipoPl('+i+',this.value)">'+(tipos.length>1?'<option value="" selected disabled>Vários tipos</option>':'')+radTipos(tipos.length>1?'':tipos[0])+'</select>'+
+      '<button class="btn bd bsm" onclick="radApagaPl('+i+')">Apagar playlist</button></div>'+
+      (ab?'<div class="rdx-its">'+ach.map(function(x){
+        return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" aria-label="Ouvir" onclick="radToca('+x.ts+')"></button><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)">'+
+          (OBPCRadio.muda(x)?'<b class="rdx-mudo">Sem som, envie de novo</b>':'')+'<span class="rdx-dur">'+radTempo(x.dur)+'</span><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+radTipos(x.tipo)+'</select>'+
+          (k.mist?'':'<button class="rdx-mv" aria-label="Subir" onclick="radMove('+x.ts+',-1)">&#8593;</button><button class="rdx-mv" aria-label="Descer" onclick="radMove('+x.ts+',1)">&#8595;</button>')+
+          '<button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div>';
+      }).join('')+'</div>':'')+'</section>';
+  }).join('')||(q?'<p class="rdx-nada">Nada encontrado com esse nome.</p>':'');
+  radTocaUi();
 }
-/* ---- falar ao vivo (radio-aovivo.js) ---- */
+/* hora certa: ouvir como fica */
+function radOuveHora(bt,comTempo){
+  var a=document.getElementById('rad-som');bt.disabled=true;
+  OBPCVoz.monta(Date.now(),comTempo).then(function(v){a.dataset.ts='hora';a.src=URL.createObjectURL(v.blob);showToast(v.texto);return a.play();}).catch(function(){showToast('Não consegui montar a hora certa. Veja a internet.');}).then(function(){bt.disabled=false;});
+}
+/* ---- mesa de estúdio: ao vivo e gravação (radio-aovivo.js) ---- */
+var RAD_LEDS=24;
+document.getElementById('rad-nivel').innerHTML=new Array(RAD_LEDS+1).join('<i></i>');
+function radNivel(v){var n=Math.round(Math.min(1,Math.sqrt(v)*1.15)*RAD_LEDS);[].forEach.call(document.getElementById('rad-nivel').children,function(e,i){e.className=i<n?'on':'';});}
+/* modo: '' parado | 'vivo' no ar | 'grava' gravando */
+function radMesa(modo,seg){
+  var m=document.getElementById('rad-mesa');m.classList.toggle('vivo',modo==='vivo');m.classList.toggle('grava',modo==='grava');
+  document.getElementById('rad-vivo-t').textContent=modo==='vivo'?'Encerrar':'Falar ao vivo';document.getElementById('rad-grv-t').textContent=modo==='grava'?'Parar':'Gravar mensagem';
+  document.getElementById('rad-cron').textContent=radCron(seg||0);if(!modo)radNivel(0);
+}
+function radCron(s){s=Math.floor(s);return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);}
+function radSt(t){document.getElementById('rad-vivo-st').textContent=t;}
+function radMicErro(e,q){return e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':e&&e.name==='NotFoundError'?'Não achei microfone neste aparelho. Ligue um microfone e tente de novo.':q+(e&&e.message||'erro')+'.';}
 function radVivo(){
-  var bt=document.getElementById('rad-vivo'),st=document.getElementById('rad-vivo-st'),nv=document.getElementById('rad-nivel');
   if(OBPCAoVivo.falando()){if(confirm('Encerrar o ao vivo?'))OBPCAoVivo.parar();return;}
-  function solta(t){_dbEnvios--;bt.textContent='Falar ao vivo';bt.classList.remove('bd');bt.classList.add('bs');nv.style.display='none';st.textContent=t;}
-  if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
+  if(OBPCAoVivo.gravando()){showToast('Pare a gravação primeiro.');return;}
   if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
+  if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
   if(!radLargaGravacao())return;
-  _dbEnvios++;st.textContent='Ligando o microfone. Toque em Permitir se o aparelho perguntar.';
+  document.getElementById('rad-som').pause();
+  function solta(t){_dbEnvios--;radMesa('');radSt(t);}
+  _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.falar(function(s){
     if(s.fim){solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');if(s.blob)radOuve(s.blob,'Ao vivo');return;}
-    nv.firstChild.style.width=Math.min(100,Math.round(s.nivel*140))+'%';
-    st.textContent=!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'NO AR há '+radTempo(s.seg)+'. Deixe esta tela aberta e acesa.';
-  }).then(function(){bt.textContent='Encerrar o ao vivo';bt.classList.remove('bs');bt.classList.add('bd');nv.style.display='block';},function(e){
-    solta(e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':'Não deu para entrar ao vivo: '+(e&&e.message||'erro')+'.');
-  });
+    radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);
+    document.getElementById('rad-vivo-t').textContent='Encerrar';
+    radSt(!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'O senhor está no ar. Deixe esta tela aberta.');
+  }).catch(function(e){solta(radMicErro(e,'Não deu para entrar ao vivo: '));});
 }
 /* ---- gravar a voz e guardar ---- */
-var _radGrv=null;
+var _radGrv=null,_radGuardando=false;
 function radLargaGravacao(){if(!_radGrv)return true;if(!confirm('A última gravação ainda não foi guardada. Jogar fora?'))return false;radDescarta();return true;}
 function radGravar(){
-  var bt=document.getElementById('rad-grv'),st=document.getElementById('rad-vivo-st'),nv=document.getElementById('rad-nivel');
   if(OBPCAoVivo.gravando()){OBPCAoVivo.pararGravacao();return;}
   if(OBPCAoVivo.falando()){showToast('Encerre o ao vivo primeiro.');return;}
   if(!radLargaGravacao())return;
-  function solta(t){_dbEnvios--;bt.textContent='Gravar mensagem';bt.classList.remove('bd');bt.classList.add('bs');nv.style.display='none';st.textContent=t;}
-  _dbEnvios++;st.textContent='Ligando o microfone. Toque em Permitir se o aparelho perguntar.';
+  document.getElementById('rad-som').pause();
+  function solta(t){_dbEnvios--;radMesa('');radSt(t);}
+  _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.gravar(function(s){
     if(s.fim){solta('Ouça, dê um nome e guarde.');radOuve(s.blob,'Mensagem');return;}
-    nv.firstChild.style.width=Math.min(100,Math.round(s.nivel*140))+'%';st.textContent='Gravando: '+radTempo(s.seg)+'. Deixe esta tela aberta.';
-  }).then(function(){bt.textContent='Parar a gravação';bt.classList.remove('bs');bt.classList.add('bd');nv.style.display='block';},function(e){
-    solta(e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':'Não deu para gravar: '+(e&&e.message||'erro')+'.');
-  });
+    radMesa('grava',s.seg);radNivel(s.nivel);radSt('Gravando. Ninguém está ouvindo. Toque em Parar quando terminar.');
+  }).catch(function(e){solta(radMicErro(e,'Não deu para gravar: '));});
 }
 function radOuve(blob,nome){
   var u=URL.createObjectURL(blob),d=new Date();_radGrv={blob:blob,url:u};
@@ -230,19 +357,26 @@ function radOuve(blob,nome){
 }
 function radDescarta(){if(!_radGrv)return;var a=document.getElementById('rad-grv-som');a.pause();a.removeAttribute('src');URL.revokeObjectURL(_radGrv.url);_radGrv=null;document.getElementById('rad-grv-cx').style.display='none';}
 async function radGuarda(){
-  if(!_radGrv||_radOcup)return;
+  if(!_radGrv||_radGuardando)return;
   var nome=document.getElementById('rad-grv-nome').value.trim()||'Gravação',tipo=document.getElementById('rad-grv-tipo').value,bt=document.getElementById('rad-grv-ok'),st=document.getElementById('rad-vivo-st');
-  _radOcup=true;_dbEnvios++;bt.disabled=true;
+  _radGuardando=true;_dbEnvios++;bt.disabled=true;
   try{
     if(_radGrv.blob.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB; toque em Baixar para não perder');
     var j=await radEnvia(_radGrv.blob,nome+'.mp3',function(p){st.textContent='Guardando '+p+'% (não feche esta página)';});
     var dur=+j.duration||await radDuracao(_radGrv.blob);if(!dur)throw new Error('não consegui ler a duração');
-    var l=radLista();l.push({url:j.secure_url,nome:nome,nome0:nome,lista:'',tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||_radGrv.blob.size)/10485.76)/100,ts:Date.now()});
+    var l=radLista();l.push({ok:1,url:j.secure_url,nome:nome,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||_radGrv.blob.size)/10485.76)/100,ts:Date.now()});
     if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
     radDescarta();st.textContent='Guardada. Já faz parte da programação da rádio.';
   }catch(e){st.textContent='Não guardou: '+(e&&e.message||'erro')+'. A gravação continua aqui, tente de novo.';}
-  _radOcup=false;_dbEnvios--;bt.disabled=false;rndRad();
+  _radGuardando=false;_dbEnvios--;bt.disabled=false;rndRad();
 }
-window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_radGrv){e.preventDefault();e.returnValue='';}});
-function radNoAr(l){var e=document.getElementById('rad-noar'),n=OBPCRadio.agora(l||radLista(),radCfg(),Date.now());if(e)e.textContent=n?'Tocando agora: '+n.item.nome:'';}
-setInterval(function(){var a=document.getElementById('aba-rad');if(a&&a.classList.contains('on'))radNoAr();},5000);
+window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_radGrv||_rs){e.preventDefault();e.returnValue='';}});
+/* visor: o que está tocando agora na programação */
+function radNoAr(l){
+  var n=OBPCRadio.agora(l||radLista(),radCfg(),Date.now()),e=document.getElementById('rad-noar');if(!e)return;
+  e.textContent=radCfg().paga?'Rádio paga':n?n.item.nome:'Sem programação';
+  document.getElementById('rad-prox').textContent=n&&n.prox?'A seguir: '+n.prox.nome:'';
+  document.getElementById('rad-pos').style.width=n?Math.min(100,n.pos/n.item.dur*100)+'%':'0';
+  document.getElementById('rad-relogio').textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
+}
+setInterval(function(){var a=document.getElementById('aba-rad');if(a&&a.classList.contains('on'))radNoAr();},1000);

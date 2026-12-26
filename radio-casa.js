@@ -4,11 +4,12 @@
 var RPROPRIA=(function(){
   'use strict';
   var FBR='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc',NOME='Rádio OBPC Jd. São Fernando';
-  var lista=[],cfg={},atual=null,dif=0,leu=false,o={};
+  var lista=[],cfg={},atual=null,dif=0,leu=false,voz='',o={};
   /* hora certa do servidor: celular com relógio errado também acompanha a programação */
   function hora(){return Date.now()+dif;}
   function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
-  function ler(k){return fetch(FBR+'/'+k+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
+  /* a página já recebe tudo do painel (D): só busca de novo se ela não estiver ligada */
+  function ler(k){if(_ultCarga&&(aoVivo()||Date.now()-_ultCarga<3e5))return Promise.resolve(D[k]===undefined?null:D[k]);return fetch(FBR+'/'+k+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
   function carrega(){return Promise.all([ler('radio_lista'),ler('radio_cfg')]).then(function(r){lista=OBPCRadio.lista(r[0]);var era=o.paga();cfg=r[1]||{};var mudou=leu&&era!==o.paga();veste();if(mudou&&radioOn){ouvinte.desliga();atual=null;_rErr=0;radioLuz(false);radioConecta();}});}
   function agora(ms){return OBPCRadio.agora(lista,cfg,hora()+(ms||0));}
   function selo(t){var s=document.querySelector('#radio-card .ao-vivo');if(s)s.lastChild.textContent=t;}
@@ -22,27 +23,35 @@ var RPROPRIA=(function(){
     clearTimeout(_rT);
     if(!n){radioMsg('Os louvores estão sendo preparados. Volte daqui a pouco.');_rT=setTimeout(function(){carrega().catch(function(){}).then(function(){if(radioOn&&!atual&&!ouvinte.vivo)radioConecta();});},30000);return;} /* continua esperando: se alguém falar ao vivo, entra */
     atual=n;_rT=setTimeout(radioFalhou,30000);
+    if(n.item.tipo==='hora'){
+      /* a hora certa já passou da metade: vai direto para o louvor */
+      if(n.pos>3)return toca(OBPCRadio.seguinte(lista,cfg,hora(),n));
+      OBPCVoz.monta(hora(),n.item.clima).then(function(v){
+        if(atual!==n||!radioOn||ouvinte.vivo)return;
+        n.item={url:'hora',tipo:'hora',nome:v.texto,dur:n.item.dur};
+        if(voz)URL.revokeObjectURL(voz);voz=radio.src=URL.createObjectURL(v.blob);da();
+      }).catch(function(){if(atual===n&&radioOn&&!ouvinte.vivo)toca(OBPCRadio.seguinte(lista,cfg,hora(),n));});
+      return;
+    }
     var pos=n.pos;radio.src=n.item.url;
     if(pos>1)radio.addEventListener('loadedmetadata',function f(){radio.removeEventListener('loadedmetadata',f);if(atual===n)try{radio.currentTime=Math.min(pos,(radio.duration||n.item.dur)-1);}catch(e){}});
-    var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});
+    da();
   }
+  function da(){var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
   o.vivo=function(){return ouvinte.vivo;};
   o.paga=function(){return cfg.paga===true;};
   o.conecta=function(){
     if(!leu){pronto.then(function(){if(radioOn&&!atual&&!ouvinte.vivo)radioConecta();});return;}
     ouvinte.liga();
     /* a mesma música falhou duas vezes: passa para a seguinte */
-    if(_rErr>1&&atual&&atual.prox)return toca({item:atual.prox,pos:0,prox:null});
+    if(_rErr>1&&atual)return toca(OBPCRadio.seguinte(lista,cfg,hora(),atual));
     toca(agora());
   };
-  /* no fim de uma música segue o relógio, mas sem cortar o começo da próxima por causa de poucos segundos */
+  /* no fim de cada uma vem a seguinte da programação, do começo */
   o.proxima=function(){
     if(!radioOn)return;
     if(ouvinte.vivo)return ouvinte.fimDoPedaco();
-    var n=agora();
-    if(n&&atual&&n.item.url===atual.item.url&&n.item.dur-n.pos<30)n=agora((n.item.dur-n.pos+.5)*1000);
-    if(n&&n.pos<30)n.pos=0;
-    toca(n);
+    toca(OBPCRadio.seguinte(lista,cfg,hora(),atual));
   };
   o.mostra=function(){
     if(ouvinte.vivo)return radioMsg('Ao vivo: Pastor na rádio');
