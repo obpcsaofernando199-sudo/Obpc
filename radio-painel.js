@@ -273,7 +273,8 @@ function radToca(ts){
   radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+x.nome+'" entrou no ar na rádio.');
 }
 var _radNoArUrl='';
-function radTocaUi(){document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Tocar na rádio');});}
+function radTocaUi(){document.querySelectorAll('.rdx-pl2').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});
+  document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Tocar na rádio');});}
 /* um som de cada vez: ao tocar um áudio, os outros param, aqui e no site aberto em outra aba */
 var _radAba=null;try{_radAba=new BroadcastChannel('obpc-som');_radAba.onmessage=function(){radCala(null);};}catch(e){}
 function radCala(menos){document.querySelectorAll('audio,video').forEach(function(m){if(m!==menos&&!m.paused&&!m.muted)m.pause();});}
@@ -290,7 +291,7 @@ function rndRadCom(l){
   var at=document.activeElement;if(at&&c.contains(at)&&at.tagName==='INPUT'&&at.type!=='checkbox')return; /* está digitando um nome: não refaz a lista embaixo do cursor */
   var fora=[].concat(cfg.fora||[]),q=radSemAcento(_radBusca).trim();prontas=radProntas();_radPl=radListas(l);
   prontas.forEach(function(x){if(_radPl.indexOf(x.lista)<0)_radPl.push(x.lista);});
-  radSoTela(l);
+  radSoTela(l);radVinTela(l);
   c.innerHTML=_radPl.map(function(n,i){
     var it=l.filter(function(x){return (x.lista||'')===n;}),pr=!it.length,s=0,tipos={},ach=q?it.filter(function(x){return radSemAcento(x.nome+' '+n).indexOf(q)>=0;}):it;
     if(pr){it=prontas.filter(function(x){return x.lista===n;});ach=it.filter(function(x){return !q||radSemAcento(x.nome+' '+n).indexOf(q)>=0;});}
@@ -353,6 +354,16 @@ async function radSo(so){
     return {so:so,volta:OBPCRadio.comeco(l,c,radPonto(t,m),true)};
   },so==null?'Tocando todas as playlists.':'Tocando a playlist "'+(so||'Músicas avulsas')+'".');
   radSoTela(radLista());rndRad();
+}
+/* teclas das vinhetas e anúncios na mesa: um toque e sai na rádio. Nome curto: "vinheta-7-endereco" vira "Endereço" */
+function radVinNome(n){n=n.replace(/^vinheta[\s\-_]*\d*[\s\-_]*/i,'').replace(/[\-_]+/g,' ').replace(/\s*\(\d+\)$/,'').replace(/endereco/i,'endereço').replace(/horario/i,'horário').replace(/\bradio\b/i,'rádio').trim()||n;return n.charAt(0).toUpperCase()+n.slice(1);}
+function radVinTela(l){
+  var c=document.getElementById('rad-vin'),ja={};if(!c)return;
+  var h=radProntas().concat(l).filter(function(x){
+    if(x.tipo!=='vinheta'&&x.tipo!=='anuncio')return false;
+    var k=x.nome.toLowerCase().replace(/\s*\(\d+\)$/,'')+'|'+Math.round(x.dur);return ja[k]?false:ja[k]=true;
+  }).map(function(x){return '<button class="btn bs rdx-pl2" data-url="'+radEsc(x.url)+'" onclick="radToca('+x.ts+')">'+radEsc(radVinNome(x.nome))+'</button>';}).join('');
+  if(c._h!==h){c.innerHTML=h;c._h=h;}
 }
 var _radSoNomes=[];
 function radSoTela(l){
