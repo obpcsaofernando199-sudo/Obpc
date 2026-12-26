@@ -11,6 +11,8 @@ function radInfo(t){document.getElementById('rad-info').textContent=t;}
 
 /* ---- deixar o arquivo leve: gasta menos da nuvem gratuita e da internet de quem ouve ---- */
 function radDuracao(f){return new Promise(function(ok){var a=document.createElement('audio'),u=URL.createObjectURL(f),t;function fim(d){clearTimeout(t);URL.revokeObjectURL(u);a.removeAttribute('src');ok(isFinite(d)&&d>0?d:0);}t=setTimeout(function(){fim(0);},15000);a.preload='metadata';a.onloadedmetadata=function(){fim(a.duration);};a.onerror=function(){fim(0);};a.src=u;});}
+/* volume médio de um áudio já aberto (uma amostra a cada 16) */
+function radVolume(b){var c=b.getChannelData(0),s=0,n=0;for(var i=0;i<c.length;i+=16){s+=c[i]*c[i];n++;}return n?Math.sqrt(s/n):0;}
 async function radLeve(f,tipo,dur,prog){
   var fala=tipo==='pregacao'||tipo==='gravacao',lim=fala?45*60:15*60; /* arquivo muito comprido não cabe na memória do aparelho */
   if(!dur||dur>lim||!window.Worker)return null;
@@ -29,8 +31,11 @@ async function radLeve(f,tipo,dur,prog){
       }
       w.onmessage=function(m){if(m.data.pronto)ok(m.data.pronto);else manda();};
       w.onerror=function(e){erro(e);};
-      w.postMessage({inicio:1,canais:est?2:1,taxa:taxa,kbps:fala?48:96});manda();
+      w.postMessage({inicio:1,canais:est?2:1,taxa:taxa,kbps:fala?48:112});manda();
     });
+    /* confere o som: se a versão leve saiu muda ou muito mais baixa, vai o arquivo original */
+    var volta=await new AC(1,1,8000).decodeAudioData(await blob.arrayBuffer());
+    if(radVolume(volta)<radVolume(buf)*.4)throw new Error('a versão leve saiu sem som');
     return {blob:blob,dur:buf.duration};
   }finally{w.terminate();}
 }
@@ -58,7 +63,7 @@ async function radEscolheu(inp,pasta){
   for(var i=0;i<fs.length;i++){
     var f=fs[i],nome=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim(),pre=(i+1)+' de '+fs.length+': '+nome,lst=radPasta(f);
     /* se parou no meio, é só escolher a mesma pasta: o que já subiu é pulado */
-    if(lst&&radLista().some(function(x){return x.nome0===nome&&x.lista===lst;})){repetidas++;continue;}
+    if(lst&&radLista().some(function(x){return x.nome0===nome&&x.lista===lst&&!OBPCRadio.muda(x);})){repetidas++;continue;}
     try{
       if(!/^audio\//.test(f.type)&&!RAD_AUDIO.test(f.name))throw new Error('não é áudio');
       radInfo('Preparando '+pre+' (não feche esta página)');anda(0);
@@ -69,7 +74,8 @@ async function radEscolheu(inp,pasta){
       radInfo('Enviando '+pre+' (não feche esta página)');anda(0);
       var j=await radEnvia(corpo,corpo===f?f.name:nome+'.mp3',anda);
       dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
-      var l=radLista();l.push({url:j.secure_url,nome:nome,nome0:nome,lista:lst,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:Date.now()});
+      var l=radLista().filter(function(x){return !(OBPCRadio.muda(x)&&x.nome0===nome);}); /* a que estava sem som sai */
+      l.push({ok:1,url:j.secure_url,nome:nome,nome0:nome,lista:lst,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:Date.now()});
       /* salva uma por uma: se a internet cair no meio, o que já subiu fica */
       if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
       certo++;rndRad();
@@ -115,7 +121,7 @@ function rndRadCom(l){
   radNoAr(l);
   c.innerHTML=l.map(function(x,i){
     return '<div class="card rad-item"><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)"><div class="rad-lin"><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+
-      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+(x.lista?' · '+radEsc(x.lista):'')+'</span>'+
+      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+(x.lista?' · '+radEsc(x.lista):'')+(OBPCRadio.muda(x)?' · <b>Sem som. Envie este arquivo de novo.</b>':'')+'</span>'+
       '<a class="btn bs bsm" href="'+radEsc(x.url)+'" target="_blank" rel="noopener">Ouvir</a>'+
       (mist?'':'<button class="btn bsm rad-mv" '+(i?'':'disabled ')+'onclick="radMove('+x.ts+',-1)">Subir</button><button class="btn bsm rad-mv" '+(i<l.length-1?'':'disabled ')+'onclick="radMove('+x.ts+',1)">Descer</button>')+
       '<button class="btn bd bsm" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';

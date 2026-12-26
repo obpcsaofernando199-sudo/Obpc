@@ -8,8 +8,10 @@
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;});}
   /* os hinos livres que já vêm com a rádio (radio-musicas/lista.js), para ela nunca ficar sem áudio, e as músicas do painel */
   function tudo(v){return lista(g.OBPC_RADIO_BASE).concat(lista(v));}
+  /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
+  function muda(x){return !x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
   /* só as playlists ligadas */
-  function ativas(v,cfg){var f=[].concat((cfg&&cfg.fora)||[]);return tudo(v).filter(function(x){return f.indexOf(x.lista||'')<0;});}
+  function ativas(v,cfg){var f=[].concat((cfg&&cfg.fora)||[]);return tudo(v).filter(function(x){return f.indexOf(x.lista||'')<0&&!muda(x);});}
   /* embaralha sempre igual para o mesmo número (assim todos os aparelhos ficam iguais) */
   function mistura(l,semente){
     var a=l.slice(),s=(semente*2654435761)>>>0;
@@ -42,5 +44,5 @@
     }
     return {item:v[0],pos:0,prox:v[1]||v[0]};
   }
-  g.OBPCRadio={lista:lista,tudo:tudo,volta:volta,agora:agora};
+  g.OBPCRadio={lista:lista,tudo:tudo,muda:muda,volta:volta,agora:agora};
 })(typeof window!=='undefined'?window:globalThis);
