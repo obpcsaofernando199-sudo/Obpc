@@ -109,3 +109,17 @@
 }
 .rdx-nota{margin:0 0 1rem;font-size:1.05rem;color:#3a2508}
 .rdx-nm{flex:1;min-width:0;font-size:1.05rem}
+/* comandos que valem na hora no site */
+.rdx-ja{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end;margin-top:18px}
+.pr-adm #aba-rad .rdx-ja .btn{margin:0;min-height:50px}
+#aba-rad .rdx-ja label{flex:1 1 220px;margin:0;color:#fff1d6;font-weight:700;text-shadow:0 2px 2px #000}
+#aba-rad .rdx-ja label span{display:block;margin-bottom:.3rem}
+#aba-rad .rdx-ja select{width:100%;min-height:50px}
+.mandando .rdx-ja{opacity:.6;pointer-events:none}
+.rdx-nvb{margin-bottom:.9rem}
+#aba-rad #rad-nv{margin:0 0 1rem}#aba-rad #rad-nv>input{width:100%;margin-bottom:.7rem}
+.rdx-nvl{max-height:320px;overflow:auto;margin-bottom:.8rem;border-top:1px solid #dcc897;border-bottom:1px solid #dcc897}
+#aba-rad .rdx-nvl label{display:flex;align-items:center;gap:.7rem;min-height:48px;margin:0;padding:.25rem 0;border-bottom:1px solid #eadcb8;font-size:1.05rem;font-weight:600;cursor:pointer}
+#aba-rad .rdx-nvl input{width:26px;height:26px;margin:0;flex:none;accent-color:#2b7d2a}
+.rdx-nvl span{min-width:0;overflow-wrap:anywhere}.rdx-nvl small{display:block;font-weight:500;color:#5d4218}
+.rdx-x.rdx-no{color:#1f6a24;white-space:nowrap}

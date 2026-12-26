@@ -18,8 +18,11 @@
   /* só as playlists ligadas */
   function ativas(v,cfg){
     var f=[].concat((cfg&&cfg.fora)||[]),ja={};
-    return tudo(v).filter(function(x){
-      if(f.indexOf(x.lista||'')>=0||muda(x))return false;
+    var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
+    /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
+    if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
+    return t.filter(function(x){
+      if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
       return ja[k]?false:ja[k]=true;
@@ -94,5 +97,38 @@
     }
     var a=agora(v,cfg,t);if(a.pos<30)a.pos=0;return a;
   }
-  g.OBPCRadio={lista:lista,tudo:tudo,muda:muda,agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
+  /* quando começa (no relógio da programação) o item seguinte ao que toca em t. so_louvor pula vinheta, anúncio e hora */
+  function comeco(v,cfg,t,so_louvor){
+    var l=ativas(v,cfg);if(!l.length)return t;
+    var c=conf(cfg),m=marca(l,c),a=agora(v,cfg,t),dia=a.dia,i=a.i+1,gr=grade(l,c,dia,m);
+    for(var k=0;k<200;k++,i++){
+      if(i>=gr.length){dia++;i=0;gr=grade(l,c,dia,m);}
+      if(!so_louvor||['vinheta','anuncio','hora'].indexOf(gr[i].item.tipo)<0)break;
+    }
+    return dia*DIA+FUSO+Math.ceil(gr[i].ini*1000);
+  }
+  /* COMANDO DO PAINEL (radio_mando): vale para todos os ouvintes na mesma hora.
+     {id, t (quando foi dado), item (o que entra já, no lugar da música), fim (quando o item acaba),
+      volta (em que ponto da programação ela continua depois), so (tocar só esta playlist), vivo (id do ao vivo que começou)} */
+  function junta(cfg,m){return m&&m.so!=null?Object.assign({},cfg,{so:m.so}):cfg||{};}
+  /* o ponto da programação no instante t. À meia-noite volta sozinha para o relógio normal */
+  function ponto(m,t){
+    if(!m||!m.volta||Math.floor((t-FUSO)/DIA)>Math.floor((m.fim-FUSO)/DIA))return t;
+    return m.volta+Math.max(0,t-m.fim);
+  }
+  function noAr(v,cfg,m,t){
+    if(m&&m.item&&t<m.fim)return {item:m.item,pos:Math.max(0,t-m.t)/1000,fixo:m.id,prox:(agora(v,junta(cfg,m),ponto(m,m.fim))||{}).item};
+    return agora(v,junta(cfg,m),ponto(m,t));
+  }
+  /* o que vem depois de n */
+  function depois(v,cfg,m,t,n){
+    if(n&&n.fixo)return noAr(v,cfg,m,m&&n.fixo===m.id?Math.max(t,m.fim):t);
+    if(m&&m.item&&t<m.fim)return noAr(v,cfg,m,t);
+    return seguinte(v,junta(cfg,m),ponto(m,t),n);
+  }
+  /* hora certa do servidor: aparelho com relógio errado também acompanha a programação */
+  var dif=0;
+  function hora(){return Date.now()+dif;}
+  function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
+  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,tudo:tudo,muda:muda,agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);

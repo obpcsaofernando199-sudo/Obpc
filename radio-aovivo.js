@@ -1,13 +1,13 @@
 /* AO VIVO NA RÁDIO GRATUITA — sem servidor de transmissão.
-   Quem fala: o aparelho transforma a voz em MP3 e grava um pedacinho a cada 3 s no Firebase.
-   Quem ouve: busca os pedacinhos em ordem e emenda (uns 10 a 15 s de atraso).
+   Quem fala: o aparelho transforma a voz em MP3 e grava um pedacinho a cada 2 s no Firebase.
+   Quem ouve: busca os pedacinhos em ordem e emenda (uns 5 s de atraso). O painel avisa na hora que começou (radio_mando).
    Fica FORA de /obpc de propósito: a página inicial escuta /obpc inteiro e baixaria a voz sem precisar.
    /obpc_aovivo = {info:{id,n,t,fim}, a:{<id>:{<n>:base64}}}  ·  só os últimos pedaços ficam guardados.
    Banco gratuito: 10 GB por mês e 100 ligações ao mesmo tempo, somando o site. */
 (function(g){
   'use strict';
   var URLB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc_aovivo';
-  var SEG=3,GUARDA=20,KBPS=40,TAXA=24000;
+  var SEG=2,GUARDA=30,KBPS=40,TAXA=24000;
   function ler(c){return fetch(URLB+'/'+c+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
   function b64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);}
   function bytes(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
@@ -93,7 +93,7 @@
         var r=await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(o),signal:c.signal});clearTimeout(t);
         if(r.status===401||r.status===403){f.desistiu=true;parar('O banco não deixou transmitir.');break;}
         if(!r.ok)throw 0;
-        f.n=n;f.fila.shift();
+        f.n=n;f.fila.shift();if(n===1)f.avisa({comecou:f.id});
       }catch(e){if(!f.vivo&&Date.now()-f.fimEm>20000)break;await new Promise(function(ok){setTimeout(ok,1500);});}
     }
     f.enviando=false;
@@ -119,7 +119,7 @@
     function olha(){
       ler('info').then(function(i){
         if(!o.ligado)return;
-        if(o.vivo){segue(i);return volta(2500);}
+        if(o.vivo){segue(i);return volta(1000);}
         if(i&&!i.fim&&visto&&visto.id===i.id&&i.n>visto.n){entra(i);visto=null;return volta(500);}
         var novo=i&&!i.fim&&(!visto||visto.id!==i.id);
         visto=i&&!i.fim?{id:i.id,n:i.n}:null;
@@ -188,6 +188,8 @@
     function sai(){if(!o.vivo)return;solta();visto=null;cb.sai();}
     function solta(){if(S&&S.url)URL.revokeObjectURL(S.url);S=null;o.vivo=false;}
     o.fimDoPedaco=function(){if(S&&!S.ms){S.tocando=false;emenda();}};
+    /* o painel avisou que começou: entra sem esperar */
+    o.ja=function(id){if(!o.ligado||o.vivo)return;clearTimeout(t);ler('info').then(function(i){if(!o.ligado||o.vivo)return;if(i&&!i.fim&&i.id===id)entra(i);volta(500);},function(){volta(500);});};
     o.liga=function(){if(o.ligado)return;o.ligado=true;visto=null;olha();};
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
