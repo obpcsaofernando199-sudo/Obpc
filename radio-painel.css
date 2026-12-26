@@ -129,3 +129,8 @@
 .pr-adm #aba-rad #rad-vin .btn{margin:0;min-height:50px;padding:.4rem .6rem;white-space:normal;justify-content:center;text-align:center;line-height:1.2}
 .pr-adm #aba-rad #rad-vin .btn.on{background:linear-gradient(180deg,#f0644a,#b52412)!important;color:#fff!important}
 .mandando #rad-vin{opacity:.6;pointer-events:none}
+/* sair do ao vivo: sempre à vista, em qualquer aba do painel */
+#rad-sair{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;width:min(460px,calc(100vw - 24px));padding:16px 20px;border:3px solid #fff;border-radius:12px;background:linear-gradient(180deg,#f0402c,#a81408);color:#fff;font-family:inherit;text-align:center;cursor:pointer;box-shadow:0 0 0 3px #5a0b04,0 10px 26px rgba(0,0,0,.6)}
+#rad-sair[hidden]{display:none}
+#rad-sair b{display:block;font-size:1.7rem;line-height:1.15}#rad-sair span{font-size:1.1rem;font-weight:600}#rad-sair i{font-style:normal}
+#rad-sair:active{transform:translateX(-50%) translateY(2px)}#rad-sair:focus-visible{outline:4px solid #ffb32e;outline-offset:4px}

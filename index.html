@@ -1035,7 +1035,7 @@ footer li a{display:inline-flex;align-items:center}
 <script src="radio-musicas/lista.js?v=4"></script>
 <script src="radio-propria.js?v=8"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=5"></script>
+<script src="radio-aovivo.js?v=6"></script>
 <script>
 /* ═════════ Ligação com o painel e o Estúdio de Mídia (Firebase) ═════════
    painel.html e midia-estudio.html gravam em /obpc/<chave>. Este site só lê. */
@@ -2240,7 +2240,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=4"></script>
+<script src="radio-casa.js?v=5"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
 (function(){
