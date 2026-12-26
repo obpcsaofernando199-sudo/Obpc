@@ -122,3 +122,10 @@
 #aba-rad .rdx-nvl label{display:flex;align-items:center;gap:.7rem;min-height:48px;margin:0;padding:.25rem 0;border-bottom:1px solid #eadcb8;font-size:1.05rem;font-weight:600;cursor:pointer}
 #aba-rad .rdx-nvl input{width:26px;height:26px;margin:0;flex:none;accent-color:#2b7d2a}
 .rdx-nvl span{min-width:0;overflow-wrap:anywhere}.rdx-nvl small{display:block;font-weight:500;color:#5d4218}
+/* teclas das vinhetas */
+.rdx-vin{margin-top:16px}
+.rdx-vin b{display:block;margin-bottom:.5rem;color:#fff1d6;text-shadow:0 2px 2px #000}
+#rad-vin{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem}
+.pr-adm #aba-rad #rad-vin .btn{margin:0;min-height:50px;padding:.4rem .6rem;white-space:normal;justify-content:center;text-align:center;line-height:1.2}
+.pr-adm #aba-rad #rad-vin .btn.on{background:linear-gradient(180deg,#f0644a,#b52412)!important;color:#fff!important}
+.mandando #rad-vin{opacity:.6;pointer-events:none}
