@@ -2240,7 +2240,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=3"></script>
+<script src="radio-casa.js?v=4"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
 (function(){
