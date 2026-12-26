@@ -1109,11 +1109,12 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem"><button class="btn bs" id="rad-grv-ok" onclick="radGuarda()">Guardar na r&#225;dio</button><a class="btn bs" id="rad-grv-baixa">Baixar</a><button class="btn bd" onclick="if(confirm('Jogar fora esta grava&#231;&#227;o?'))radDescarta()">Descartar</button></div></div></div>
     <label>O que vai enviar</label>
     <select id="rad-tipo"><option value="musica">Louvor</option><option value="pregacao">Prega&#231;&#227;o</option><option value="vinheta">Vinheta (chamada curta da r&#225;dio)</option><option value="gravacao">Grava&#231;&#227;o</option></select>
-    <input type="file" id="rad-arq" accept="audio/*" multiple style="display:none" onchange="radEscolheu(this)">
+    <input type="file" id="rad-arq" accept="audio/*,video/mp4,application/octet-stream,application/zip,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.wma,.mp4,.zip" multiple style="display:none" onchange="radEscolheu(this)">
     <div class="rad-bts" style="margin-top:.6rem"><button class="btn bs" id="rad-bt" onclick="document.getElementById('rad-arq').click()">Escolher arquivos e enviar</button> <button class="btn bs" onclick="document.getElementById('rad-dir').click()">Enviar pasta inteira (computador)</button></div>
     <input type="file" id="rad-dir" webkitdirectory multiple style="display:none" onchange="radEscolheu(this,true)">
     <div class="vup-barra" id="rad-barra"><i></i></div>
     <div id="rad-info" class="vup-info" role="status">Pode escolher v&#225;rias de uma vez. Na pasta inteira, cada pasta vira uma playlist.</div>
+    <button class="btn bs" id="rad-denovo" style="display:none;margin-top:.6rem" onclick="radDeNovo()">Tentar de novo o que n&#227;o entrou</button>
   </div>
   <div class="card">
     <div class="row">
@@ -4212,7 +4213,7 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-musicas/lista.js?v=2"></script>
 <script src="radio-propria.js?v=4"></script>
 <script src="radio-aovivo.js?v=2"></script>
-<script src="radio-painel.js?v=6"></script>
+<script src="radio-painel.js?v=7"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
