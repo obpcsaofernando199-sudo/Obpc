@@ -3,8 +3,10 @@
    E se já existir uma versão mais nova publicada, a página se atualiza sozinha (uma vez), sem precisar apertar Ctrl+F5. */
 (function(){
   function dois(n){return String(n).padStart(2,'0');}
-  function fmt(d){return 'Versão '+dois(d.getDate())+'.'+dois(d.getMonth()+1)+'.'+dois(d.getHours())+dois(d.getMinutes());}
-  function pinta(d){document.querySelectorAll('[data-versao]').forEach(function(el){el.textContent=fmt(d);el.title='Publicada em '+d.toLocaleDateString('pt-BR')+' às '+dois(d.getHours())+':'+dois(d.getMinutes());el.hidden=false;});}
+  /* sempre no horário de Brasília, mesmo se o aparelho estiver em outro fuso */
+  function brasilia(d){return new Date(d.getTime()-3*36e5);} /* ler com getUTC… */
+  function fmt(d){d=brasilia(d);return 'Versão '+dois(d.getUTCDate())+'.'+dois(d.getUTCMonth()+1)+'.'+dois(d.getUTCHours())+dois(d.getUTCMinutes());}
+  function pinta(d){var b=brasilia(d);document.querySelectorAll('[data-versao]').forEach(function(el){el.textContent=fmt(d);el.title='Publicada em '+dois(b.getUTCDate())+'/'+dois(b.getUTCMonth()+1)+'/'+b.getUTCFullYear()+' às '+dois(b.getUTCHours())+':'+dois(b.getUTCMinutes())+' (horário de Brasília)';el.hidden=false;});}
   /* tira o ?v= do endereço depois da atualização automática (fica limpo para compartilhar) */
   try{var u0=new URL(location.href);if(u0.searchParams.has('v')){u0.searchParams.delete('v');history.replaceState(null,'',u0.pathname+u0.search+u0.hash);}}catch(e){}
   var minha=new Date(document.lastModified);
