@@ -1106,14 +1106,20 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="rdx-pos"><i id="rad-pos"></i></div>
       <div id="rad-prox"></div>
     </div>
+    <div class="rdx-ja" role="group" aria-label="Comandos que valem na hora no site">
+      <button class="btn bs" onclick="radHoraJa(false)">Hora certa</button>
+      <button class="btn bs" onclick="radHoraJa(true)">Hora e tempo</button>
+      <button class="btn bs" onclick="radPula()">Pular m&#250;sica</button>
+      <label><span>Playlist no ar</span><select id="rad-so" onchange="radSo(this.value==='-1'?null:_radSoNomes[+this.value])"></select></label>
+    </div>
     <div class="rdx-mic">
       <button class="rdx-red" id="rad-vivo" onclick="radVivo()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span id="rad-vivo-t">Falar ao vivo</span></button>
-      <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status">Ao vivo: a sua voz entra no lugar da m&#250;sica, uns 15 segundos depois.</div></div>
+      <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status">Ao vivo: a sua voz entra no lugar da m&#250;sica, uns 5 segundos depois.</div></div>
       <button class="rdx-red rdx-grv" id="rad-grv" onclick="radGravar()"><i class="rdx-cap"><em></em></i><span id="rad-grv-t">Gravar mensagem</span></button>
     </div>
     <div id="rad-grv-cx" class="rdx-fita" style="display:none"><audio id="rad-grv-som" controls></audio>
       <div class="row"><div><label>Nome</label><input id="rad-grv-nome"></div><div><label>Guardar como</label><select id="rad-grv-tipo"><option value="gravacao">Grava&#231;&#227;o</option><option value="vinheta">Vinheta</option><option value="anuncio">An&#250;ncio</option><option value="pregacao">Palavra ou serm&#227;o</option></select></div></div>
-      <div class="rad-bts"><button class="btn bs" id="rad-grv-ok" onclick="radGuarda()">Guardar na r&#225;dio</button><a class="btn bs" id="rad-grv-baixa">Baixar</a><button class="btn bd" onclick="if(confirm('Jogar fora esta grava&#231;&#227;o?'))radDescarta()">Descartar</button></div></div>
+      <div class="rad-bts"><button class="btn bs" id="rad-grv-ja" onclick="radGuarda(true)">Tocar no site agora</button><button class="btn bs" id="rad-grv-ok" onclick="radGuarda()">S&#243; guardar</button><a class="btn bs" id="rad-grv-baixa">Baixar</a><button class="btn bd" onclick="if(confirm('Jogar fora esta grava&#231;&#227;o?'))radDescarta()">Descartar</button></div></div>
   </div>
   <div class="card">
     <h3 class="rdx-h">Enviar louvores, palavras, vinhetas e an&#250;ncios</h3>
@@ -1143,10 +1149,17 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div><label for="rad-paga">R&#225;dio que toca no site</label><select id="rad-paga" onchange="radSalvaCfg()"><option value="0">Esta r&#225;dio, gratuita</option><option value="1">A r&#225;dio paga (antiga)</option></select></div>
     </div>
     <p class="rdx-nota">Vinheta, an&#250;ncio e hora certa esperam o louvor terminar para entrar. Nada &#233; cortado.</p>
-    <div class="rad-bts"><button class="btn bs" onclick="radOuveHora(this,false)">Ouvir a hora certa</button><button class="btn bs" onclick="radOuveHora(this,true)">Ouvir hora com o tempo</button><a class="btn bs" href="index.html#radio" target="_blank">Ouvir a r&#225;dio no site</a></div>
+    <div class="rad-bts"><a class="btn bs" href="index.html#radio" target="_blank">Ouvir a r&#225;dio no site</a></div>
   </div>
   <div class="card">
     <h3 class="rdx-h">Playlists <small id="rad-total"></small></h3>
+    <div class="rad-bts rdx-nvb"><button class="btn bs" onclick="radNova(true)">Nova playlist</button></div>
+    <div id="rad-nv" class="rdx-rev" style="display:none">
+      <label for="rad-nv-nome">Nome da playlist nova</label><input id="rad-nv-nome">
+      <label for="rad-nv-busca">Marque as m&#250;sicas</label><input id="rad-nv-busca" type="search" placeholder="Procurar" oninput="_radNvBusca=this.value;radNvTela()">
+      <div id="rad-nv-lista" class="rdx-nvl"></div>
+      <div class="rad-bts"><button class="btn bs" id="rad-nv-ok" onclick="radNvCria()">Criar playlist</button><button class="btn bs" onclick="radNvDoPc()">Escolher do computador</button><button class="btn bd" onclick="radNova(false)">Cancelar</button></div>
+    </div>
     <input id="rad-busca" type="search" placeholder="Procurar um louvor" aria-label="Procurar um louvor" oninput="radProcura(this.value)">
     <div id="lista-rad"></div>
   </div>
@@ -4231,12 +4244,12 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=2">
+<link rel="stylesheet" href="radio-painel.css?v=3">
 <script src="radio-musicas/lista.js?v=4"></script>
-<script src="radio-propria.js?v=7"></script>
+<script src="radio-propria.js?v=8"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=3"></script>
-<script src="radio-painel.js?v=9"></script>
+<script src="radio-aovivo.js?v=4"></script>
+<script src="radio-painel.js?v=10"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
