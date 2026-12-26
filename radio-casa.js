@@ -11,6 +11,7 @@ var RPROPRIA=(function(){
   function carrega(){return Promise.all([ler('radio_lista'),ler('radio_cfg'),ler('radio_mando')]).then(function(r){lista=OBPCRadio.lista(r[0]);var era=o.paga();cfg=r[1]||{};var mudou=leu&&era!==o.paga();veste();if(mudou&&radioOn){ouvinte.desliga();atual=null;_rErr=0;radioLuz(false);radioConecta();}obedece(r[2]);});}
   /* comando novo do painel (hora certa já, pular, trocar de playlist, gravação, ao vivo): vale na hora */
   function obedece(m){
+    if(mando&&(!m||(+m.em||0)<(+mando.em||0)))return; /* resposta atrasada: já temos um mais novo */
     var novo=leu&&m&&m.id&&(!mando||mando.id!==m.id);mando=m&&m.id?m:null;
     if(!novo||!radioOn||o.paga())return;
     if(m.vivo)return ouvinte.ja(m.vivo);
@@ -71,6 +72,16 @@ var RPROPRIA=(function(){
   /* sem o banco (internet ruim ou bloqueio), toca os hinos que já vêm com o site */
   var pronto=Promise.all([acertaHora(),Promise.race([carrega().catch(function(){}),new Promise(function(ok){setTimeout(ok,8000);})])]).then(function(){leu=true;veste();});
   setInterval(function(){carrega().catch(function(){});},5*60000);
+  /* celular às vezes perde o aviso em tempo real sem perceber (troca de rede, tela apagada): com a rádio ligada, confere também por conta própria */
+  setInterval(function(){
+    if(!radioOn||!leu||o.paga())return;
+    fetch(FBR+'/radio_mando.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(m){
+      if(!m||!m.id||mando&&(mando.id===m.id||(+m.em||0)<=(+mando.em||0)))return;
+      D.radio_mando=m;
+      if(aoVivo())return carrega();
+      return carregar().then(carrega); /* sem o aviso ligado, a lista daqui também pode estar velha */
+    }).catch(function(){});
+  },4000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)acertaHora();});
   return o;
 })();

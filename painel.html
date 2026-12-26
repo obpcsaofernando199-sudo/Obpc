@@ -1153,6 +1153,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
   </div>
   <div class="card">
     <h3 class="rdx-h">Playlists <small id="rad-total"></small></h3>
+    <p class="rdx-nota">O bot&#227;o de tocar p&#245;e na r&#225;dio do site na hora. O painel fica mudo.</p>
     <div class="rad-bts rdx-nvb"><button class="btn bs" onclick="radNova(true)">Nova playlist</button></div>
     <div id="rad-nv" class="rdx-rev" style="display:none">
       <label for="rad-nv-nome">Nome da playlist nova</label><input id="rad-nv-nome">
@@ -1163,7 +1164,6 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <input id="rad-busca" type="search" placeholder="Procurar um louvor" aria-label="Procurar um louvor" oninput="radProcura(this.value)">
     <div id="lista-rad"></div>
   </div>
-  <audio id="rad-som" preload="none"></audio>
 </div>
 <!-- REDES -->
 <div id="aba-redes" class="aba">
@@ -4249,7 +4249,7 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-propria.js?v=8"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=4"></script>
-<script src="radio-painel.js?v=10"></script>
+<script src="radio-painel.js?v=11"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>

@@ -266,14 +266,14 @@ function radApagaPl(i){
   radTira(l.filter(function(x){return (x.lista||'')!==n;}),fora);
 }
 function radProcura(v){_radBusca=v;rndRad();}
-/* ouvir ali mesmo, sem sair do painel */
+/* o play da lista toca na rádio do site, para quem está ouvindo. O painel não faz som (pedido do Pastor, 26/12/2026). Tocar de novo: para */
 function radToca(ts){
-  var a=document.getElementById('rad-som'),x=radProntas().concat(radLista()).find(function(y){return y.ts===ts;});if(!x)return;
-  if(a.dataset.ts===String(ts)&&!a.paused){a.pause();return;}
-  a.dataset.ts=ts;a.src=x.url;a.play().catch(function(){showToast('Não consegui tocar este arquivo.');});
+  var x=radProntas().concat(radLista()).find(function(y){return y.ts===ts;});if(!x)return;
+  if(_radNoArUrl===x.url)return radPula();
+  radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+x.nome+'" entrou no ar na rádio.');
 }
-function radTocaUi(){var a=document.getElementById('rad-som');document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!a.paused&&b.dataset.ts===a.dataset.ts;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Ouvir');});}
-['play','pause','ended'].forEach(function(t){document.getElementById('rad-som').addEventListener(t,radTocaUi);});
+var _radNoArUrl='';
+function radTocaUi(){document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Tocar na rádio');});}
 /* um som de cada vez: ao tocar um áudio, os outros param, aqui e no site aberto em outra aba */
 var _radAba=null;try{_radAba=new BroadcastChannel('obpc-som');_radAba.onmessage=function(){radCala(null);};}catch(e){}
 function radCala(menos){document.querySelectorAll('audio,video').forEach(function(m){if(m!==menos&&!m.paused&&!m.muted)m.pause();});}
@@ -302,11 +302,11 @@ function rndRadCom(l){
       (pr?'':'<select aria-label="O que é esta playlist" onchange="radTipoPl('+i+',this.value)">'+(tipos.length>1?'<option value="" selected disabled>Vários tipos</option>':'')+radTipos(tipos.length>1?'':tipos[0])+'</select>'+
       '<button class="btn bd bsm" onclick="radApagaPl('+i+')">Apagar playlist</button>')+'</div>'+
       (ab?'<div class="rdx-its">'+ach.map(function(x){
-        if(pr)return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" aria-label="Ouvir" onclick="radToca('+x.ts+')"></button><span class="rdx-nm">'+radEsc(x.nome)+'</span><span class="rdx-dur">'+radTempo(x.dur)+'</span><button class="rdx-x rdx-no" onclick="radTocaJa('+x.ts+')">Tocar no site</button></div>';
-        return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" aria-label="Ouvir" onclick="radToca('+x.ts+')"></button><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)">'+
+        if(pr)return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" data-url="'+radEsc(x.url)+'" aria-label="Tocar na rádio" onclick="radToca('+x.ts+')"></button><span class="rdx-nm">'+radEsc(x.nome)+'</span><span class="rdx-dur">'+radTempo(x.dur)+'</span></div>';
+        return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" data-url="'+radEsc(x.url)+'" aria-label="Tocar na rádio" onclick="radToca('+x.ts+')"></button><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)">'+
           (OBPCRadio.muda(x)?'<b class="rdx-mudo">Sem som, envie de novo</b>':'')+'<span class="rdx-dur">'+radTempo(x.dur)+'</span><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+radTipos(x.tipo)+'</select>'+
           (k.mist?'':'<button class="rdx-mv" aria-label="Subir" onclick="radMove('+x.ts+',-1)">&#8593;</button><button class="rdx-mv" aria-label="Descer" onclick="radMove('+x.ts+',1)">&#8595;</button>')+
-          '<button class="rdx-x rdx-no" onclick="radTocaJa('+x.ts+')">Tocar no site</button><button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div>';
+          '<button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div>';
       }).join('')+'</div>':'')+'</section>';
   }).join('')||(q?'<p class="rdx-nada">Nada encontrado com esse nome.</p>':'');
   radTocaUi();
@@ -322,7 +322,7 @@ async function radComando(faz,ok){
   try{
     var t=OBPCRadio.hora(),m=radMando(),novo=await faz(t,m);
     if(!novo)return false;
-    novo=Object.assign({id:'m'+t.toString(36)+Math.random().toString(36).slice(2,5),t:t,fim:t},m&&m.so!=null?{so:m.so}:{},novo);
+    novo=Object.assign({em:t,id:'m'+t.toString(36)+Math.random().toString(36).slice(2,5),t:t,fim:t},m&&m.so!=null?{so:m.so}:{},novo);
     if(novo.so===null)delete novo.so;
     var r=await DB.s('radio_mando',novo);if(r)showToast(ok);radNoAr();radSoTela(radLista());return !!r;
   }catch(e){showToast('Não deu certo: '+(e&&e.message||'veja a internet')+'.');return false;}
@@ -339,16 +339,12 @@ function radPoe(item,ok,doComeco){return radComando(function(t,m){
 },ok);}
 async function radHoraJa(comTempo){
   var d=15;try{d=(await OBPCVoz.monta(OBPCRadio.hora(),comTempo)).blob.size/6000;}catch(e){showToast('Não consegui montar a hora certa. Veja a internet.');return;} /* as gravações têm 48 kbps */
-  radPoe({url:'hora',tipo:'hora',clima:comTempo,nome:comTempo?'Hora certa e tempo':'Hora certa',dur:Math.round((d+.5)*10)/10},comTempo?'Hora certa e tempo no ar.':'Hora certa no ar.');
+  radPoe({url:'hora',tipo:'hora',clima:comTempo,nome:comTempo?'Hora certa e tempo':'Hora certa',dur:Math.round((d+.5)*10)/10},comTempo?'Hora certa e tempo no ar na rádio.':'Hora certa no ar na rádio.');
 }
 function radPula(){radComando(function(t,m){
   if(m&&m.item&&m.fim-t>1500)return {volta:radPonto(m.fim,m)}; /* pula o que entrou por cima */
   return {volta:OBPCRadio.comeco(radLista(),radJunta(m),radPonto(t,m))};
 },'Pulou para a próxima.');}
-function radTocaJa(ts){
-  var x=radProntas().concat(radLista()).find(function(y){return y.ts===ts;});if(!x)return;
-  radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+x.nome+'" entrou no ar.');
-}
 /* so = nome da playlist, ou null para todas */
 async function radSo(so){
   await radComando(function(t,m){
@@ -410,11 +406,10 @@ function radVivo(){
   if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
   if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
   if(!radLargaGravacao())return;
-  document.getElementById('rad-som').pause();
   function solta(t){_dbEnvios--;radMesa('');radSt(t);}
   _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.falar(function(s){
-    if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{id:s.comecou,vivo:s.comecou},m.volta?{}:{t:t,fim:t}));return;} /* avisa o site na hora */
+    if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou},m.volta?{}:{t:t,fim:t}));return;} /* avisa o site na hora */
     if(s.fim){solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');if(s.blob)radOuve(s.blob,'Ao vivo');return;}
     radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);
     document.getElementById('rad-vivo-t').textContent='Encerrar';
@@ -428,7 +423,6 @@ function radGravar(){
   if(OBPCAoVivo.gravando()){OBPCAoVivo.pararGravacao();return;}
   if(OBPCAoVivo.falando()){showToast('Encerre o ao vivo primeiro.');return;}
   if(!radLargaGravacao())return;
-  document.getElementById('rad-som').pause();
   function solta(t){_dbEnvios--;radMesa('');radSt(t);}
   _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.gravar(function(s){
@@ -462,6 +456,7 @@ window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPC
 /* visor: o que está tocando agora na programação */
 function radNoAr(l){
   var n=OBPCRadio.noAr(l||radLista(),radCfg(),radMando(),OBPCRadio.hora()),e=document.getElementById('rad-noar');if(!e)return;
+  var u=n&&!radCfg().paga?n.item.url:'';if(u!==_radNoArUrl){_radNoArUrl=u;radTocaUi();}
   e.textContent=radCfg().paga?'Rádio paga':n?n.item.nome:'Sem programação';
   document.getElementById('rad-prox').textContent=n&&n.prox?'A seguir: '+n.prox.nome:'';
   document.getElementById('rad-pos').style.width=n?Math.min(100,n.pos/n.item.dur*100)+'%':'0';
