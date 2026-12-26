@@ -405,7 +405,7 @@ function radNivel(v){var n=Math.round(Math.min(1,Math.sqrt(v)*1.15)*RAD_LEDS);[]
 /* modo: '' parado | 'vivo' no ar | 'grava' gravando */
 function radMesa(modo,seg){
   var m=document.getElementById('rad-mesa');m.classList.toggle('vivo',modo==='vivo');m.classList.toggle('grava',modo==='grava');
-  document.getElementById('rad-vivo-t').textContent=modo==='vivo'?'Sair do ao vivo':'Falar ao vivo';document.getElementById('rad-grv-t').textContent=modo==='grava'?'Parar':'Gravar mensagem';
+  document.getElementById('rad-vivo-t').textContent=modo==='vivo'?'SAIR':'AO VIVO';document.getElementById('rad-grv-t').textContent=modo==='grava'?'Parar':'Gravar mensagem';
   document.getElementById('rad-cron').textContent=radCron(seg||0);if(!modo)radNivel(0);
 }
 function radCron(s){s=Math.floor(s);return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);}
@@ -421,14 +421,14 @@ function radVivo(){
   if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
   if(!radLargaGravacao())return;
   var sair=document.getElementById('rad-sair');
-  function solta(t){_dbEnvios--;sair.hidden=true;radMesa('');radSt(t);}
+  function solta(t){_dbEnvios--;sair.hidden=true;document.getElementById('rad-vivo').classList.remove('sai');radMesa('');radSt(t);}
   _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.falar(function(s){
     if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null},m.volta?{}:{t:t,fim:t}));return;} /* avisa o site na hora */
     if(s.fim){if(s.id)DB.s('radio_mando',radCorta(s.id));solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');showToast('O senhor saiu do ao vivo.');if(s.blob)radOuve(s.blob,'Ao vivo');return;}
     radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);
-    sair.hidden=false;document.getElementById('rad-sair-t').textContent=radCron(s.seg);
-    document.getElementById('rad-vivo-t').textContent='Sair do ao vivo';
+    sair.hidden=false;document.getElementById('rad-vivo').classList.add('sai');document.getElementById('rad-sair-t').textContent=radCron(s.seg);
+    document.getElementById('rad-vivo-t').textContent='SAIR';
     radSt(!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'O senhor está no ar. Para sair, clique no botão vermelho.');
   }).catch(function(e){solta(radMicErro(e,'Não deu para entrar ao vivo: '));});
 }
