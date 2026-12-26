@@ -1,11 +1,13 @@
 /* RÁDIO PRÓPRIA DA IGREJA (gratuita)
    Não existe servidor de rádio: as músicas ficam guardadas na nuvem e a programação segue o relógio.
    Como todo aparelho faz a mesma conta, todos ouvem a mesma música ao mesmo tempo, como numa rádio.
-   Dados no Firebase: radio_lista = [{url,nome,tipo,dur,ts}]  ·  radio_cfg = {misturar,cada}
+   Dados no Firebase: radio_lista = [{url,nome,tipo,dur,ts,lista}]  ·  radio_cfg = {misturar,cada,fora:[playlists desligadas]}
    tipo: musica | pregacao | vinheta */
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;});}
+  /* só as playlists ligadas */
+  function ativas(v,cfg){var f=[].concat((cfg&&cfg.fora)||[]);return lista(v).filter(function(x){return f.indexOf(x.lista||'')<0;});}
   /* embaralha sempre igual para o mesmo número (assim todos os aparelhos ficam iguais) */
   function mistura(l,semente){
     var a=l.slice(),s=(semente*2654435761)>>>0;
@@ -27,7 +29,7 @@
   var DIA=864e5,FUSO=3*36e5; /* o dia da rádio começa à meia-noite de Brasília */
   /* o que está no ar no instante t: {item, pos (segundos), prox} */
   function agora(l,cfg,t){
-    l=lista(l);if(!l.length)return null;
+    l=ativas(l,cfg);if(!l.length)return null;
     var dia=Math.floor((t-FUSO)/DIA),seg=(t-FUSO-dia*DIA)/1000;
     var total=volta(l,cfg,0).reduce(function(s,x){return s+x.dur;},0);
     /* o total pode mudar de uma volta para outra só se a ordem mudasse as vinhetas; a quantidade é sempre a mesma */

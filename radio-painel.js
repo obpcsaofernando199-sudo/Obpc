@@ -44,16 +44,23 @@ function radEnvia(blob,nome,prog){return new Promise(function(ok,erro){
   x.onerror=function(){erro(new Error('sem internet'));};x.ontimeout=function(){erro(new Error('demorou demais'));};
   x.send(fd);
 });}
-async function radEscolheu(inp){
-  var fs=[].slice.call(inp.files||[]);inp.value='';if(!fs.length)return;
+var RAD_AUDIO=/\.(mp3|m4a|aac|wav|ogg|opus|flac|wma)$/i;
+/* a pasta onde o arquivo está vira a playlist (igual na rádio paga) */
+function radPasta(f){var p=(f.webkitRelativePath||'').split('/');return p.length>1?p[p.length-2].replace(/_+/g,' ').trim():'';}
+async function radEscolheu(inp,pasta){
+  var fs=[].slice.call(inp.files||[]);inp.value='';
+  if(pasta)fs=fs.filter(function(f){return RAD_AUDIO.test(f.name);}).sort(function(a,b){return a.webkitRelativePath.localeCompare(b.webkitRelativePath,'pt-BR',{numeric:true});});
+  if(!fs.length){if(pasta)radInfo('Não achei músicas nessa pasta.');return;}
   if(_radOcup){showToast('Espere terminar o envio atual.');return;}
-  var tipo=document.getElementById('rad-tipo').value,bt=document.getElementById('rad-bt'),barra=document.getElementById('rad-barra'),falhas=[],certo=0;
+  var tipo=document.getElementById('rad-tipo').value,bt=document.getElementById('rad-bt'),barra=document.getElementById('rad-barra'),falhas=[],certo=0,repetidas=0;
   _radOcup=true;_dbEnvios++;bt.disabled=true;barra.style.display='block';
   function anda(p){barra.firstChild.style.width=p+'%';}
   for(var i=0;i<fs.length;i++){
-    var f=fs[i],nome=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim(),pre=(i+1)+' de '+fs.length+': '+nome;
+    var f=fs[i],nome=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim(),pre=(i+1)+' de '+fs.length+': '+nome,lst=radPasta(f);
+    /* se parou no meio, é só escolher a mesma pasta: o que já subiu é pulado */
+    if(lst&&radLista().some(function(x){return x.nome0===nome&&x.lista===lst;})){repetidas++;continue;}
     try{
-      if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|opus|flac|wma)$/i.test(f.name))throw new Error('não é áudio');
+      if(!/^audio\//.test(f.type)&&!RAD_AUDIO.test(f.name))throw new Error('não é áudio');
       radInfo('Preparando '+pre+' (não feche esta página)');anda(0);
       var dur=await radDuracao(f),leve=null;
       try{leve=await radLeve(f,tipo,dur,anda);}catch(e){console.warn('rádio: não deu para deixar leve',e);}
@@ -62,14 +69,14 @@ async function radEscolheu(inp){
       radInfo('Enviando '+pre+' (não feche esta página)');anda(0);
       var j=await radEnvia(corpo,corpo===f?f.name:nome+'.mp3',anda);
       dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
-      var l=radLista();l.push({url:j.secure_url,nome:nome,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:Date.now()});
+      var l=radLista();l.push({url:j.secure_url,nome:nome,nome0:nome,lista:lst,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:Date.now()});
       /* salva uma por uma: se a internet cair no meio, o que já subiu fica */
       if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
       certo++;rndRad();
     }catch(e){falhas.push(nome+' ('+(e&&e.message||'erro')+')');}
   }
   _radOcup=false;_dbEnvios--;bt.disabled=false;barra.style.display='none';
-  radInfo((certo?certo+(certo>1?' arquivos entraram':' arquivo entrou')+' na rádio. ':'')+(falhas.length?'Não entrou: '+falhas.join('; ')+'.':''));
+  radInfo((certo?certo+(certo>1?' arquivos entraram':' arquivo entrou')+' na rádio. ':'')+(repetidas?repetidas+' já estavam na rádio. ':'')+(falhas.length?'Não entrou: '+falhas.join('; ')+'.':''));
   rndRad();
 }
 function radAcha(ts){var l=radLista();for(var i=0;i<l.length;i++)if(l[i].ts===ts)return {l:l,i:i,x:l[i]};return null;}
@@ -83,8 +90,16 @@ async function radApaga(ts){
   if(await radGrava(o.l)){var f=await mappApagaCloud([o.x.url]);showToast(f.length?'Saiu da rádio, mas o arquivo ficou na nuvem.':'Apagada da rádio.');}
 }
 async function radSalvaCfg(){
-  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3};
+  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3,fora:[].concat(radCfg().fora||[])};
+  return radGravaCfg(c);
+}
+async function radGravaCfg(c){
   if(await DB.s('radio_cfg',c))showToast('Programação salva.');rndRad();
+}
+function radListas(l){var n=[];l.forEach(function(x){var k=x.lista||'';if(n.indexOf(k)<0)n.push(k);});return n;}
+function radLiga(i,sim){
+  var nome=radListas(radLista())[i],c=Object.assign({},radCfg()),f=[].concat(c.fora||[]).filter(function(x){return x!==nome;});
+  if(!sim)f.push(nome);c.fora=f;radGravaCfg(c);
 }
 function rndRad(){rndRadCom(radLista());}
 function rndRadCom(l){
@@ -92,10 +107,15 @@ function rndRadCom(l){
   var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0;l.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
   document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);
   document.getElementById('rad-total').textContent=l.length?l.length+(l.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
+  var ls=radListas(l),fora=[].concat(cfg.fora||[]);
+  document.getElementById('rad-listas').innerHTML=ls.length<2&&!ls[0]?'':ls.map(function(n,i){
+    var it=l.filter(function(x){return (x.lista||'')===n;}),s=0;it.forEach(function(x){s+=x.dur;});
+    return '<label class="rad-pl"><input type="checkbox" '+(fora.indexOf(n)<0?'checked ':'')+'onchange="radLiga('+i+',this.checked)"> <b>'+radEsc(n||'Músicas avulsas')+'</b> <span>'+it.length+' · '+radTempo(s)+'</span></label>';
+  }).join('');
   radNoAr(l);
   c.innerHTML=l.map(function(x,i){
     return '<div class="card rad-item"><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)"><div class="rad-lin"><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+
-      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+'</span>'+
+      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+(x.lista?' · '+radEsc(x.lista):'')+'</span>'+
       '<a class="btn bs bsm" href="'+radEsc(x.url)+'" target="_blank" rel="noopener">Ouvir</a>'+
       (mist?'':'<button class="btn bsm rad-mv" '+(i?'':'disabled ')+'onclick="radMove('+x.ts+',-1)">Subir</button><button class="btn bsm rad-mv" '+(i<l.length-1?'':'disabled ')+'onclick="radMove('+x.ts+',1)">Descer</button>')+
       '<button class="btn bd bsm" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';

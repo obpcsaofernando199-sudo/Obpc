@@ -1104,9 +1104,10 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <label>O que vai enviar</label>
     <select id="rad-tipo"><option value="musica">Louvor</option><option value="pregacao">Prega&#231;&#227;o</option><option value="vinheta">Vinheta (chamada curta da r&#225;dio)</option></select>
     <input type="file" id="rad-arq" accept="audio/*" multiple style="display:none" onchange="radEscolheu(this)">
-    <div style="margin-top:.6rem"><button class="btn bs" id="rad-bt" onclick="document.getElementById('rad-arq').click()">Escolher m&#250;sicas e enviar</button></div>
+    <div style="margin-top:.6rem"><button class="btn bs" id="rad-bt" onclick="document.getElementById('rad-arq').click()">Escolher m&#250;sicas e enviar</button> <button class="btn bs" onclick="document.getElementById('rad-dir').click()">Enviar pasta inteira (computador)</button></div>
+    <input type="file" id="rad-dir" webkitdirectory multiple style="display:none" onchange="radEscolheu(this,true)">
     <div class="vup-barra" id="rad-barra"><i></i></div>
-    <div id="rad-info" class="vup-info" role="status">Pode escolher v&#225;rias de uma vez.</div>
+    <div id="rad-info" class="vup-info" role="status">Pode escolher v&#225;rias de uma vez. Na pasta inteira, cada pasta vira uma playlist.</div>
   </div>
   <div class="card">
     <div class="row">
@@ -1114,6 +1115,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div><label>Vinheta a cada</label><select id="rad-cada" onchange="radSalvaCfg()"><option value="2">2 m&#250;sicas</option><option value="3">3 m&#250;sicas</option><option value="4">4 m&#250;sicas</option><option value="6">6 m&#250;sicas</option></select></div>
     </div>
     <div id="rad-total" style="margin-top:.7rem;font-weight:700"></div>
+    <div id="rad-listas"></div>
     <div id="rad-noar" style="margin-top:.2rem"></div>
     <div style="margin-top:.7rem"><a class="btn bs" href="radio-gratis.html" target="_blank">Ouvir a r&#225;dio gratuita</a></div>
   </div>
@@ -4198,9 +4200,9 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<style>.rad-item input{width:100%;font-weight:700}.rad-lin{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}.rad-lin select{width:auto;flex:0 1 9rem}</style>
-<script src="radio-propria.js?v=1"></script>
-<script src="radio-painel.js?v=1"></script>
+<style>.rad-item input{width:100%;font-weight:700}.rad-lin{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}.rad-pl{display:flex;gap:.6rem;align-items:center;min-height:44px}.rad-pl input{width:24px;height:24px;flex:none}.rad-lin select{width:auto;flex:0 1 9rem}</style>
+<script src="radio-propria.js?v=2"></script>
+<script src="radio-painel.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
