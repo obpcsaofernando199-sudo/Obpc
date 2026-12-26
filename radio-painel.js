@@ -445,7 +445,7 @@ function radVivo(){
   if(OBPCAoVivo.falando()||_radLetra==='outro'){radSai();return;} /* sem pergunta: sair tem de ser fácil */
   if(OBPCAoVivo.gravando()){showToast('Pare a gravação primeiro.');return;}
   if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
-  if(!confirm('Entrar ao vivo na rádio agora? Antes, tire o som do celular ou da caixa que toca a rádio perto do microfone. Senão o som se repete.'))return;
+  if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
   if(!radLargaGravacao())return;
   function solta(t){_dbEnvios--;radMesa('');radSt(t);radLetreiro('fora');}
   _dbEnvios++;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
@@ -454,7 +454,7 @@ function radVivo(){
     if(s.fim){if(s.id)_radFora=s.id;if(s.id)DB.s('radio_mando',radCorta(s.id));solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');showToast('O senhor saiu do ao vivo.');if(s.blob)radOuve(s.blob,'Ao vivo');return;}
     radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);
     radLetreiro(s.ar?'vivo':'entra',s.seg);
-    radSt(!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'O senhor está no ar. Deixe sem som o celular que toca a rádio, senão o som se repete.');
+    radSt(!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'O senhor está no ar. Para sair, clique no botão vermelho.');
   }).catch(function(e){solta(radMicErro(e,'Não deu para entrar ao vivo: '));});
 }
 /* ---- microfone: escolher, reconhecer o que foi plugado, testar ---- */

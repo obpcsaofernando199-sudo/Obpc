@@ -89,10 +89,11 @@
   /* dois painéis abertos: só um fica no ar, e o sair de um vale para todos */
   function poeDono(v){return fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify({dono:v})}).then(function(r){if(!r.ok)throw 0;});}
   function vigia(f){
+    if(!f.vivo)return;
     poeDono(f.id).then(function(){limpa(f.id);}).then(function v(){
       if(!f.vivo)return;
       ler('dono').then(function(d){if(f.vivo&&d&&d!==f.id){f.trocou=d!=='fora';f.desistiu=true;parar(f.trocou?'Outro painel entrou ao vivo.':'');}},function(){}).then(function(){setTimeout(v,1500);});
-    },function(){});
+    },function(){setTimeout(function(){vigia(f);},1500);}); /* a internet falhou: tenta de novo */
   }
   /* sobras de transmissões que caíram sem apagar */
   function limpa(id){fetch(URLB+'/a.json?shallow=true').then(function(r){return r.json();}).then(function(l){for(var k in l||{})if(k!==id)fetch(URLB+'/a/'+k+'.json',{method:'DELETE'}).catch(function(){});}).catch(function(){});}
@@ -139,8 +140,10 @@
     var o={ligado:false,vivo:false},morto='',ouvido={}, /* até que pedaço já foi buscado: nada toca duas vezes */
       visto=null,t=null,S=null;
     function volta(ms){clearTimeout(t);if(o.ligado)t=setTimeout(olha,ms);}
+    /* só vale quem é o dono: painel esquecido aberto não volta ao ar depois do sair */
+    function doDono(i){return i&&!i.fim?ler('dono').then(function(d){return d&&d!==i.id?null:i;}):Promise.resolve(i);}
     function olha(){
-      ler('info').then(function(i){
+      ler('info').then(function(i){return o.vivo?i:doDono(i);}).then(function(i){
         if(!o.ligado)return;
         if(o.vivo){segue(i);return volta(1000);}
         if(i&&i.id===morto)i=null; /* já mandaram sair deste */
@@ -213,7 +216,7 @@
     function solta(){if(S&&S.url)URL.revokeObjectURL(S.url);S=null;o.vivo=false;}
     o.fimDoPedaco=function(){if(S&&!S.ms){S.tocando=false;emenda();}};
     /* o painel mandou sair: corta já, sem tocar o que ficou guardado */
-    o.corta=function(id){morto=id;if(o.vivo&&S&&S.id===id){a.pause();sai();volta(5000);}};
+    o.corta=function(id){morto=id;if(o.vivo&&S){a.pause();sai();volta(5000);}};
     /* o painel avisou que começou: entra sem esperar */
     o.ja=function(id){if(!o.ligado||o.vivo)return;clearTimeout(t);ler('info').then(function(i){if(!o.ligado||o.vivo)return;if(i&&!i.fim&&i.id===id&&OBPCRadio.hora()-i.t<12000)entra(i);volta(500);},function(){volta(500);});};
     o.liga=function(){if(o.ligado)return;o.ligado=true;visto=null;olha();};
