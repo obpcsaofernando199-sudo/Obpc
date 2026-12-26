@@ -440,12 +440,13 @@ async function radMics(){
   }
   if(l.length&&l[0].label)_radMics=l.map(function(d){return d.deviceId;});
   var q=radLembra('mic');if(!l.some(function(d){return d.deviceId===q;}))q='';
+  if(!q){var pref=l.find(function(d){return /r[áa]dio/i.test(d.label);})||l.find(function(d){return /usb/i.test(d.label);});if(pref&&radLembra('mic')!=='padrao')q=pref.deviceId;} /* sem escolha feita: o "MICROFONE DA RÁDIO" ou outro de USB vem antes do embutido */
   s.innerHTML='<option value="">O padrão do aparelho</option>'+l.filter(function(d){return d.label;}).map(function(d){return '<option value="'+radEsc(d.deviceId)+'">'+radEsc(radMicNome(d.label))+'</option>';}).join('');
   s.value=q;OBPCAoVivo.ajuste.mic=q;
 }
 function radMicMuda(){
   var m=document.getElementById('rad-mic').value,f=document.getElementById('rad-filtro').value;
-  radLembra('mic',m);radLembra('filtro',f);OBPCAoVivo.ajuste.mic=m;OBPCAoVivo.ajuste.filtro=f;
+  radLembra('mic',m||'padrao');radLembra('filtro',f);OBPCAoVivo.ajuste.mic=m;OBPCAoVivo.ajuste.filtro=f;
 }
 (function(){
   var f=radLembra('filtro')||'radialista';document.getElementById('rad-filtro').value=f;OBPCAoVivo.ajuste.filtro=f;
