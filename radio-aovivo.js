@@ -75,63 +75,68 @@
     g0.m.pausa=true;
   }
 
-  /* ---------- quem fala ---------- */
-  var F=null;
+  /* ---------- quem fala ----------
+     F = a transmissão deste painel, do clique até sair. Sair desliga na hora, mesmo com o microfone ainda abrindo
+     (há microfone USB que leva vários segundos): depois de cada espera confere se F ainda é ela. */
+  var F=null,fio=Promise.resolve();
+  function grava(o){return fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;});}
+  /* um aviso ao banco por vez, na ordem dos cliques; se a internet falhar, insiste enquanto ainda valer */
+  function insiste(o,vale){
+    return fio=fio.then(async function(){for(var i=0;i<40&&vale();i++){try{return await grava(o);}catch(e){await new Promise(function(ok){setTimeout(ok,1500);});}}});
+  }
   async function falar(avisa){
     if(F||G)return;
-    var ctx=contexto(),f=F={id:'v'+Date.now(),n:0,fila:[],bytes:[],tudo:[],desde:0,avisa:avisa,vivo:true,ini:Date.now()};
+    var ctx=contexto(),f=F={id:'v'+Date.now(),n:0,fila:[],bytes:[],tudo:[],desde:0,avisa:avisa,vivo:true,ini:Date.now(),ctl:new AbortController()};
+    f.solta=acesa(ctx);
+    insiste({dono:f.id},function(){return f.vivo;}).then(function(){if(f.vivo){limpa(f.id);vigia(f);}});
     try{
-      f.m=await microfone(ctx,KBPS,{mp3:function(b){f.bytes.push(b);f.tudo.push(b);corta(f,false);},caiu:function(){parar('O microfone foi desligado.');}});
-      f.solta=acesa(ctx);f.ini=Date.now();vigia(f);
-      f.bat=setInterval(function(){if(f.vivo)avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:f.m.nivel,atraso:f.fila.length});},500);
-    }catch(e){try{ctx.close();}catch(x){}fecha(f);throw e;}
+      var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');}});
+      if(!f.vivo)return m.para(); /* mandaram sair enquanto o microfone abria */
+      f.m=m;f.ini=Date.now();
+      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,atraso:f.fila.length});},300);
+    }catch(e){try{ctx.close();}catch(x){}if(!f.vivo)return;fecha(f);insiste({dono:'fora'},function(){return !F;});throw e;}
   }
-  /* dois painéis abertos: só um fica no ar, e o sair de um vale para todos */
-  function poeDono(v){return fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify({dono:v})}).then(function(r){if(!r.ok)throw 0;});}
+  /* vale o último painel em que clicaram: se o dono mudou, este se desliga */
   function vigia(f){
     if(!f.vivo)return;
-    poeDono(f.id).then(function(){limpa(f.id);}).then(function v(){
-      if(!f.vivo)return;
-      ler('dono').then(function(d){if(f.vivo&&d&&d!==f.id){f.trocou=d!=='fora';f.desistiu=true;parar(f.trocou?'Outro painel entrou ao vivo.':'');}},function(){}).then(function(){setTimeout(v,1500);});
-    },function(){setTimeout(function(){vigia(f);},1500);}); /* a internet falhou: tenta de novo */
+    ler('dono').then(function(d){if(f.vivo&&d&&d!==f.id){f.trocou=true;parar();}},function(){}).then(function(){setTimeout(function(){vigia(f);},1500);});
   }
   /* sobras de transmissões que caíram sem apagar */
   function limpa(id){fetch(URLB+'/a.json?shallow=true').then(function(r){return r.json();}).then(function(l){for(var k in l||{})if(k!==id)fetch(URLB+'/a/'+k+'.json',{method:'DELETE'}).catch(function(){});}).catch(function(){});}
-  function sairTodos(){parar();return poeDono('fora');}
-  function corta(f,resto){
-    var ja=(f.m&&f.m.amostras)||0;if(!f.bytes.length||(!resto&&ja-f.desde<SEG*f.m.taxa))return;
+  function corta(f){
+    var ja=(f.m&&f.m.amostras)||0;if(!f.m||ja-f.desde<SEG*f.m.taxa)return;
     f.desde=ja;var t=0;f.bytes.forEach(function(b){t+=b.length;});
     var u=new Uint8Array(t),p=0;f.bytes.forEach(function(b){u.set(b,p);p+=b.length;});f.bytes=[];
     f.fila.push(b64(u));envia(f);
   }
   async function envia(f){
     if(f.enviando)return;f.enviando=true;
-    while(f.fila.length&&!f.desistiu){
+    while(f.vivo&&f.fila.length){
       var n=f.n+1,o={info:{id:f.id,n:n,t:{'.sv':'timestamp'}}};
       o['a/'+f.id+'/'+n]=f.fila[0];o['a/'+f.id+'/i']={n:n,t:{'.sv':'timestamp'}};if(n>GUARDA)o['a/'+f.id+'/'+(n-GUARDA)]=null;
       try{
-        var c=new AbortController(),t=setTimeout(function(){c.abort();},15000);
-        var r=await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(o),signal:c.signal});clearTimeout(t);
-        if(r.status===401||r.status===403){f.desistiu=true;parar('O banco não deixou transmitir.');break;}
+        f.ctl=new AbortController();var t=setTimeout(function(){f.ctl.abort();},15000);
+        var r=await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(o),signal:f.ctl.signal});clearTimeout(t);
+        if(!f.vivo)break;
+        if(r.status===401||r.status===403){parar('O banco não deixou transmitir.');break;}
         if(!r.ok)throw 0;
         f.n=n;f.fila.shift();if(n===1)f.avisa({comecou:f.id});
-      }catch(e){if(!f.vivo&&Date.now()-f.fimEm>20000)break;await new Promise(function(ok){setTimeout(ok,1500);});}
+      }catch(e){if(f.vivo)await new Promise(function(ok){setTimeout(ok,1500);});}
     }
     f.enviando=false;
   }
-  function fecha(f){f.vivo=false;clearInterval(f.bat);if(f.solta)f.solta();if(f.m)f.m.para();if(F===f)F=null;}
-  function acabou(id){var o={'info/fim':true};o['a/'+id+'/i/fim']=true;return o;}
+  function fecha(f){f.vivo=false;clearInterval(f.bat);f.solta();if(f.m)f.m.para();f.ctl.abort();if(F===f)F=null;}
+  function acabou(f){var o={dono:'fora','info/fim':true};o['a/'+f.id]=null;return o;}
   /* fechou a aba: avisa quem ouve na mesma hora (a página já está saindo, por isso keepalive) */
-  g.addEventListener('pagehide',function(){var f=F;if(!f||!f.n)return;f.desistiu=true;f.vivo=false;try{fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(acabou(f.id)),keepalive:true});}catch(e){}});
-  async function parar(motivo){
-    var f=F;if(!f||!f.vivo)return;
-    f.vivo=false;f.fimEm=Date.now();corta(f,true);fecha(f);f.avisa({fim:true,id:f.n&&!f.trocou?f.id:'',motivo:motivo||'',blob:f.tudo.length?new Blob(f.tudo,{type:'audio/mpeg'}):null});
-    while(f.enviando)await new Promise(function(ok){setTimeout(ok,200);});
-    if(!f.n)return;
-    try{var x=acabou(f.id);if(f.trocou)delete x['info/fim'];await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(x)});}catch(e){}
-    /* dá tempo de quem ouve terminar e limpa a voz do banco */
-    setTimeout(function(){fetch(URLB+'/a/'+f.id+'.json',{method:'DELETE'}).catch(function(){});},60000);
+  g.addEventListener('pagehide',function(){var f=F;if(!f)return;fecha(f);try{fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(acabou(f)),keepalive:true});}catch(e){}});
+  function parar(motivo){
+    var f=F;if(!f)return;
+    fecha(f);
+    f.avisa({fim:true,id:f.trocou?'':f.id,motivo:motivo||'',blob:f.tudo.length?new Blob(f.tudo,{type:'audio/mpeg'}):null});
+    if(!f.trocou)insiste(acabou(f),function(){return !F;});
   }
+  /* o FORA DO AR vale para qualquer painel */
+  function sairTodos(){if(F)parar();else insiste({dono:'fora'},function(){return !F;});}
 
   /* ---------- quem ouve ---------- */
   /* cb.entra() quando começa o ao vivo; cb.sai() quando acaba */
@@ -221,5 +226,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,info:function(){return ler('info');},falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);

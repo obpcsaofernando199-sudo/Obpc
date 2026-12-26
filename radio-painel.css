@@ -26,10 +26,6 @@
 .rdx-red:active .rdx-cap{transform:translateY(3px)}
 .rdx-red:focus-visible{outline:0}.rdx-red:focus-visible .rdx-cap{outline:4px solid #ffb32e;outline-offset:11px}
 .rdx-cap img{width:64px;height:64px;object-fit:contain}
-.rdx-grv em{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#ff9a86,#cc2413 55%,#7d0f05);box-shadow:0 2px 4px rgba(60,10,0,.6),0 0 0 4px rgba(90,40,10,.35)}
-.grava .rdx-grv em{width:40px;height:40px;border-radius:6px}
-.vivo #rad-vivo .rdx-cap,.grava #rad-grv .rdx-cap{background:radial-gradient(circle at 38% 28%,#ffd9cc,#f2745c 50%,#a82312);box-shadow:inset 0 2px 3px #ffe3da,inset 0 -5px 9px rgba(90,0,0,.5),0 0 0 7px #2a1507,0 0 0 9px #c79a40,0 0 0 10px #2a1604,0 0 34px 10px rgba(255,70,35,.6)}
-.vivo #rad-grv,.grava #rad-vivo{opacity:.45}
 .rdx-med{padding:14px 16px;border-radius:7px;text-align:center;background:var(--latao,#d3a64a);box-shadow:var(--borda-latao,none)}
 .rdx-cron{display:inline-block;padding:.12em .5em;border-radius:4px;background:#160c05;box-shadow:inset 0 2px 6px #000;color:var(--visor);font:2.5rem/1.15 "Share Tech Mono",monospace}
 .rdx-vu{display:flex;gap:3px;height:22px;margin:.7rem 0 .6rem;padding:4px;border-radius:4px;background:#160c05;box-shadow:inset 0 2px 5px #000}
@@ -129,18 +125,16 @@
 .pr-adm #aba-rad #rad-vin .btn{margin:0;min-height:50px;padding:.4rem .6rem;white-space:normal;justify-content:center;text-align:center;line-height:1.2}
 .pr-adm #aba-rad #rad-vin .btn.on{background:linear-gradient(180deg,#f0644a,#b52412)!important;color:#fff!important}
 .mandando #rad-vin{opacity:.6;pointer-events:none}
-/* sair do ao vivo: sempre à vista, em qualquer aba do painel */
-#rad-sair{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;width:min(460px,calc(100vw - 24px));padding:16px 20px;border:3px solid #fff;border-radius:12px;background:linear-gradient(180deg,#f0402c,#a81408);color:#fff;font-family:inherit;text-align:center;cursor:pointer;box-shadow:0 0 0 3px #5a0b04,0 10px 26px rgba(0,0,0,.6)}
-#rad-sair[hidden]{display:none}
-#rad-sair b{display:block;font-size:1.7rem;line-height:1.15}#rad-sair span{font-size:1.1rem;font-weight:600}#rad-sair i{font-style:normal}
-#rad-sair:active{transform:translateX(-50%) translateY(2px)}#rad-sair:focus-visible{outline:4px solid #ffb32e;outline-offset:4px}
-/* a cor diz o estado: verde = NO AR, vermelho = FORA DO AR (pedido do Pastor, 26/12/2026) */
-#rad-vivo .rdx-cap{background:radial-gradient(circle at 38% 28%,#ffd0c4,#ee3a24 50%,#8f1006)}
-#rad-vivo.no .rdx-cap{background:radial-gradient(circle at 38% 28%,#d9ffcf,#4fc34a 50%,#14691a);box-shadow:inset 0 2px 3px #eaffe4,inset 0 -5px 9px rgba(0,50,0,.5),0 0 0 7px #2a1507,0 0 0 9px #c79a40,0 0 0 10px #2a1604,0 0 34px 10px rgba(80,230,80,.6)}
-#rad-vivo span{font-size:1.15rem}
-.vivo .rdx-lamp{visibility:hidden} /* no ao vivo quem manda é o letreiro */
-main:has(#aba-rad.on){overflow:visible} /* senão o letreiro não fica preso no alto */
-.rdx-letra{position:sticky;top:var(--rad-topo,76px);z-index:60;margin:0 0 14px;padding:12px 18px;border:3px solid #fff;border-radius:12px;color:#fff;text-align:center;box-shadow:0 0 0 3px #2a1604,0 8px 18px rgba(0,0,0,.45);background:linear-gradient(180deg,#e2351f,#9c1206)}
-.rdx-letra b{display:block;font-size:2.1rem;line-height:1.1}.rdx-letra span{display:block;font-size:1.1rem;font-weight:600;line-height:1.3}
-.rdx-letra.no{background:linear-gradient(180deg,#1f8f2b,#0d5a17)}
-.rdx-letra.entra,.rdx-letra.semnet{background:linear-gradient(180deg,#6b5a45,#3d3022)}
+/* FORA DO AR (vermelho) e NO AR (verde): aceso o que vale agora, apagado o outro */
+.rdx-red span{font-size:1.15rem}
+#rad-fora .rdx-cap{background:radial-gradient(circle at 38% 28%,#8d5a52,#5a1a12 55%,#2c0805)}
+#rad-vivo .rdx-cap{background:radial-gradient(circle at 38% 28%,#5f8059,#1f4a20 55%,#0a220b)}
+#rad-fora .rdx-cap img,#rad-vivo .rdx-cap img{opacity:.45}
+#rad-fora:not(.on) span,#rad-vivo:not(.on):not(.liga) span{color:#c9b79a}
+#rad-fora.on .rdx-cap{background:radial-gradient(circle at 38% 28%,#ffd0c4,#f03a22 48%,#9a1206);box-shadow:inset 0 2px 3px #ffe3da,inset 0 -5px 9px rgba(90,0,0,.5),0 0 0 7px #2a1507,0 0 0 9px #c79a40,0 0 0 10px #2a1604,0 0 34px 10px rgba(255,60,30,.65)}
+#rad-vivo.on .rdx-cap{background:radial-gradient(circle at 38% 28%,#e2ffd9,#4fd048 48%,#14721a);box-shadow:inset 0 2px 3px #eaffe4,inset 0 -5px 9px rgba(0,50,0,.5),0 0 0 7px #2a1507,0 0 0 9px #c79a40,0 0 0 10px #2a1604,0 0 34px 10px rgba(80,230,80,.65)}
+#rad-vivo.liga .rdx-cap{background:radial-gradient(circle at 38% 28%,#fff0c4,#e0a526 50%,#7d5206)}
+#rad-fora.on img,#rad-vivo.on img,#rad-vivo.liga img{opacity:1}
+.rdx-st{min-height:1.35em;margin-top:.4rem;font-size:1rem}
+.vivo .rdx-lamp{visibility:hidden} /* na fala ao vivo a música não está tocando */
+#rad-fala[hidden]{display:none!important}
