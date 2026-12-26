@@ -1,0 +1,105 @@
+/* Aba "Rádio gratuita" do painel: envia, organiza e apaga as músicas da rádio própria.
+   Usa do painel.html: DB, showToast, mappApagaCloud, _dbEnvios. Regras da programação: radio-propria.js. */
+var RAD_TIPOS={musica:'Louvor',pregacao:'Pregação',vinheta:'Vinheta'};
+var RAD_MAX=100; /* MB por arquivo: limite do plano gratuito da nuvem */
+var _radOcup=false;
+function radLista(){return OBPCRadio.lista(DB.g('radio_lista'));}
+function radCfg(){return DB.g('radio_cfg')||{};}
+function radEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+function radTempo(s){s=Math.round(s||0);var h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?h+' h '+m+' min':m+':'+('0'+s%60).slice(-2);}
+function radInfo(t){document.getElementById('rad-info').textContent=t;}
+
+/* ---- deixar o arquivo leve: gasta menos da nuvem gratuita e da internet de quem ouve ---- */
+function radDuracao(f){return new Promise(function(ok){var a=document.createElement('audio'),u=URL.createObjectURL(f),t;function fim(d){clearTimeout(t);URL.revokeObjectURL(u);a.removeAttribute('src');ok(isFinite(d)&&d>0?d:0);}t=setTimeout(function(){fim(0);},15000);a.preload='metadata';a.onloadedmetadata=function(){fim(a.duration);};a.onerror=function(){fim(0);};a.src=u;});}
+async function radLeve(f,tipo,dur,prog){
+  var fala=tipo==='pregacao',lim=fala?45*60:15*60; /* arquivo muito comprido não cabe na memória do aparelho */
+  if(!dur||dur>lim||!window.Worker)return null;
+  var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
+  var taxa=fala?24000:44100,buf=await new AC(1,1,taxa).decodeAudioData(await f.arrayBuffer());
+  var est=!fala&&buf.numberOfChannels>1,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):null;
+  var w=new Worker('radio-mp3-worker.js?v=1');
+  try{
+    var blob=await new Promise(function(ok,erro){
+      var P=1152*200,i=0;
+      function manda(){
+        if(i>=L.length){w.postMessage({fim:1});return;}
+        var e=L.slice(i,i+P),d=null;
+        if(est)d=R.slice(i,i+P);else if(R)for(var k=0;k<e.length;k++)e[k]=(e[k]+R[i+k])/2;
+        i+=P;w.postMessage({e:e,d:d});prog(Math.min(100,Math.round(i/L.length*100)));
+      }
+      w.onmessage=function(m){if(m.data.pronto)ok(m.data.pronto);else manda();};
+      w.onerror=function(e){erro(e);};
+      w.postMessage({inicio:1,canais:est?2:1,taxa:taxa,kbps:fala?48:96});manda();
+    });
+    return {blob:blob,dur:buf.duration};
+  }finally{w.terminate();}
+}
+/* pasta obpc_midia: é a que o apagador da nuvem pode limpar */
+function radEnvia(blob,nome,prog){return new Promise(function(ok,erro){
+  var x=new XMLHttpRequest(),fd=new FormData();
+  fd.append('file',blob,nome);fd.append('upload_preset','obpc_media');fd.append('folder','obpc_midia/radio');
+  x.open('POST','https://api.cloudinary.com/v1_1/dm0egn0ks/video/upload');x.timeout=1800000;
+  x.upload.onprogress=function(e){if(e.lengthComputable)prog(Math.round(e.loaded/e.total*100));};
+  x.onload=function(){var j={};try{j=JSON.parse(x.responseText);}catch(e){}if(j.secure_url)ok(j);else erro(new Error((j.error&&j.error.message)||'erro '+x.status));};
+  x.onerror=function(){erro(new Error('sem internet'));};x.ontimeout=function(){erro(new Error('demorou demais'));};
+  x.send(fd);
+});}
+async function radEscolheu(inp){
+  var fs=[].slice.call(inp.files||[]);inp.value='';if(!fs.length)return;
+  if(_radOcup){showToast('Espere terminar o envio atual.');return;}
+  var tipo=document.getElementById('rad-tipo').value,bt=document.getElementById('rad-bt'),barra=document.getElementById('rad-barra'),falhas=[],certo=0;
+  _radOcup=true;_dbEnvios++;bt.disabled=true;barra.style.display='block';
+  function anda(p){barra.firstChild.style.width=p+'%';}
+  for(var i=0;i<fs.length;i++){
+    var f=fs[i],nome=f.name.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim(),pre=(i+1)+' de '+fs.length+': '+nome;
+    try{
+      if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|opus|flac|wma)$/i.test(f.name))throw new Error('não é áudio');
+      radInfo('Preparando '+pre+' (não feche esta página)');anda(0);
+      var dur=await radDuracao(f),leve=null;
+      try{leve=await radLeve(f,tipo,dur,anda);}catch(e){console.warn('rádio: não deu para deixar leve',e);}
+      var corpo=f;if(leve&&leve.blob.size<f.size){corpo=leve.blob;dur=leve.dur;}
+      if(corpo.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB');
+      radInfo('Enviando '+pre+' (não feche esta página)');anda(0);
+      var j=await radEnvia(corpo,corpo===f?f.name:nome+'.mp3',anda);
+      dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
+      var l=radLista();l.push({url:j.secure_url,nome:nome,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:Date.now()});
+      /* salva uma por uma: se a internet cair no meio, o que já subiu fica */
+      if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
+      certo++;rndRad();
+    }catch(e){falhas.push(nome+' ('+(e&&e.message||'erro')+')');}
+  }
+  _radOcup=false;_dbEnvios--;bt.disabled=false;barra.style.display='none';
+  radInfo((certo?certo+(certo>1?' arquivos entraram':' arquivo entrou')+' na rádio. ':'')+(falhas.length?'Não entrou: '+falhas.join('; ')+'.':''));
+  rndRad();
+}
+function radAcha(ts){var l=radLista();for(var i=0;i<l.length;i++)if(l[i].ts===ts)return {l:l,i:i,x:l[i]};return null;}
+async function radGrava(l){rndRadCom(l);var r=await DB.s('radio_lista',l);rndRad();return r;}
+function radTipo(ts,t){var o=radAcha(ts);if(!o)return;o.x.tipo=t;radGrava(o.l);}
+function radNome(ts,n){var o=radAcha(ts);n=n.trim();if(!o||!n||n===o.x.nome)return;o.x.nome=n;radGrava(o.l);}
+function radMove(ts,d){var o=radAcha(ts);if(!o)return;var j=o.i+d;if(j<0||j>=o.l.length)return;o.l[o.i]=o.l[j];o.l[j]=o.x;radGrava(o.l);}
+async function radApaga(ts){
+  var o=radAcha(ts);if(!o||!confirm('Tirar "'+o.x.nome+'" da rádio e apagar da nuvem?'))return;
+  o.l.splice(o.i,1);
+  if(await radGrava(o.l)){var f=await mappApagaCloud([o.x.url]);showToast(f.length?'Saiu da rádio, mas o arquivo ficou na nuvem.':'Apagada da rádio.');}
+}
+async function radSalvaCfg(){
+  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3};
+  if(await DB.s('radio_cfg',c))showToast('Programação salva.');rndRad();
+}
+function rndRad(){rndRadCom(radLista());}
+function rndRadCom(l){
+  var c=document.getElementById('lista-rad');if(!c)return;
+  var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0;l.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
+  document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);
+  document.getElementById('rad-total').textContent=l.length?l.length+(l.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
+  radNoAr(l);
+  c.innerHTML=l.map(function(x,i){
+    return '<div class="card rad-item"><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)"><div class="rad-lin"><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+
+      Object.keys(RAD_TIPOS).map(function(t){return '<option value="'+t+'"'+(t===x.tipo?' selected':'')+'>'+RAD_TIPOS[t]+'</option>';}).join('')+'</select><span>'+radTempo(x.dur)+'</span>'+
+      '<a class="btn bs bsm" href="'+radEsc(x.url)+'" target="_blank" rel="noopener">Ouvir</a>'+
+      (mist?'':'<button class="btn bsm rad-mv" '+(i?'':'disabled ')+'onclick="radMove('+x.ts+',-1)">Subir</button><button class="btn bsm rad-mv" '+(i<l.length-1?'':'disabled ')+'onclick="radMove('+x.ts+',1)">Descer</button>')+
+      '<button class="btn bd bsm" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
+  }).join('');
+}
+function radNoAr(l){var e=document.getElementById('rad-noar'),n=OBPCRadio.agora(l||radLista(),radCfg(),Date.now());if(e)e.textContent=n?'Tocando agora: '+n.item.nome:'';}
+setInterval(function(){var a=document.getElementById('aba-rad');if(a&&a.classList.contains('on'))radNoAr();},5000);
