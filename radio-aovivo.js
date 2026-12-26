@@ -89,11 +89,13 @@
   /* dois painéis abertos: só um fica no ar, e o sair de um vale para todos */
   function poeDono(v){return fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify({dono:v})}).then(function(r){if(!r.ok)throw 0;});}
   function vigia(f){
-    poeDono(f.id).then(function v(){
+    poeDono(f.id).then(function(){limpa(f.id);}).then(function v(){
       if(!f.vivo)return;
       ler('dono').then(function(d){if(f.vivo&&d&&d!==f.id){f.trocou=d!=='fora';f.desistiu=true;parar(f.trocou?'Outro painel entrou ao vivo.':'');}},function(){}).then(function(){setTimeout(v,1500);});
     },function(){});
   }
+  /* sobras de transmissões que caíram sem apagar */
+  function limpa(id){fetch(URLB+'/a.json?shallow=true').then(function(r){return r.json();}).then(function(l){for(var k in l||{})if(k!==id)fetch(URLB+'/a/'+k+'.json',{method:'DELETE'}).catch(function(){});}).catch(function(){});}
   function sairTodos(){parar();return poeDono('fora').then(function(){return fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});});}
   function corta(f,resto){
     var ja=(f.m&&f.m.amostras)||0;if(!f.bytes.length||(!resto&&ja-f.desde<SEG*f.m.taxa))return;
@@ -134,7 +136,8 @@
   function noAr(i){return new Promise(function(ok){setTimeout(function(){ler('info').then(function(j){ok(!!j&&!j.fim&&j.id===i.id&&j.n>i.n);},function(){ok(false);});},7000);});}
   /* cb.entra() quando começa o ao vivo; cb.sai() quando acaba */
   function Ouvinte(a,cb){
-    var o={ligado:false,vivo:false},morto='',visto=null,t=null,S=null;
+    var o={ligado:false,vivo:false},morto='',ouvido={}, /* até que pedaço já foi buscado: nada toca duas vezes */
+      visto=null,t=null,S=null;
     function volta(ms){clearTimeout(t);if(o.ligado)t=setTimeout(olha,ms);}
     function olha(){
       ler('info').then(function(i){
@@ -148,7 +151,7 @@
       }).catch(function(){if(o.vivo&&Date.now()-S.mexeu>12000)sai();volta(o.vivo?2500:20000);});
     }
     function entra(i){
-      o.vivo=true;S={id:i.id,prox:Math.max(1,i.n-2),ult:i.n,fila:[],mexeu:Date.now()};
+      o.vivo=true;S={id:i.id,prox:Math.max(1,i.n-2,ouvido[i.id]||0),ult:i.n,fila:[],mexeu:Date.now()};
       var MS=window.ManagedMediaSource||window.MediaSource,s=S;
       cb.entra();
       if(MS&&MS.isTypeSupported('audio/mpeg')){
@@ -162,7 +165,7 @@
     function toca(){var p=a.play();if(p&&p.catch)p.catch(function(e){if(e&&e.name==='NotAllowedError'&&o.vivo)cb.bloqueou();});}
     function segue(i){
       var s=S;
-      if(i&&i.id===s.id){if(i.n>s.ult){s.ult=i.n;s.mexeu=Date.now();}if(i.fim)s.fim=true;}else s.fim=true;
+      if(i&&i.id===s.id){if(i.n>s.ult){s.ult=i.n;s.mexeu=Date.now();}if(i.fim)s.fim=true;}else if(!i||Date.now()-s.mexeu>5000)s.fim=true; /* outro painel no meio: só larga este se ele parou mesmo */
       if(!s.fim&&Date.now()-s.mexeu>12000)s.fim=true; /* quem falava caiu */
       if(s.prox<s.ult-GUARDA+4)s.prox=s.ult-2; /* ficou para trás: pula para o agora */
       busca(s);if(s.fim)acaba(s);
@@ -170,7 +173,7 @@
     async function busca(s){
       if(s.busca)return;s.busca=true;
       while(S===s&&s.prox<=s.ult){
-        try{var x=await ler('a/'+s.id+'/'+s.prox);if(S!==s)return;s.prox++;if(x){s.fila.push(bytes(x));poe();}}catch(e){break;}
+        try{var x=await ler('a/'+s.id+'/'+s.prox);if(S!==s)return;s.prox++;ouvido[s.id]=s.prox;if(x){s.fila.push(bytes(x));poe();}}catch(e){break;}
       }
       s.busca=false;if(S===s&&s.fim)acaba(s);
     }
@@ -212,7 +215,7 @@
     /* o painel mandou sair: corta já, sem tocar o que ficou guardado */
     o.corta=function(id){morto=id;if(o.vivo&&S&&S.id===id){a.pause();sai();volta(5000);}};
     /* o painel avisou que começou: entra sem esperar */
-    o.ja=function(id){if(!o.ligado||o.vivo)return;clearTimeout(t);ler('info').then(function(i){if(!o.ligado||o.vivo)return;if(i&&!i.fim&&i.id===id)entra(i);volta(500);},function(){volta(500);});};
+    o.ja=function(id){if(!o.ligado||o.vivo)return;clearTimeout(t);ler('info').then(function(i){if(!o.ligado||o.vivo)return;if(i&&!i.fim&&i.id===id&&OBPCRadio.hora()-i.t<12000)entra(i);volta(500);},function(){volta(500);});};
     o.liga=function(){if(o.ligado)return;o.ligado=true;visto=null;olha();};
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
