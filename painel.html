@@ -1101,6 +1101,9 @@ Acesse a qualquer hora, do seu celular"></textarea>
   <h2>&#128251; R&#225;dio gratuita</h2>
   <div class="card">
     <p style="margin-bottom:.6rem">Em teste. A r&#225;dio que est&#225; no site continua tocando normalmente.</p>
+    <div style="margin-bottom:1rem"><button class="btn bs" id="rad-vivo" onclick="radVivo()">Falar ao vivo</button>
+    <div class="vup-barra" id="rad-nivel"><i></i></div>
+    <div id="rad-vivo-st" class="vup-info" role="status">Sua voz entra no lugar da m&#250;sica. Quem ouve escuta uns 15 segundos depois.</div></div>
     <label>O que vai enviar</label>
     <select id="rad-tipo"><option value="musica">Louvor</option><option value="pregacao">Prega&#231;&#227;o</option><option value="vinheta">Vinheta (chamada curta da r&#225;dio)</option></select>
     <input type="file" id="rad-arq" accept="audio/*" multiple style="display:none" onchange="radEscolheu(this)">
@@ -4202,7 +4205,8 @@ window.addEventListener('hashchange',vai);})();
 <link rel="stylesheet" href="painel-madeira.css?v=6">
 <style>.rad-item input{width:100%;font-weight:700}.rad-lin{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}.rad-pl{display:flex;gap:.6rem;align-items:center;min-height:44px}.rad-pl input{width:24px;height:24px;flex:none}.rad-lin select{width:auto;flex:0 1 9rem}</style>
 <script src="radio-propria.js?v=2"></script>
-<script src="radio-painel.js?v=2"></script>
+<script src="radio-aovivo.js?v=1"></script>
+<script src="radio-painel.js?v=3"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>

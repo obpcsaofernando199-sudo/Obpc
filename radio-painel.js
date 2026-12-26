@@ -17,7 +17,7 @@ async function radLeve(f,tipo,dur,prog){
   var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
   var taxa=fala?24000:44100,buf=await new AC(1,1,taxa).decodeAudioData(await f.arrayBuffer());
   var est=!fala&&buf.numberOfChannels>1,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):null;
-  var w=new Worker('radio-mp3-worker.js?v=1');
+  var w=new Worker('radio-mp3-worker.js?v=2');
   try{
     var blob=await new Promise(function(ok,erro){
       var P=1152*200,i=0;
@@ -121,5 +121,21 @@ function rndRadCom(l){
       '<button class="btn bd bsm" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
   }).join('');
 }
+/* ---- falar ao vivo (radio-aovivo.js) ---- */
+function radVivo(){
+  var bt=document.getElementById('rad-vivo'),st=document.getElementById('rad-vivo-st'),nv=document.getElementById('rad-nivel');
+  if(OBPCAoVivo.falando()){if(confirm('Encerrar o ao vivo?'))OBPCAoVivo.parar();return;}
+  function solta(t){_dbEnvios--;bt.textContent='Falar ao vivo';bt.classList.remove('bd');bt.classList.add('bs');nv.style.display='none';st.textContent=t;}
+  if(!confirm('Entrar ao vivo na rádio gratuita agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
+  _dbEnvios++;st.textContent='Ligando o microfone. Toque em Permitir se o aparelho perguntar.';
+  OBPCAoVivo.falar(function(s){
+    if(s.fim)return solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');
+    nv.firstChild.style.width=Math.min(100,Math.round(s.nivel*140))+'%';
+    st.textContent=!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'NO AR há '+radTempo(s.seg)+'. Deixe esta tela aberta e acesa.';
+  }).then(function(){bt.textContent='Encerrar o ao vivo';bt.classList.remove('bs');bt.classList.add('bd');nv.style.display='block';},function(e){
+    solta(e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':'Não deu para entrar ao vivo: '+(e&&e.message||'erro')+'.');
+  });
+}
+window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()){e.preventDefault();e.returnValue='';}});
 function radNoAr(l){var e=document.getElementById('rad-noar'),n=OBPCRadio.agora(l||radLista(),radCfg(),Date.now());if(e)e.textContent=n?'Tocando agora: '+n.item.nome:'';}
 setInterval(function(){var a=document.getElementById('aba-rad');if(a&&a.classList.contains('on'))radNoAr();},5000);

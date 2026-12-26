@@ -29,7 +29,7 @@
 
   function toca(n){
     if(!ligada)return;
-    if(!n){desliga();msg('Ainda não há músicas. Coloque no painel, em Rádio gratuita.');return;}
+    if(!n){ligada=true;luz(false);msg('Ainda não há músicas. Coloque no painel, em Rádio gratuita.');return;}
     atual=n;
     var pos=n.pos,p;
     a.src=n.item.url;
@@ -40,9 +40,17 @@
     var x=q('rg-prox');x.hidden=!n.prox;x.textContent=n.prox?'A seguir: '+(n.prox.nome||NOME):'';
     try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:n.item.nome||NOME,artist:NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   }
+  /* alguém começou a falar ao vivo no painel: a música para, a voz entra; quando acaba, a programação volta */
+  var ouvinte=OBPCAoVivo.Ouvinte(a,{
+    entra:function(){clearTimeout(espera);atual=null;luz(false);selo('Ao vivo agora');msg('Ao vivo: Pastor na rádio');q('rg-prox').hidden=true;},
+    sai:function(){selo('No ar · 24 horas');if(ligada)toca(OBPCRadio.agora(lista,cfg,hora()));},
+    bloqueou:function(){desliga();msg('Toque em Tocar para ouvir');}
+  });
+  function selo(t){var s=card.querySelector('.ao-vivo');s.lastChild.textContent=t;}
   /* no fim de uma música: segue o relógio, mas sem cortar o começo da próxima por causa de poucos segundos */
   function proxima(){
     if(!ligada)return;
+    if(ouvinte.vivo)return ouvinte.fimDoPedaco();
     var n=OBPCRadio.agora(lista,cfg,hora());
     if(n&&atual&&n.item.url===atual.item.url&&n.item.dur-n.pos<30)n=OBPCRadio.agora(lista,cfg,hora()+(n.item.dur-n.pos+.5)*1000);
     if(n&&n.pos<30)n.pos=0;
@@ -50,19 +58,19 @@
   }
   function liga(){
     if(ligada)return;
-    ligada=true;pausada=false;erros=0;a.muted=false;tela();msg('Ligando a rádio…');
+    ligada=true;pausada=false;erros=0;a.muted=false;tela();msg('Ligando a rádio…');ouvinte.liga();
     /* com a lista já lida, toca dentro do próprio toque da pessoa (o iPhone exige) */
     if(leu)toca(OBPCRadio.agora(lista,cfg,hora()));
     else pronto.then(function(){if(leu)toca(OBPCRadio.agora(lista,cfg,hora()));else{desliga();msg('Sem internet. Toque em Tocar para tentar de novo.');pronto=comeca();}});
   }
-  function desliga(){ligada=false;pausada=false;tocados=0;atual=null;clearTimeout(espera);a.pause();a.removeAttribute('src');a.load();q('rg-prox').hidden=true;msg(FRASE);luz(false);}
+  function desliga(){ouvinte.desliga();selo('No ar · 24 horas');ligada=false;pausada=false;tocados=0;atual=null;clearTimeout(espera);a.pause();a.removeAttribute('src');a.load();q('rg-prox').hidden=true;msg(FRASE);luz(false);}
   function pausa(){if(!ligada)return;var t=tocados;desliga();pausada=true;tocados=t;msg('Pausada. Toque em Tocar para voltar');tela();}
 
   a.addEventListener('playing',function(){if(!ligada)return;erros=0;luz(true);});
   a.addEventListener('ended',proxima);
-  a.addEventListener('pause',function(){setTimeout(function(){if(ligada&&a.paused&&!a.ended&&!a.error&&a.getAttribute('src')&&card.classList.contains('tocando'))pausa();},400);});
+  a.addEventListener('pause',function(){setTimeout(function(){if(ligada&&!ouvinte.vivo&&a.paused&&!a.ended&&!a.error&&a.getAttribute('src')&&card.classList.contains('tocando'))pausa();},400);});
   a.addEventListener('error',function(){
-    if(!ligada||!a.getAttribute('src'))return;
+    if(!ligada||!a.getAttribute('src')||ouvinte.vivo)return;
     luz(false);erros++;
     clearTimeout(espera);
     if(erros>5){desliga();msg('Não consegui tocar. Veja a internet e toque em Tocar.');return;}
