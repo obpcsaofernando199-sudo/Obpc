@@ -427,6 +427,50 @@ function radVivo(){
     radSt(!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'O senhor está no ar. Deixe esta tela aberta.');
   }).catch(function(e){solta(radMicErro(e,'Não deu para entrar ao vivo: '));});
 }
+/* ---- microfone: escolher, reconhecer o que foi plugado, testar ---- */
+var _radMics=null;
+function radLembra(k,v){try{if(v===undefined)return localStorage.getItem('obpcrad_'+k)||'';localStorage.setItem('obpcrad_'+k,v);}catch(e){}return '';}
+function radMicNome(t){return t.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i,'');}
+async function radMics(){
+  var s=document.getElementById('rad-mic');if(!s||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  var l=(await navigator.mediaDevices.enumerateDevices()).filter(function(d){return d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='communications'&&d.deviceId!=='default';});
+  if(_radMics&&l.length&&l[0].label){ /* plugou um novo com o painel aberto: passa a usar ele */
+    var novo=l.find(function(d){return _radMics.indexOf(d.deviceId)<0;});
+    if(novo){radLembra('mic',novo.deviceId);showToast('Microfone novo: '+radMicNome(novo.label)+'. Clique em Testar.');}
+  }
+  if(l.length&&l[0].label)_radMics=l.map(function(d){return d.deviceId;});
+  var q=radLembra('mic');if(!l.some(function(d){return d.deviceId===q;}))q='';
+  s.innerHTML='<option value="">O padrão do aparelho</option>'+l.filter(function(d){return d.label;}).map(function(d){return '<option value="'+radEsc(d.deviceId)+'">'+radEsc(radMicNome(d.label))+'</option>';}).join('');
+  s.value=q;OBPCAoVivo.ajuste.mic=q;
+}
+function radMicMuda(){
+  var m=document.getElementById('rad-mic').value,f=document.getElementById('rad-filtro').value;
+  radLembra('mic',m);radLembra('filtro',f);OBPCAoVivo.ajuste.mic=m;OBPCAoVivo.ajuste.filtro=f;
+}
+(function(){
+  var f=radLembra('filtro')||'radialista';document.getElementById('rad-filtro').value=f;OBPCAoVivo.ajuste.filtro=f;
+  radMics().catch(function(){});try{navigator.mediaDevices.addEventListener('devicechange',function(){radMics().catch(function(){});});}catch(e){}
+})();
+/* grava uns segundos e toca só aqui no painel, para ele se ouvir. Nada vai para a rádio */
+var _radTeste=false;
+function radTesta(){
+  if(OBPCAoVivo.gravando()||OBPCAoVivo.falando()||_radTeste)return;
+  if(!radLargaGravacao())return;
+  var a=document.getElementById('rad-teste-som'),bt=document.getElementById('rad-testa'),ult={},seg=7;a.pause();
+  function solta(t){_radTeste=false;_dbEnvios--;bt.disabled=false;radMesa('');radSt(t);}
+  _radTeste=true;_dbEnvios++;bt.disabled=true;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
+  OBPCAoVivo.gravar(function(s){
+    if(s.fim){
+      var b=ult.bruto||0;
+      if(b<.004){solta('Não ouvi nada. Escolha outro microfone na lista e teste de novo.');return;}
+      solta((b>.98?'Som alto demais: afaste um pouco o microfone. ':ult.ganho>=15.5?'Som muito baixo: fale a um palmo do microfone. ':'O microfone está bom. ')+'Ouça como fica na rádio.');
+      if(a._u)URL.revokeObjectURL(a._u);a.src=a._u=URL.createObjectURL(s.blob);a.play().catch(function(){});
+      return;
+    }
+    ult=s;radNivel(s.nivel);document.getElementById('rad-cron').textContent=radCron(Math.max(0,seg-s.seg));radSt('Fale normalmente, a um palmo do microfone. Ninguém está ouvindo.');
+    if(s.seg>=seg)OBPCAoVivo.pararGravacao();
+  }).then(function(){return radMics();}).catch(function(e){solta(radMicErro(e,'Não deu para testar: '));});
+}
 /* ---- gravar a voz e guardar ---- */
 var _radGrv=null,_radGuardando=false;
 function radLargaGravacao(){if(!_radGrv)return true;if(!confirm('A última gravação ainda não foi guardada. Jogar fora?'))return false;radDescarta();return true;}
