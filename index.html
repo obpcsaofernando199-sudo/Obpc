@@ -649,7 +649,7 @@ footer li a{display:inline-flex;align-items:center}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=4">
-<link rel="stylesheet" href="home-real.css?v=11">
+<link rel="stylesheet" href="home-real.css?v=12">
 <script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
@@ -683,7 +683,7 @@ footer li a{display:inline-flex;align-items:center}
   <div class="topo-in">
     <div class="logo" id="logo" title="OBPC Jd. São Fernando" role="img" aria-label="Logo da igreja"><svg><use href="#biblia-icone"/></svg></div>
     <div class="topo-nome"><b id="topo-nome">OBPC Jd. São Fernando</b><small>O Brasil para Cristo</small><small class="versao" data-versao hidden></small></div>
-    <button class="topo-radio" onclick="radioTocar()"><span class="pulso"></span>Rádio ao vivo</button>
+    <button class="topo-radio" onclick="radioTocar()"><span class="pulso"></span>Ouvir a rádio</button>
   </div>
   <nav class="menu" aria-label="Seções do site">
     <a href="#agenda" onclick="agTudo(true)"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/agenda.webp" width="24" height="24"/></svg>Agenda do mês</a><a href="#radio"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/radio.webp" width="24" height="24"/></svg>Rádio</a><a href="#momentos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/camera.webp" width="24" height="24"/></svg>Momentos do culto</a><a href="#podcast"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/microfone.webp" width="24" height="24"/></svg>Podcast</a><a href="#tv"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/tv.webp" width="24" height="24"/></svg>TV OBPC Jd. São Fernando</a><a href="#cultos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/relogio.webp" width="24" height="24"/></svg>Cultos</a><a href="#avisos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/avisos.webp" width="24" height="24"/></svg>Avisos</a><a href="#eventos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/eventos.webp" width="24" height="24"/></svg>Eventos</a><a href="#palavra"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/biblia.webp" width="24" height="24"/></svg>Palavra do Pastor</a><a href="#campanhas"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/avisos.webp" width="24" height="24"/></svg>Campanhas</a><a href="#videos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/video.webp" width="24" height="24"/></svg>Vídeos</a><a href="#fotos"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/fotos.webp" width="24" height="24"/></svg>Fotos</a><a href="#oracao"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/oracao.webp" width="24" height="24"/></svg>Oração</a><a href="#contribua"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/coracao.webp" width="24" height="24"/></svg>Contribua</a><a href="#contato"><svg class="ic3d ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/celular.webp" width="24" height="24"/></svg>Contato</a>
@@ -753,7 +753,7 @@ footer li a{display:inline-flex;align-items:center}
         <div class="rd-tela" aria-hidden="true"></div>
         <div class="rd-luzes" aria-hidden="true"><b><i></i></b><b><i></i></b></div>
         <div class="rd-visor">
-          <span class="ao-vivo"><span class="pulso"></span>Ao vivo · 24 horas</span>
+          <span class="ao-vivo"><span class="pulso"></span>No ar · 24 horas</span>
           <h3>Rádio OBPC Jd. São Fernando</h3>
           <div class="radio-faixa" id="radio-faixa">Louvores e Palavra de Deus o dia todo</div>
           <i class="rd-dial" aria-hidden="true"></i>
@@ -773,7 +773,7 @@ footer li a{display:inline-flex;align-items:center}
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
       </div>
       <p class="pl-diag" id="pl-diag" hidden></p>
-      <a class="pl-fora" href="https://stream2.svrdedicado.org/8006/stream" target="_blank" rel="noopener">Não tocou? Toque aqui para ouvir em outra janela</a>
+      <a class="pl-fora" hidden href="https://stream2.svrdedicado.org/8006/stream" target="_blank" rel="noopener">Não tocou? Toque aqui para ouvir em outra janela</a>
       <audio id="radio-audio" preload="none"></audio>
     </div>
   </section>
@@ -1032,6 +1032,9 @@ footer li a{display:inline-flex;align-items:center}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="radio-musicas/lista.js?v=1"></script>
+<script src="radio-propria.js?v=3"></script>
+<script src="radio-aovivo.js?v=2"></script>
 <script>
 /* ═════════ Ligação com o painel e o Estúdio de Mídia (Firebase) ═════════
    painel.html e midia-estudio.html gravam em /obpc/<chave>. Este site só lê. */
@@ -1131,7 +1134,7 @@ function plUI(){var q=function(i){return document.getElementById(i);},luz=q('rad
   q('pl-est').textContent=radioOn?(luz?(radio.muted?'Sem som (mudo)':radio.volume<.05?'Volume no zero':'Tocando'):'Ligando'):(_plP?'Pausada':'Desligada');
   q('pl-vn').textContent=Math.round(radio.volume*10);q('radio-card').classList.toggle('mudo',radio.muted);
   q('pl-tempo').textContent=(_plS>=3600?Math.floor(_plS/3600)+':':'')+('0'+Math.floor(_plS/60)%60).slice(-2)+':'+('0'+_plS%60).slice(-2);}
-function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar ao vivo');plUI();}
+function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar');plUI();}
 function radioMudo(){radio.muted=!radio.muted;plUI();}
 setInterval(function(){if(radioOn&&document.getElementById('radio-card').classList.contains('tocando')){_plS++;plUI();}},1000);
 var radioOn=false,_rIni=0,_rErr=0,_rT=null;
@@ -1145,7 +1148,7 @@ function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_r
    2) se em 5 s não saiu som, a página mesma busca a transmissão e entrega ao tocador (MediaSource).
    Se nenhum der certo, a linha "Teste" do player mostra onde parou. */
 var _rRede=null,_rDireto=false,_rD={},_rT2=null;
-function radioDiag(){var e=document.getElementById('pl-diag');if(!e)return;var d=_rD,on=radioOn&&!document.getElementById('radio-card').classList.contains('tocando')&&Date.now()-_rIni>4500;e.hidden=!on;if(!on)return;
+function radioDiag(){var e=document.getElementById('pl-diag');if(!e)return;var d=_rD,on=radioOn&&!document.getElementById('radio-card').classList.contains('tocando')&&Date.now()-_rIni>4500&&RPROPRIA.paga();e.hidden=!on;if(!on)return;
   var r=d.rede===undefined?'não testada':d.rede;if(d.kb!==undefined&&!d.falha)r+=', '+d.kb+' KB recebidos';
   e.textContent='Teste: rádio '+r+' · tocador '+(radio.error?'erro '+radio.error.code:'estado '+radio.networkState+'/'+radio.readyState)+' · tentativa '+(_rErr+1)+((d.falha||d.kb===0)&&Date.now()-_rIni>12000?'. Alguma coisa neste aparelho está segurando a rádio: se usa antivírus ou VPN, pause e toque em Tocar.':'');}
 setInterval(radioDiag,1000);
@@ -1172,15 +1175,15 @@ function radioPelaRede(){
       poe();return le();});})();
   }).catch(function(e){if(!vivo())return;_rRede=null;if(x.ms)return radioFalhou();if(_rD.rede==='conectando'){_rD.rede='bloqueada ou sem internet';}_rD.falha=1;radioDiag();if(radio.error||_rDireto)radioFalhou();});
 }
-function radioConecta(){clearTimeout(_rT);radioRedeParar();/* a cada falha tenta o próximo endereço (todos são a mesma rádio) */
+function radioConecta(){clearTimeout(_rT);radioRedeParar();if(!RPROPRIA.paga())return RPROPRIA.conecta(); /* rádio gratuita: radio-casa.js *//* a cada falha tenta o próximo endereço (todos são a mesma rádio) */
   if(_cel){radio.volume=1;radio.muted=false;}
   _rT=setTimeout(radioFalhou,_cel?30000:20000);
   if(_rDireto)return radioPelaRede(); /* neste aparelho o segundo caminho já deu certo: vai direto nele */
   _rT2=setTimeout(function(){if(radioOn&&!document.getElementById('radio-card').classList.contains('tocando'))radioPelaRede();},5000);
   radio.src=RADIO_URLS[_rErr%RADIO_URLS.length]+'?t='+Date.now();var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
-function radioFalhou(){if(!radioOn)return;clearTimeout(_rT);radioRedeParar();radioLuz(false);_rErr++;if(_rErr%3===0)_rDireto=false;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
-function radioParar(){clearTimeout(_rT);radioRedeParar();videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
-radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;if(!_rDireto)radioRedeParar();radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
+function radioFalhou(){if(!radioOn||RPROPRIA.vivo())return;clearTimeout(_rT);radioRedeParar();radioLuz(false);_rErr++;if(_rErr%3===0)_rDireto=false;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
+function radioParar(){clearTimeout(_rT);radioRedeParar();RPROPRIA.desliga();videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
+radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;if(!_rDireto)radioRedeParar();radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}if(!RPROPRIA.paga())return RPROPRIA.mostra();radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
 /* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
 window.obpcOcupado=function(){if(radioOn)return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
 /* só desliga se o som já estiver saindo; se ainda está ligando ou travou, o toque tenta ligar de novo */
@@ -1190,15 +1193,15 @@ radio.addEventListener('pause',function(){setTimeout(function(){if(radioOn&&radi
 /* se a página se atualizar com a rádio ligada, ela volta a tocar sozinha */
 window.addEventListener('pagehide',function(){if(radioOn)try{sessionStorage.setItem('obpc_radio',String(Date.now()));}catch(e){}});
 setTimeout(function(){try{var t=+sessionStorage.getItem('obpc_radio')||0;sessionStorage.removeItem('obpc_radio');if(Date.now()-t<60000&&!radioOn)radioTocar();}catch(e){}},300);
-radio.addEventListener('error',function(){if(!radio.getAttribute('src'))return;if(!_rDireto&&window.MediaSource&&_rErr<6){if(radioOn&&!_rRede)radioPelaRede();return;}radioFalhou();});
-radio.addEventListener('ended',radioFalhou);
+radio.addEventListener('error',function(){if(!radio.getAttribute('src'))return;if(!RPROPRIA.paga())return radioFalhou();if(!_rDireto&&window.MediaSource&&_rErr<6){if(radioOn&&!_rRede)radioPelaRede();return;}radioFalhou();});
+radio.addEventListener('ended',function(){if(RPROPRIA.paga()&&!RPROPRIA.vivo())radioFalhou();else RPROPRIA.proxima();});
 /* vigia: se o som parar no meio sem dar erro, liga de novo sozinho */
 (function(){var ult=-1,par=0;setInterval(function(){if(!radioOn||!document.getElementById('radio-card').classList.contains('tocando')){ult=-1;par=0;return;}if(radio.currentTime===ult){if(++par>=3){par=0;ult=-1;radioFalhou();}}else{ult=radio.currentTime;par=0;}},4000);})();
 /* com o player da rádio na tela, a barra de baixo e o WhatsApp saem da frente das teclas */
 (function(){var c=document.getElementById('radio-card');if(c&&'IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){document.body.classList.toggle('na-radio',e.isIntersecting);});},{rootMargin:'-20% 0px -12% 0px'}).observe(c);})();
 var _faixaT=null;
 function radioFaixa(){
-  clearTimeout(_faixaT);
+  clearTimeout(_faixaT);if(!RPROPRIA.paga())return;
   (function tenta(i){if(i>=RADIO_INFO.length)return;fetch(RADIO_INFO[i]+(RADIO_INFO[i].indexOf('?')>-1?'&':'?')+'_t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){var tit='';try{var j=JSON.parse(t);tit=j.songtitle||j.SONGTITLE||(j.streams&&j.streams[0]&&j.streams[0].songtitle)||'';}catch(e){if(t&&t.length<200&&t.trim()[0]!=='<')tit=t.trim();}if(!tit)throw 0;if(!document.getElementById('radio-card').classList.contains('tocando'))return;document.getElementById('radio-faixa').textContent='♪ '+tit;document.getElementById('mini-txt').textContent='♪ '+tit;try{navigator.mediaSession.metadata.title=tit;}catch(e){}}).catch(function(){tenta(i+1);});})(0);
   _faixaT=setTimeout(radioFaixa,25000);
 }
@@ -1832,7 +1835,7 @@ function copiaVelha(t){var a=document.createElement('textarea');a.value=t;a.styl
 function rFixos(){
   var v=document.getElementById('vers-txt').textContent,r=document.getElementById('vers-ref').textContent;
   reg({s:'versiculo',id:'hoje',t:'“'+v+'”',d:r+' · Versículo do dia',ref:r,tipo:'Versículo do dia',cta:'Toque e receba uma palavra',verso:true});
-  reg({s:'radio',id:'ao-vivo',t:'Rádio OBPC Jd. São Fernando ao vivo',d:'Louvores e Palavra de Deus 24 horas. Toque e ouça agora!',tipo:'Ao vivo · 24 horas',cta:'Toque para ouvir',video:true});
+  reg({s:'radio',id:'ao-vivo',t:'Rádio OBPC Jd. São Fernando',d:'Louvores e Palavra de Deus 24 horas. Toque e ouça agora!',tipo:'No ar · 24 horas',cta:'Toque para ouvir',video:true});
   var bv=(D.info&&D.info.bv)||'Uma família que ama a Palavra de Deus e acolhe você.';
   reg({s:'site',id:'inicio',t:'Venha nos conhecer!',d:bv+' Rádio ao vivo, TV OBPC Jd. São Fernando, agenda e muito mais.',tipo:'O Brasil para Cristo',cta:'Toque e conheça',linhas:['Rádio OBPC Jd. São Fernando ao vivo 24h','TV OBPC Jd. São Fernando com vídeos e podcasts','Agenda do mês e próximos cultos'],u:SITE});
 }
@@ -2230,6 +2233,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
+<script src="radio-casa.js?v=1"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
 (function(){

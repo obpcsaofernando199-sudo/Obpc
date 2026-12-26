@@ -1,6 +1,6 @@
-/* Aba "Rádio gratuita" do painel: envia, organiza e apaga as músicas da rádio própria.
+/* Aba "Rádio da igreja" do painel: envia, grava, organiza e apaga o que toca na rádio própria.
    Usa do painel.html: DB, showToast, mappApagaCloud, _dbEnvios. Regras da programação: radio-propria.js. */
-var RAD_TIPOS={musica:'Louvor',pregacao:'Pregação',vinheta:'Vinheta'};
+var RAD_TIPOS={musica:'Louvor',pregacao:'Pregação',vinheta:'Vinheta',gravacao:'Gravação'};
 var RAD_MAX=100; /* MB por arquivo: limite do plano gratuito da nuvem */
 var _radOcup=false;
 function radLista(){return OBPCRadio.lista(DB.g('radio_lista'));}
@@ -12,7 +12,7 @@ function radInfo(t){document.getElementById('rad-info').textContent=t;}
 /* ---- deixar o arquivo leve: gasta menos da nuvem gratuita e da internet de quem ouve ---- */
 function radDuracao(f){return new Promise(function(ok){var a=document.createElement('audio'),u=URL.createObjectURL(f),t;function fim(d){clearTimeout(t);URL.revokeObjectURL(u);a.removeAttribute('src');ok(isFinite(d)&&d>0?d:0);}t=setTimeout(function(){fim(0);},15000);a.preload='metadata';a.onloadedmetadata=function(){fim(a.duration);};a.onerror=function(){fim(0);};a.src=u;});}
 async function radLeve(f,tipo,dur,prog){
-  var fala=tipo==='pregacao',lim=fala?45*60:15*60; /* arquivo muito comprido não cabe na memória do aparelho */
+  var fala=tipo==='pregacao'||tipo==='gravacao',lim=fala?45*60:15*60; /* arquivo muito comprido não cabe na memória do aparelho */
   if(!dur||dur>lim||!window.Worker)return null;
   var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
   var taxa=fala?24000:44100,buf=await new AC(1,1,taxa).decodeAudioData(await f.arrayBuffer());
@@ -90,7 +90,7 @@ async function radApaga(ts){
   if(await radGrava(o.l)){var f=await mappApagaCloud([o.x.url]);showToast(f.length?'Saiu da rádio, mas o arquivo ficou na nuvem.':'Apagada da rádio.');}
 }
 async function radSalvaCfg(){
-  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3,fora:[].concat(radCfg().fora||[])};
+  var c={misturar:document.getElementById('rad-mist').value==='1',cada:+document.getElementById('rad-cada').value||3,fora:[].concat(radCfg().fora||[]),paga:document.getElementById('rad-paga').value==='1'};
   return radGravaCfg(c);
 }
 async function radGravaCfg(c){
@@ -105,7 +105,7 @@ function rndRad(){rndRadCom(radLista());}
 function rndRadCom(l){
   var c=document.getElementById('lista-rad');if(!c)return;
   var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0,t=OBPCRadio.tudo(l);t.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
-  document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);
+  document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);document.getElementById('rad-paga').value=cfg.paga?'1':'0';document.getElementById('rad-qual').textContent=cfg.paga?'O site está tocando a rádio paga.':'O site está tocando esta rádio.';
   document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
   var ls=radListas(t),fora=[].concat(cfg.fora||[]);
   document.getElementById('rad-listas').innerHTML=ls.length<2&&!ls[0]?'':ls.map(function(n,i){
@@ -126,16 +126,56 @@ function radVivo(){
   var bt=document.getElementById('rad-vivo'),st=document.getElementById('rad-vivo-st'),nv=document.getElementById('rad-nivel');
   if(OBPCAoVivo.falando()){if(confirm('Encerrar o ao vivo?'))OBPCAoVivo.parar();return;}
   function solta(t){_dbEnvios--;bt.textContent='Falar ao vivo';bt.classList.remove('bd');bt.classList.add('bs');nv.style.display='none';st.textContent=t;}
-  if(!confirm('Entrar ao vivo na rádio gratuita agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
+  if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;
+  if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
+  if(!radLargaGravacao())return;
   _dbEnvios++;st.textContent='Ligando o microfone. Toque em Permitir se o aparelho perguntar.';
   OBPCAoVivo.falar(function(s){
-    if(s.fim)return solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');
+    if(s.fim){solta((s.motivo?s.motivo+' ':'')+'Ao vivo encerrado. As músicas voltam sozinhas.');if(s.blob)radOuve(s.blob,'Ao vivo');return;}
     nv.firstChild.style.width=Math.min(100,Math.round(s.nivel*140))+'%';
     st.textContent=!s.ar?'Entrando no ar…':s.atraso>3?'Internet fraca: a voz está atrasando.':'NO AR há '+radTempo(s.seg)+'. Deixe esta tela aberta e acesa.';
   }).then(function(){bt.textContent='Encerrar o ao vivo';bt.classList.remove('bs');bt.classList.add('bd');nv.style.display='block';},function(e){
     solta(e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':'Não deu para entrar ao vivo: '+(e&&e.message||'erro')+'.');
   });
 }
-window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()){e.preventDefault();e.returnValue='';}});
+/* ---- gravar a voz e guardar ---- */
+var _radGrv=null;
+function radLargaGravacao(){if(!_radGrv)return true;if(!confirm('A última gravação ainda não foi guardada. Jogar fora?'))return false;radDescarta();return true;}
+function radGravar(){
+  var bt=document.getElementById('rad-grv'),st=document.getElementById('rad-vivo-st'),nv=document.getElementById('rad-nivel');
+  if(OBPCAoVivo.gravando()){OBPCAoVivo.pararGravacao();return;}
+  if(OBPCAoVivo.falando()){showToast('Encerre o ao vivo primeiro.');return;}
+  if(!radLargaGravacao())return;
+  function solta(t){_dbEnvios--;bt.textContent='Gravar mensagem';bt.classList.remove('bd');bt.classList.add('bs');nv.style.display='none';st.textContent=t;}
+  _dbEnvios++;st.textContent='Ligando o microfone. Toque em Permitir se o aparelho perguntar.';
+  OBPCAoVivo.gravar(function(s){
+    if(s.fim){solta('Ouça, dê um nome e guarde.');radOuve(s.blob,'Mensagem');return;}
+    nv.firstChild.style.width=Math.min(100,Math.round(s.nivel*140))+'%';st.textContent='Gravando: '+radTempo(s.seg)+'. Deixe esta tela aberta.';
+  }).then(function(){bt.textContent='Parar a gravação';bt.classList.remove('bs');bt.classList.add('bd');nv.style.display='block';},function(e){
+    solta(e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':'Não deu para gravar: '+(e&&e.message||'erro')+'.');
+  });
+}
+function radOuve(blob,nome){
+  var u=URL.createObjectURL(blob),d=new Date();_radGrv={blob:blob,url:u};
+  document.getElementById('rad-grv-nome').value=nome+' '+d.toLocaleDateString('pt-BR').slice(0,5)+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');
+  document.getElementById('rad-grv-som').src=u;var b=document.getElementById('rad-grv-baixa');b.href=u;b.download=document.getElementById('rad-grv-nome').value.replace(/[\/]/g,'-')+'.mp3';
+  document.getElementById('rad-grv-cx').style.display='block';
+}
+function radDescarta(){if(!_radGrv)return;var a=document.getElementById('rad-grv-som');a.pause();a.removeAttribute('src');URL.revokeObjectURL(_radGrv.url);_radGrv=null;document.getElementById('rad-grv-cx').style.display='none';}
+async function radGuarda(){
+  if(!_radGrv||_radOcup)return;
+  var nome=document.getElementById('rad-grv-nome').value.trim()||'Gravação',tipo=document.getElementById('rad-grv-tipo').value,bt=document.getElementById('rad-grv-ok'),st=document.getElementById('rad-vivo-st');
+  _radOcup=true;_dbEnvios++;bt.disabled=true;
+  try{
+    if(_radGrv.blob.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB; toque em Baixar para não perder');
+    var j=await radEnvia(_radGrv.blob,nome+'.mp3',function(p){st.textContent='Guardando '+p+'% (não feche esta página)';});
+    var dur=+j.duration||await radDuracao(_radGrv.blob);if(!dur)throw new Error('não consegui ler a duração');
+    var l=radLista();l.push({url:j.secure_url,nome:nome,nome0:nome,lista:'',tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||_radGrv.blob.size)/10485.76)/100,ts:Date.now()});
+    if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
+    radDescarta();st.textContent='Guardada. Já faz parte da programação da rádio.';
+  }catch(e){st.textContent='Não guardou: '+(e&&e.message||'erro')+'. A gravação continua aqui, tente de novo.';}
+  _radOcup=false;_dbEnvios--;bt.disabled=false;rndRad();
+}
+window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_radGrv){e.preventDefault();e.returnValue='';}});
 function radNoAr(l){var e=document.getElementById('rad-noar'),n=OBPCRadio.agora(l||radLista(),radCfg(),Date.now());if(e)e.textContent=n?'Tocando agora: '+n.item.nome:'';}
 setInterval(function(){var a=document.getElementById('aba-rad');if(a&&a.classList.contains('on'))radNoAr();},5000);
