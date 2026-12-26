@@ -1,0 +1,67 @@
+/* VOZ DE RADIALISTA: trata o som do microfone enquanto fala ou grava (roda dentro do navegador, sem servidor).
+   Ordem: tira o ronco grave, abaixa o ruído da sala entre as frases, acerta o volume sozinho,
+   dá corpo e clareza, segura os picos (compressor) e deixa na altura das músicas (limitador).
+   Usado por radio-aovivo.js. filtro = 'radialista' ou 'natural' (só ronco, volume e picos). */
+class Estudio{
+  constructor(taxa,filtro){
+    this.t=taxa;this.radio=filtro!=='natural';
+    var f=[this.filtroDe('grave',75,.7),this.filtroDe('grave',75,.7)];
+    if(this.radio)f.push(this.filtroDe('sino',115,.9,2.5),this.filtroDe('sino',330,.9,-3.5),this.filtroDe('sino',1500,.8,2.5),this.filtroDe('sino',3400,.8,5),this.filtroDe('agudo',7500,.7,2));
+    this.entrada=f.slice(0,2);this.tom=f.slice(2);
+    this.chao=1e-4;this.alto=0;this.ganho=4;this.porta=1;this.env=0;this.lim=1;
+    var n=this.n=Math.round(taxa*.004);this.fila=new Float32Array(n);this.i=0; /* o limitador olha 4 ms adiante */
+    /* compressor: a partir de -24 dB, 3,5 para 1 (natural: -18 dB, 2 para 1) */
+    this.lin=Math.pow(10,(this.radio?-24:-18)/20);this.raz=this.radio?3.5:2;this.repoe=Math.pow(10,(this.radio?12:6)/20);
+    this.sobe=1-Math.exp(-1/(taxa*.004));this.desce=1-Math.exp(-1/(taxa*.14));this.volta=1-Math.exp(-1/(taxa*.08));
+  }
+  /* filtros de tom (fórmulas de R. Bristow-Johnson) */
+  filtroDe(tipo,hz,q,db){
+    var w=2*Math.PI*Math.min(hz,this.t*.45)/this.t,c=Math.cos(w),s=Math.sin(w),a=s/(2*q),A=Math.pow(10,(db||0)/40),b;
+    if(tipo==='grave')b=[(1+c)/2,-(1+c),(1+c)/2,1+a,-2*c,1-a];
+    else if(tipo==='sino')b=[1+a*A,-2*c,1-a*A,1+a/A,-2*c,1-a/A];
+    else{var r=2*Math.sqrt(A)*a;b=[A*(A+1+(A-1)*c+r),-2*A*(A-1+(A+1)*c),A*(A+1+(A-1)*c-r),A+1-(A-1)*c+r,2*(A-1-(A+1)*c),A+1-(A-1)*c-r];}
+    return {b0:b[0]/b[3],b1:b[1]/b[3],b2:b[2]/b[3],a1:b[4]/b[3],a2:b[5]/b[3],x:0,y:0};
+  }
+  passa(l,v){for(var k=0;k<l.length;k++){var f=l[k],s=f.b0*v+f.x;f.x=f.b1*v-f.a1*s+f.y;f.y=f.b2*v-f.a2*s;v=s;}return v;}
+  /* trata um bloco no próprio lugar */
+  trata(e){
+    var n=e.length,seg=n/this.t,s=0,i;
+    for(i=0;i<n;i++){e[i]=this.passa(this.entrada,e[i]);s+=e[i]*e[i];}
+    var r=Math.sqrt(s/n);this.r=r;
+    /* chão = ruído da sala: desce depressa e sobe devagar */
+    this.chao=Math.max(2e-5,r<this.chao?this.chao+(r-this.chao)*Math.min(1,seg*8):this.chao*Math.pow(10,seg*2.5/20));
+    var fala=r>this.chao*3.2&&r>.0012;
+    if(fala){
+      this.alto=this.alto?this.alto+(r*r-this.alto)*Math.min(1,seg/1.2):r*r;
+      var alvo=Math.min(16,Math.max(.25,.09/Math.sqrt(this.alto))),v=alvo<this.ganho?6:1.5; /* baixa rápido, sobe devagar */
+      this.ganho+=(alvo-this.ganho)*Math.min(1,seg*v);
+    }
+    /* entre as frases o ruído cai até 12 dB, sem cortar o começo da palavra */
+    var abre=r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
+    for(i=0;i<n;i++){
+      var x=this.passa(this.tom,e[i]*this.ganho*(p0+(p1-p0)*i/n)),a=Math.abs(x);
+      this.env+=(a-this.env)*(a>this.env?this.sobe:this.desce);
+      if(this.env>this.lin)x*=Math.pow(this.env/this.lin,1/this.raz-1);
+      x*=this.repoe;
+      /* limitador: nunca passa de -1,5 dB, sem estalo */
+      a=Math.abs(x);var q=a>.84?.84/a:1;
+      if(q<this.lim)this.lim=q;else this.lim+=(1-this.lim)*this.volta;
+      var y=this.fila[this.i];this.fila[this.i]=x;this.i=(this.i+1)%this.n;
+      this.suave=this.suave===undefined?1:this.suave+(this.lim-this.suave)*(this.lim<this.suave?5/this.n:1);
+      y*=this.suave;e[i]=y>.89?.89:y<-.89?-.89:y;
+    }
+    return e;
+  }
+}
+if(typeof registerProcessor==='function')registerProcessor('voz',class extends AudioWorkletProcessor{
+  constructor(o){super();this.f=new Estudio(sampleRate,o.processorOptions.filtro);this.b=new Float32Array(4608);this.n=0;this.p=0;}
+  process(e){
+    var c=e[0][0];if(!c)return true;
+    var m=new Float32Array(c.length),k=e[0].length,i,j;for(j=0;j<k;j++)for(i=0;i<m.length;i++)m[i]+=e[0][j][i]/k;
+    for(i=0;i<m.length;i++)this.p=Math.max(this.p,Math.abs(m[i])); /* como o microfone entrega, sem tratar */
+    this.f.trata(m);
+    for(i=0;i<m.length;i++){this.b[this.n++]=m[i];if(this.n===4608){this.port.postMessage({som:this.b.slice(),bruto:this.p,ganho:this.f.ganho});this.n=0;this.p=0;}}
+    return true;
+  }
+});
+if(typeof module!=='undefined')module.exports=Estudio;
