@@ -98,18 +98,18 @@ async function radGravaCfg(c){
 }
 function radListas(l){var n=[];l.forEach(function(x){var k=x.lista||'';if(n.indexOf(k)<0)n.push(k);});return n;}
 function radLiga(i,sim){
-  var nome=radListas(radLista())[i],c=Object.assign({},radCfg()),f=[].concat(c.fora||[]).filter(function(x){return x!==nome;});
+  var nome=radListas(OBPCRadio.tudo(radLista()))[i],c=Object.assign({},radCfg()),f=[].concat(c.fora||[]).filter(function(x){return x!==nome;});
   if(!sim)f.push(nome);c.fora=f;radGravaCfg(c);
 }
 function rndRad(){rndRadCom(radLista());}
 function rndRadCom(l){
   var c=document.getElementById('lista-rad');if(!c)return;
-  var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0;l.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
+  var cfg=radCfg(),mist=cfg.misturar!==false,total=0,mb=0,t=OBPCRadio.tudo(l);t.forEach(function(x){total+=x.dur;mb+=+x.mb||0;});
   document.getElementById('rad-mist').value=mist?'1':'0';document.getElementById('rad-cada').value=String(cfg.cada||3);
-  document.getElementById('rad-total').textContent=l.length?l.length+(l.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
-  var ls=radListas(l),fora=[].concat(cfg.fora||[]);
+  document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' de programação · '+Math.round(mb)+' MB na nuvem':'Nenhuma música ainda.';
+  var ls=radListas(t),fora=[].concat(cfg.fora||[]);
   document.getElementById('rad-listas').innerHTML=ls.length<2&&!ls[0]?'':ls.map(function(n,i){
-    var it=l.filter(function(x){return (x.lista||'')===n;}),s=0;it.forEach(function(x){s+=x.dur;});
+    var it=t.filter(function(x){return (x.lista||'')===n;}),s=0;it.forEach(function(x){s+=x.dur;});
     return '<label class="rad-pl"><input type="checkbox" '+(fora.indexOf(n)<0?'checked ':'')+'onchange="radLiga('+i+',this.checked)"> <b>'+radEsc(n||'Músicas avulsas')+'</b> <span>'+it.length+' · '+radTempo(s)+'</span></label>';
   }).join('');
   radNoAr(l);
