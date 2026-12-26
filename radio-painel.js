@@ -415,21 +415,22 @@ function radMicErro(e,q){return e&&e.name==='NotAllowedError'?'O microfone está
 function radCorta(id){var m=Object.assign({},radMando()),t=OBPCRadio.hora();delete m.vivo;return Object.assign(m,{em:t,id:'s'+t.toString(36),corta:id},m.volta?{}:{t:t,fim:t});}
 window.addEventListener('pagehide',function(){var id=OBPCAoVivo.qual();if(id)try{fetch(FB+'/radio_mando.json',{method:'PUT',body:JSON.stringify(radCorta(id)),keepalive:true});}catch(e){}});
 /* ---- letreiro: verde NO AR, vermelho FORA DO AR. Olha a transmissão de verdade no banco, também a de outro painel ---- */
-var _radLetra='',_radFora='',_radSaiu=0,_radOutro='';
+var _radLetra='',_radFora='',_radOutro='',_radVelho=false;
 function radLetreiro(e,seg){
-  var L={fora:['FORA DO AR','O microfone está desligado. A rádio toca as músicas.'],entra:['ENTRANDO NO AR','Espere um instante para falar.'],vivo:['NO AR','A sua voz está na rádio'+(seg!=null?' há '+radCron(seg):'')+'.'],
-    outro:['NO AR',Date.now()-_radSaiu<60000&&Date.now()-_radSaiu>9000?'Ainda há outro painel aberto transmitindo. Feche as outras abas do painel e os outros aparelhos.':'Outro painel está transmitindo. O botão vermelho desliga todos.'],semnet:['SEM CONEXÃO','Não consigo conferir. Veja a internet deste aparelho.']}[e];
+  var L={fora:['FORA DO AR','O microfone está desligado. A rádio toca as músicas.'+(_radVelho?' Outra janela antiga do painel tenta falar, mas não sai na rádio.':'')],entra:['ENTRANDO NO AR','Espere um instante para falar.'],vivo:['NO AR','A sua voz está na rádio'+(seg!=null?' há '+radCron(seg):'')+'.'],
+    outro:['NO AR EM OUTRO PAINEL','Para falar daqui, clique no microfone: este painel assume e o outro sai sozinho.'],semnet:['SEM CONEXÃO','Não consigo conferir. Veja a internet deste aparelho.']}[e];
   var x=document.getElementById('rad-letra'),no=e==='vivo'||e==='outro';
   if(_radLetra!==e){_radLetra=e;x.className='rdx-letra '+(no?'no':e);x.firstChild.textContent=L[0];document.getElementById('rad-vivo').classList.toggle('no',no);
     document.getElementById('rad-vivo-t').textContent=no?'NO AR':e==='entra'?'ENTRANDO':'ENTRAR AO VIVO';document.getElementById('rad-sair').hidden=!(no||e==='entra');}
   if(x.lastChild.textContent!==L[1])x.lastChild.textContent=L[1];
-  document.getElementById('rad-sair-t').textContent=e==='vivo'?'No ar há '+radCron(seg||0):e==='outro'?'Desliga todos os painéis':'';
+  document.getElementById('rad-sair-t').textContent=e==='vivo'?'No ar há '+radCron(seg||0):e==='outro'?'Desliga o outro painel':'';
 }
 function radConfere(){
   if(OBPCAoVivo.falando())return Promise.resolve(); /* este painel fala: quem atualiza é o próprio ao vivo */
-  return OBPCAoVivo.info().then(function(i){
+  function anda(i){return !!i&&!i.fim&&i.id!==_radFora&&OBPCRadio.hora()-i.t<9000;}
+  return Promise.all([OBPCAoVivo.estado(),OBPCAoVivo.info()]).then(function(r){
     if(OBPCAoVivo.falando())return;
-    var no=!!i&&!i.fim&&i.id!==_radFora&&OBPCRadio.hora()-i.t<9000;_radOutro=no?i.id:'';radLetreiro(no?'outro':'fora');
+    var i=r[0],no=anda(i);_radVelho=!no&&anda(r[1]);_radOutro=no?i.id:'';radLetreiro(no?'outro':'fora');
   },function(){if(!OBPCAoVivo.falando())radLetreiro('semnet');});
 }
 (function gira(){setTimeout(function(){(document.hidden?Promise.resolve():radConfere()).then(gira,gira);},2000);})();
@@ -437,12 +438,12 @@ radConfere();
 function radTopo(){var h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--rad-topo',h.offsetHeight+6+'px');}
 radTopo();window.addEventListener('resize',radTopo);window.addEventListener('load',radTopo);
 function radSai(){
-  var o=_radOutro;_radSaiu=Date.now();
+  var o=_radOutro;
   if(o)DB.s('radio_mando',radCorta(o));
   OBPCAoVivo.sairTodos().catch(function(){showToast('A internet falhou. O seu microfone já está desligado.');});
 }
 function radVivo(){
-  if(OBPCAoVivo.falando()||_radLetra==='outro'){radSai();return;} /* sem pergunta: sair tem de ser fácil */
+  if(OBPCAoVivo.falando()){radSai();return;} /* sem pergunta: sair tem de ser fácil */
   if(OBPCAoVivo.gravando()){showToast('Pare a gravação primeiro.');return;}
   if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
   if(!confirm('Entrar ao vivo na rádio agora? Quem estiver ouvindo vai escutar a sua voz.'))return;

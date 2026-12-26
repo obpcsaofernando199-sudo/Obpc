@@ -2,7 +2,7 @@
    Quem fala: o aparelho transforma a voz em MP3 e grava um pedacinho a cada 2 s no Firebase.
    Quem ouve: busca os pedacinhos em ordem e emenda (uns 5 s de atraso). O painel avisa na hora que começou (radio_mando).
    Fica FORA de /obpc de propósito: a página inicial escuta /obpc inteiro e baixaria a voz sem precisar.
-   /obpc_aovivo = {info:{id,n,t,fim}, dono:<id>, a:{<id>:{<n>:base64}}}  ·  só o dono transmite: outro painel entrou ou mandou sair, este para  ·  só os últimos pedaços ficam guardados.
+   /obpc_aovivo = {info:{id,n,t,fim}, dono:<id>, a:{<id>:{i:{n,t,fim}, <n>:base64}}}  ·  só o dono transmite: outro painel entrou ou mandou sair, este para  ·  só os últimos pedaços ficam guardados.
    Banco gratuito: 10 GB por mês e 100 ligações ao mesmo tempo, somando o site. */
 (function(g){
   'use strict';
@@ -10,6 +10,9 @@
   var SEG=2,GUARDA=30,KBPS=64;
   var ajuste={mic:'',filtro:'radialista'}; /* escolhidos no painel */
   function ler(c){return fetch(URLB+'/'+c+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
+  /* a transmissão que vale agora: {id,n,t,fim} ou null. Quem manda é o dono; painel com versão antiga não conhece o dono e fica sem efeito */
+  function deId(id){return ler('a/'+id+'/i').then(function(i){return i&&{id:id,n:i.n||0,t:i.t,fim:i.fim};});}
+  function estado(){return ler('dono').then(function(d){return !d?ler('info'):d==='fora'?null:deId(d).then(function(i){return i||ler('info').then(function(x){return x&&x.id===d?x:null;});});});}
   function b64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);}
   function bytes(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
 
@@ -78,9 +81,6 @@
     if(F||G)return;
     var ctx=contexto(),f=F={id:'v'+Date.now(),n:0,fila:[],bytes:[],tudo:[],desde:0,avisa:avisa,vivo:true,ini:Date.now()};
     try{
-      /* outra pessoa no ar? */
-      var i=await ler('info');
-      if(i&&!i.fim&&await noAr(i))throw new Error('já tem alguém ao vivo');
       f.m=await microfone(ctx,KBPS,{mp3:function(b){f.bytes.push(b);f.tudo.push(b);corta(f,false);},caiu:function(){parar('O microfone foi desligado.');}});
       f.solta=acesa(ctx);f.ini=Date.now();vigia(f);
       f.bat=setInterval(function(){if(f.vivo)avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:f.m.nivel,atraso:f.fila.length});},500);
@@ -97,7 +97,7 @@
   }
   /* sobras de transmissões que caíram sem apagar */
   function limpa(id){fetch(URLB+'/a.json?shallow=true').then(function(r){return r.json();}).then(function(l){for(var k in l||{})if(k!==id)fetch(URLB+'/a/'+k+'.json',{method:'DELETE'}).catch(function(){});}).catch(function(){});}
-  function sairTodos(){parar();return poeDono('fora').then(function(){return fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});});}
+  function sairTodos(){parar();return poeDono('fora');}
   function corta(f,resto){
     var ja=(f.m&&f.m.amostras)||0;if(!f.bytes.length||(!resto&&ja-f.desde<SEG*f.m.taxa))return;
     f.desde=ja;var t=0;f.bytes.forEach(function(b){t+=b.length;});
@@ -108,7 +108,7 @@
     if(f.enviando)return;f.enviando=true;
     while(f.fila.length&&!f.desistiu){
       var n=f.n+1,o={info:{id:f.id,n:n,t:{'.sv':'timestamp'}}};
-      o['a/'+f.id+'/'+n]=f.fila[0];if(n>GUARDA)o['a/'+f.id+'/'+(n-GUARDA)]=null;
+      o['a/'+f.id+'/'+n]=f.fila[0];o['a/'+f.id+'/i']={n:n,t:{'.sv':'timestamp'}};if(n>GUARDA)o['a/'+f.id+'/'+(n-GUARDA)]=null;
       try{
         var c=new AbortController(),t=setTimeout(function(){c.abort();},15000);
         var r=await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(o),signal:c.signal});clearTimeout(t);
@@ -120,30 +120,27 @@
     f.enviando=false;
   }
   function fecha(f){f.vivo=false;clearInterval(f.bat);if(f.solta)f.solta();if(f.m)f.m.para();if(F===f)F=null;}
+  function acabou(id){var o={'info/fim':true};o['a/'+id+'/i/fim']=true;return o;}
   /* fechou a aba: avisa quem ouve na mesma hora (a página já está saindo, por isso keepalive) */
-  g.addEventListener('pagehide',function(){var f=F;if(!f||!f.n)return;f.desistiu=true;f.vivo=false;try{fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true}),keepalive:true});}catch(e){}});
+  g.addEventListener('pagehide',function(){var f=F;if(!f||!f.n)return;f.desistiu=true;f.vivo=false;try{fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(acabou(f.id)),keepalive:true});}catch(e){}});
   async function parar(motivo){
     var f=F;if(!f||!f.vivo)return;
     f.vivo=false;f.fimEm=Date.now();corta(f,true);fecha(f);f.avisa({fim:true,id:f.n&&!f.trocou?f.id:'',motivo:motivo||'',blob:f.tudo.length?new Blob(f.tudo,{type:'audio/mpeg'}):null});
     while(f.enviando)await new Promise(function(ok){setTimeout(ok,200);});
     if(!f.n)return;
-    if(!f.trocou)try{await fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});}catch(e){}
+    try{var x=acabou(f.id);if(f.trocou)delete x['info/fim'];await fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(x)});}catch(e){}
     /* dá tempo de quem ouve terminar e limpa a voz do banco */
     setTimeout(function(){fetch(URLB+'/a/'+f.id+'.json',{method:'DELETE'}).catch(function(){});},60000);
   }
 
   /* ---------- quem ouve ---------- */
-  /* está no ar se o número do pedaço continua andando (não depende do relógio do aparelho) */
-  function noAr(i){return new Promise(function(ok){setTimeout(function(){ler('info').then(function(j){ok(!!j&&!j.fim&&j.id===i.id&&j.n>i.n);},function(){ok(false);});},7000);});}
   /* cb.entra() quando começa o ao vivo; cb.sai() quando acaba */
   function Ouvinte(a,cb){
     var o={ligado:false,vivo:false},morto='',ouvido={}, /* até que pedaço já foi buscado: nada toca duas vezes */
       visto=null,t=null,S=null;
     function volta(ms){clearTimeout(t);if(o.ligado)t=setTimeout(olha,ms);}
-    /* só vale quem é o dono: painel esquecido aberto não volta ao ar depois do sair */
-    function doDono(i){return i&&!i.fim?ler('dono').then(function(d){return d&&d!==i.id?null:i;}):Promise.resolve(i);}
     function olha(){
-      ler('info').then(function(i){return o.vivo?i:doDono(i);}).then(function(i){
+      (o.vivo?deId(S.id).then(function(i){return i||estado();}):estado()).then(function(i){
         if(!o.ligado)return;
         if(o.vivo){segue(i);return volta(1000);}
         if(i&&i.id===morto)i=null; /* já mandaram sair deste */
@@ -216,12 +213,13 @@
     function solta(){if(S&&S.url)URL.revokeObjectURL(S.url);S=null;o.vivo=false;}
     o.fimDoPedaco=function(){if(S&&!S.ms){S.tocando=false;emenda();}};
     /* o painel mandou sair: corta já, sem tocar o que ficou guardado */
-    o.corta=function(id){morto=id;if(o.vivo&&S){a.pause();sai();volta(5000);}};
+    o.corta=function(id){morto=id;if(!o.vivo||!S)return;var s=S;function fora(){if(S!==s)return;a.pause();sai();volta(5000);}if(s.id===id)fora();else ler('dono').then(function(d){if(d&&d!==s.id)fora();},function(){});};
     /* o painel avisou que começou: entra sem esperar */
-    o.ja=function(id){if(!o.ligado||o.vivo)return;clearTimeout(t);ler('info').then(function(i){if(!o.ligado||o.vivo)return;if(i&&!i.fim&&i.id===id&&OBPCRadio.hora()-i.t<12000)entra(i);volta(500);},function(){volta(500);});};
+    o.ja=function(id){if(!o.ligado||o.vivo&&S.id===id)return;clearTimeout(t);estado().then(function(i){if(!o.ligado)return;if(o.vivo&&i&&i.id===id){a.pause();sai();} /* outro painel assumiu */
+      if(!o.vivo&&i&&!i.fim&&i.id===id&&OBPCRadio.hora()-i.t<12000)entra(i);volta(500);},function(){volta(500);});};
     o.liga=function(){if(o.ligado)return;o.ligado=true;visto=null;olha();};
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,info:function(){return ler('info');},falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,info:function(){return ler('info');},falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
