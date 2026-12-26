@@ -22,7 +22,7 @@
       var cod="registerProcessor('voz',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4608);this.n=0}process(e){var c=e[0][0];if(c)for(var i=0;i<c.length;i++){this.b[this.n++]=c[i];if(this.n===4608){this.port.postMessage(this.b.slice());this.n=0}}return true}})";
       var u=URL.createObjectURL(new Blob([cod],{type:'text/javascript'}));
       await ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);
-      m.w=new Worker('radio-mp3-worker.js?v=2');
+      m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:TAXA,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
       var no=new AudioWorkletNode(ctx,'voz');

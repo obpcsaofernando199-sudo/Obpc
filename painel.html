@@ -1099,35 +1099,58 @@ Acesse a qualquer hora, do seu celular"></textarea>
 <!-- RADIO GRATUITA (radio-painel.js) -->
 <div id="aba-rad" class="aba">
   <h2>&#128251; R&#225;dio da igreja</h2>
+  <div class="rdx-mesa" id="rad-mesa">
+    <div class="rdx-visor">
+      <div class="rdx-v1"><span class="rdx-lamp"><b>NO AR</b></span><span id="rad-qual"></span><time id="rad-relogio"></time></div>
+      <div id="rad-noar"></div>
+      <div class="rdx-pos"><i id="rad-pos"></i></div>
+      <div id="rad-prox"></div>
+    </div>
+    <div class="rdx-mic">
+      <button class="rdx-red" id="rad-vivo" onclick="radVivo()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span id="rad-vivo-t">Falar ao vivo</span></button>
+      <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status">Ao vivo: a sua voz entra no lugar da m&#250;sica, uns 15 segundos depois.</div></div>
+      <button class="rdx-red rdx-grv" id="rad-grv" onclick="radGravar()"><i class="rdx-cap"><em></em></i><span id="rad-grv-t">Gravar mensagem</span></button>
+    </div>
+    <div id="rad-grv-cx" class="rdx-fita" style="display:none"><audio id="rad-grv-som" controls></audio>
+      <div class="row"><div><label>Nome</label><input id="rad-grv-nome"></div><div><label>Guardar como</label><select id="rad-grv-tipo"><option value="gravacao">Grava&#231;&#227;o</option><option value="vinheta">Vinheta</option><option value="anuncio">An&#250;ncio</option><option value="pregacao">Palavra ou serm&#227;o</option></select></div></div>
+      <div class="rad-bts"><button class="btn bs" id="rad-grv-ok" onclick="radGuarda()">Guardar na r&#225;dio</button><a class="btn bs" id="rad-grv-baixa">Baixar</a><button class="btn bd" onclick="if(confirm('Jogar fora esta grava&#231;&#227;o?'))radDescarta()">Descartar</button></div></div>
+  </div>
   <div class="card">
-    <p id="rad-qual" style="margin-bottom:.6rem;font-weight:700"></p>
-    <div style="margin-bottom:1rem"><div class="rad-bts"><button class="btn bs" id="rad-vivo" onclick="radVivo()">Falar ao vivo</button><button class="btn bs" id="rad-grv" onclick="radGravar()">Gravar mensagem</button></div>
-    <div class="vup-barra" id="rad-nivel"><i></i></div>
-    <div id="rad-vivo-st" class="vup-info" role="status">Ao vivo: sua voz entra no lugar da m&#250;sica e quem ouve escuta uns 15 segundos depois.</div>
-    <div id="rad-grv-cx" style="display:none;margin-top:.7rem"><audio id="rad-grv-som" controls style="width:100%"></audio>
-      <div class="row"><div><label>Nome</label><input id="rad-grv-nome"></div><div><label>Guardar como</label><select id="rad-grv-tipo"><option value="gravacao">Grava&#231;&#227;o</option><option value="vinheta">Vinheta</option><option value="pregacao">Prega&#231;&#227;o</option></select></div></div>
-      <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem"><button class="btn bs" id="rad-grv-ok" onclick="radGuarda()">Guardar na r&#225;dio</button><a class="btn bs" id="rad-grv-baixa">Baixar</a><button class="btn bd" onclick="if(confirm('Jogar fora esta grava&#231;&#227;o?'))radDescarta()">Descartar</button></div></div></div>
-    <label>O que vai enviar</label>
-    <select id="rad-tipo"><option value="musica">Louvor</option><option value="pregacao">Prega&#231;&#227;o</option><option value="vinheta">Vinheta (chamada curta da r&#225;dio)</option><option value="gravacao">Grava&#231;&#227;o</option></select>
+    <h3 class="rdx-h">Enviar louvores, palavras, vinhetas e an&#250;ncios</h3>
+    <div class="rdx-solte" id="rad-solte">
+      <img src="icones/real/pasta.webp" alt="" width="72" height="72">
+      <b class="rdx-so-pc">Arraste as pastas para c&#225;</b>
+      <span class="rdx-so-pc">Pode soltar v&#225;rias de uma vez. Cada pasta vira uma playlist.</span>
+      <div class="rad-bts"><button class="btn bs rdx-so-pc" onclick="document.getElementById('rad-dir').click()">Escolher uma pasta</button><button class="btn bs" id="rad-bt" onclick="document.getElementById('rad-arq').click()">Escolher arquivos</button></div>
+    </div>
     <input type="file" id="rad-arq" accept="audio/*,video/mp4,application/octet-stream,application/zip,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.wma,.mp4,.zip" multiple style="display:none" onchange="radEscolheu(this)">
-    <div class="rad-bts" style="margin-top:.6rem"><button class="btn bs" id="rad-bt" onclick="document.getElementById('rad-arq').click()">Escolher arquivos e enviar</button> <button class="btn bs" onclick="document.getElementById('rad-dir').click()">Enviar pasta inteira (computador)</button></div>
-    <input type="file" id="rad-dir" webkitdirectory multiple style="display:none" onchange="radEscolheu(this,true)">
-    <div class="vup-barra" id="rad-barra"><i></i></div>
-    <div id="rad-info" class="vup-info" role="status">Pode escolher v&#225;rias de uma vez. Na pasta inteira, cada pasta vira uma playlist.</div>
+    <input type="file" id="rad-dir" webkitdirectory multiple style="display:none" onchange="radEscolheu(this)">
+    <div id="rad-rev"></div>
+    <div class="vup-barra rdx-barra" id="rad-barra"><i></i></div>
+    <div id="rad-info" class="rdx-info" role="status"></div>
+    <div id="rad-ativos"></div>
     <button class="btn bs" id="rad-denovo" style="display:none;margin-top:.6rem" onclick="radDeNovo()">Tentar de novo o que n&#227;o entrou</button>
   </div>
   <div class="card">
-    <div class="row">
-      <div><label>Ordem</label><select id="rad-mist" onchange="radSalvaCfg()"><option value="1">Misturada (muda todo dia)</option><option value="0">Na ordem da lista</option></select></div>
-      <div><label>Vinheta a cada</label><select id="rad-cada" onchange="radSalvaCfg()"><option value="2">2 m&#250;sicas</option><option value="3">3 m&#250;sicas</option><option value="4">4 m&#250;sicas</option><option value="6">6 m&#250;sicas</option></select></div>
+    <h3 class="rdx-h">Programa&#231;&#227;o</h3>
+    <div class="rdx-ops">
+      <div><label for="rad-hora">Hora certa</label><select id="rad-hora" onchange="radSalvaCfg()"><option value="5">A cada 5 minutos</option><option value="10">A cada 10 minutos</option><option value="15">A cada 15 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
+      <div><label for="rad-tempo">Previs&#227;o do tempo</label><select id="rad-tempo" onchange="radSalvaCfg()"><option value="10">A cada 10 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
+      <div><label for="rad-palavra">Palavra ou serm&#227;o</label><select id="rad-palavra" onchange="radSalvaCfg()"><option value="2">A cada 2 louvores</option><option value="3">A cada 3 louvores</option><option value="4">A cada 4 louvores</option><option value="6">A cada 6 louvores</option><option value="10">A cada 10 louvores</option></select></div>
+      <div><label for="rad-cada">Vinheta</label><select id="rad-cada" onchange="radSalvaCfg()"><option value="5">A cada 5 minutos</option><option value="10">A cada 10 minutos</option><option value="15">A cada 15 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
+      <div><label for="rad-anuncio">An&#250;ncio</label><select id="rad-anuncio" onchange="radSalvaCfg()"><option value="15">A cada 15 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="120">A cada 2 horas</option><option value="0">Desligado</option></select></div>
+      <div><label for="rad-mist">Ordem</label><select id="rad-mist" onchange="radSalvaCfg()"><option value="1">Misturada, muda todo dia</option><option value="0">Na ordem da lista</option></select></div>
+      <div><label for="rad-paga">R&#225;dio que toca no site</label><select id="rad-paga" onchange="radSalvaCfg()"><option value="0">Esta r&#225;dio, gratuita</option><option value="1">A r&#225;dio paga (antiga)</option></select></div>
     </div>
-    <div id="rad-total" style="margin-top:.7rem;font-weight:700"></div>
-    <div id="rad-listas"></div>
-    <div id="rad-noar" style="margin-top:.2rem"></div>
-    <div style="margin-top:.7rem"><a class="btn bs" href="index.html#radio" target="_blank">Ouvir no site</a></div>
-    <div style="margin-top:.7rem"><label>R&#225;dio que toca no site</label><select id="rad-paga" onchange="radSalvaCfg()"><option value="0">Esta r&#225;dio, gratuita</option><option value="1">A r&#225;dio paga (antiga)</option></select></div>
+    <p class="rdx-nota">Vinheta, an&#250;ncio e hora certa esperam o louvor terminar para entrar. Nada &#233; cortado.</p>
+    <div class="rad-bts"><button class="btn bs" onclick="radOuveHora(this,false)">Ouvir a hora certa</button><button class="btn bs" onclick="radOuveHora(this,true)">Ouvir hora com o tempo</button><a class="btn bs" href="index.html#radio" target="_blank">Ouvir a r&#225;dio no site</a></div>
   </div>
-  <div id="lista-rad"></div>
+  <div class="card">
+    <h3 class="rdx-h">Playlists <small id="rad-total"></small></h3>
+    <input id="rad-busca" type="search" placeholder="Procurar um louvor" aria-label="Procurar um louvor" oninput="radProcura(this.value)">
+    <div id="lista-rad"></div>
+  </div>
+  <audio id="rad-som" preload="none"></audio>
 </div>
 <!-- REDES -->
 <div id="aba-redes" class="aba">
@@ -4208,11 +4231,12 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<style>.rad-bts{display:flex;flex-wrap:wrap;gap:.6rem}.rad-item input{width:100%;font-weight:700}.rad-lin{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}.rad-pl{display:flex;gap:.6rem;align-items:center;min-height:44px}.rad-pl input{width:24px;height:24px;flex:none}.rad-lin select{width:auto;flex:0 1 9rem}</style>
+<link rel="stylesheet" href="radio-painel.css?v=1">
 <script src="radio-musicas/lista.js?v=3"></script>
-<script src="radio-propria.js?v=5"></script>
-<script src="radio-aovivo.js?v=2"></script>
-<script src="radio-painel.js?v=7"></script>
+<script src="radio-propria.js?v=6"></script>
+<script src="radio-voz.js?v=1"></script>
+<script src="radio-aovivo.js?v=3"></script>
+<script src="radio-painel.js?v=8"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
