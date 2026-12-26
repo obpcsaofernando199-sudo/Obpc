@@ -14,6 +14,7 @@ var RPROPRIA=(function(){
     if(mando&&(!m||(+m.em||0)<(+mando.em||0)))return; /* resposta atrasada: já temos um mais novo */
     var novo=leu&&m&&m.id&&(!mando||mando.id!==m.id);mando=m&&m.id?m:null;
     if(!novo||!radioOn||o.paga())return;
+    if(m.corta)return ouvinte.corta(m.corta); /* saiu do ao vivo: para na hora e a música volta */
     if(m.vivo)return ouvinte.ja(m.vivo);
     if(ouvinte.vivo)return;
     var n=agora();if(n&&n.pos<5)n.pos=0;_rErr=0;toca(n);
