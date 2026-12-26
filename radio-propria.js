@@ -16,7 +16,15 @@
   /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
   function muda(x){return !x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
   /* só as playlists ligadas */
-  function ativas(v,cfg){var f=[].concat((cfg&&cfg.fora)||[]);return tudo(v).filter(function(x){return f.indexOf(x.lista||'')<0&&!muda(x);});}
+  function ativas(v,cfg){
+    var f=[].concat((cfg&&cfg.fora)||[]),ja={};
+    return tudo(v).filter(function(x){
+      if(f.indexOf(x.lista||'')>=0||muda(x))return false;
+      /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
+      var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
+      return ja[k]?false:ja[k]=true;
+    });
+  }
   /* embaralha sempre igual para o mesmo número (assim todos os aparelhos ficam iguais) */
   function mistura(l,semente){
     var a=l.slice(),s=(semente*2654435761)>>>0;
@@ -26,10 +34,13 @@
   }
   /* entrega os itens um por um, sem repetir enquanto não tocar todos */
   function saco(l,semente,misturar,ini){
-    var a=misturar?mistura(l,semente):l,i=misturar?0:ini%l.length,volta=0,ult=null;
+    var a=misturar?mistura(l,semente):l,i=misturar?0:ini%l.length,volta=0;
     return function(){
-      if(i>=a.length){i=0;if(misturar){a=mistura(l,semente+ ++volta*7919);if(a.length>1&&a[0]===ult){a.push(a.shift());}}}
-      return ult=a[i++];
+      if(i>=a.length){i=0;if(misturar&&a.length>1){
+        /* os últimos que tocaram não voltam logo no começo da volta nova */
+        var k=Math.max(1,Math.min(20,Math.floor(a.length/3))),fim=a.slice(-k);a=mistura(l,semente+ ++volta*7919);
+        var frente=a.filter(function(x){return fim.indexOf(x)<0;}).slice(0,k);a=frente.concat(a.filter(function(x){return frente.indexOf(x)<0;}));}}
+      return a[i++];
     };
   }
   var DIA=864e5,FUSO=3*36e5; /* o dia da rádio começa à meia-noite de Brasília */

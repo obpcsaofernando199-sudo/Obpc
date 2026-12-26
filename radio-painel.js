@@ -3,6 +3,7 @@
 var RAD_TIPOS={musica:'Louvor',pregacao:'Palavra ou sermão',vinheta:'Vinheta',anuncio:'Anúncio',gravacao:'Gravação'};
 var RAD_MAX=100; /* MB por arquivo: limite do plano gratuito da nuvem */
 function radLista(){return OBPCRadio.lista(DB.g('radio_lista'));}
+function radProntas(){return OBPCRadio.lista(OBPC_RADIO_BASE);} /* vinhetas que já vêm com a rádio: dá para ouvir e desligar, não para apagar */
 function radCfg(){return DB.g('radio_cfg')||{};}
 function radEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
 function radTempo(s){s=Math.round(s||0);var h=Math.floor(s/3600),m=Math.floor(s/60)%60;return h?h+' h '+m+' min':m+':'+('0'+s%60).slice(-2);}
@@ -265,12 +266,16 @@ function radApagaPl(i){
 function radProcura(v){_radBusca=v;rndRad();}
 /* ouvir ali mesmo, sem sair do painel */
 function radToca(ts){
-  var a=document.getElementById('rad-som'),o=radAcha(ts);if(!o)return;
+  var a=document.getElementById('rad-som'),x=radProntas().concat(radLista()).find(function(y){return y.ts===ts;});if(!x)return;
   if(a.dataset.ts===String(ts)&&!a.paused){a.pause();return;}
-  a.dataset.ts=ts;a.src=o.x.url;a.play().catch(function(){showToast('Não consegui tocar este arquivo.');});
+  a.dataset.ts=ts;a.src=x.url;a.play().catch(function(){showToast('Não consegui tocar este arquivo.');});
 }
 function radTocaUi(){var a=document.getElementById('rad-som');document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!a.paused&&b.dataset.ts===a.dataset.ts;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Ouvir');});}
 ['play','pause','ended'].forEach(function(t){document.getElementById('rad-som').addEventListener(t,radTocaUi);});
+/* um som de cada vez: ao tocar um áudio, os outros param, aqui e no site aberto em outra aba */
+var _radAba=null;try{_radAba=new BroadcastChannel('obpc-som');_radAba.onmessage=function(){radCala(null);};}catch(e){}
+function radCala(menos){document.querySelectorAll('audio,video').forEach(function(m){if(m!==menos&&!m.paused&&!m.muted)m.pause();});}
+document.addEventListener('play',function(e){if(e.target.muted)return;radCala(e.target);if(_radAba)_radAba.postMessage('painel');},true);
 function rndRad(){rndRadCom(radLista());}
 function radSemAcento(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 function rndRadCom(l){
@@ -281,17 +286,20 @@ function rndRadCom(l){
   document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' · '+radMb(mb)+' na nuvem':'Nenhuma música ainda';
   radNoAr(l);
   var at=document.activeElement;if(at&&c.contains(at)&&at.tagName==='INPUT'&&at.type!=='checkbox')return; /* está digitando um nome: não refaz a lista embaixo do cursor */
-  var fora=[].concat(cfg.fora||[]),q=radSemAcento(_radBusca).trim();_radPl=radListas(l);
+  var fora=[].concat(cfg.fora||[]),q=radSemAcento(_radBusca).trim();prontas=radProntas();_radPl=radListas(l);
+  prontas.forEach(function(x){if(_radPl.indexOf(x.lista)<0)_radPl.push(x.lista);});
   c.innerHTML=_radPl.map(function(n,i){
-    var it=l.filter(function(x){return (x.lista||'')===n;}),s=0,tipos={},ach=q?it.filter(function(x){return radSemAcento(x.nome+' '+n).indexOf(q)>=0;}):it;
+    var it=l.filter(function(x){return (x.lista||'')===n;}),pr=!it.length,s=0,tipos={},ach=q?it.filter(function(x){return radSemAcento(x.nome+' '+n).indexOf(q)>=0;}):it;
+    if(pr){it=prontas.filter(function(x){return x.lista===n;});ach=it.filter(function(x){return !q||radSemAcento(x.nome+' '+n).indexOf(q)>=0;});}
     if(q&&!ach.length)return '';
     it.forEach(function(x){s+=x.dur;tipos[x.tipo]=1;});tipos=Object.keys(tipos);
     var ab=!!q||!!_radAberta[n]||_radPl.length===1,on=fora.indexOf(n)<0;
     return '<section class="rdx-lista'+(on?'':' off')+'"><div class="rdx-cab"><label class="rdx-ch"><input type="checkbox" '+(on?'checked ':'')+'onchange="radLiga('+i+',this.checked)"><span>'+(on?'No ar':'Fora')+'</span></label>'+
       '<button class="rdx-tit" aria-expanded="'+ab+'" onclick="radAbre('+i+')"><b>'+radEsc(n||'Músicas avulsas')+'</b><small>'+it.length+(it.length>1?' arquivos':' arquivo')+' · '+radTempo(s)+'</small></button>'+
-      '<select aria-label="O que é esta playlist" onchange="radTipoPl('+i+',this.value)">'+(tipos.length>1?'<option value="" selected disabled>Vários tipos</option>':'')+radTipos(tipos.length>1?'':tipos[0])+'</select>'+
-      '<button class="btn bd bsm" onclick="radApagaPl('+i+')">Apagar playlist</button></div>'+
+      (pr?'':'<select aria-label="O que é esta playlist" onchange="radTipoPl('+i+',this.value)">'+(tipos.length>1?'<option value="" selected disabled>Vários tipos</option>':'')+radTipos(tipos.length>1?'':tipos[0])+'</select>'+
+      '<button class="btn bd bsm" onclick="radApagaPl('+i+')">Apagar playlist</button>')+'</div>'+
       (ab?'<div class="rdx-its">'+ach.map(function(x){
+        if(pr)return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" aria-label="Ouvir" onclick="radToca('+x.ts+')"></button><span class="rdx-nm">'+radEsc(x.nome)+'</span><span class="rdx-dur">'+radTempo(x.dur)+'</span></div>';
         return '<div class="rdx-it"><button class="rdx-pl" data-ts="'+x.ts+'" aria-label="Ouvir" onclick="radToca('+x.ts+')"></button><input value="'+radEsc(x.nome)+'" aria-label="Nome" onchange="radNome('+x.ts+',this.value)">'+
           (OBPCRadio.muda(x)?'<b class="rdx-mudo">Sem som, envie de novo</b>':'')+'<span class="rdx-dur">'+radTempo(x.dur)+'</span><select aria-label="Tipo" onchange="radTipo('+x.ts+',this.value)">'+radTipos(x.tipo)+'</select>'+
           (k.mist?'':'<button class="rdx-mv" aria-label="Subir" onclick="radMove('+x.ts+',-1)">&#8593;</button><button class="rdx-mv" aria-label="Descer" onclick="radMove('+x.ts+',1)">&#8595;</button>')+

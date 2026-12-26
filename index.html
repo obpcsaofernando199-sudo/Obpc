@@ -1032,8 +1032,8 @@ footer li a{display:inline-flex;align-items:center}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="radio-musicas/lista.js?v=3"></script>
-<script src="radio-propria.js?v=6"></script>
+<script src="radio-musicas/lista.js?v=4"></script>
+<script src="radio-propria.js?v=7"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=3"></script>
 <script>
@@ -1143,7 +1143,9 @@ function radioMsg(x){document.getElementById('radio-faixa').textContent=x;docume
 /* o visor só acende quando o som sai de verdade */
 function radioLuz(t){document.getElementById('radio-card').classList.toggle('tocando',t);plUI();}
 function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';plUI();}
-function radioTocar(){try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(_cel)videosQuietos();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
+/* um som de cada vez entre as abas: o painel da rádio cala o site, e o site cala o painel */
+var _somAba=null;try{_somAba=new BroadcastChannel('obpc-som');_somAba.onmessage=function(e){if(e.data==='painel')soUmSom();};}catch(e){}
+function radioTocar(){if(_somAba)_somAba.postMessage('site');try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(_cel)videosQuietos();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 /* 24/12/2026: no celular do Pastor a rádio ficava em "Ligando…". Agora são dois caminhos:
    1) o tocador comum do navegador, com mais tempo para conectar;
    2) se em 5 s não saiu som, a página mesma busca a transmissão e entrega ao tocador (MediaSource).
