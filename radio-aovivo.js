@@ -2,7 +2,7 @@
    Quem fala: o aparelho transforma a voz em MP3 e grava um pedacinho a cada 2 s no Firebase.
    Quem ouve: busca os pedacinhos em ordem e emenda (uns 5 s de atraso). O painel avisa na hora que começou (radio_mando).
    Fica FORA de /obpc de propósito: a página inicial escuta /obpc inteiro e baixaria a voz sem precisar.
-   /obpc_aovivo = {info:{id,n,t,fim}, a:{<id>:{<n>:base64}}}  ·  só os últimos pedaços ficam guardados.
+   /obpc_aovivo = {info:{id,n,t,fim}, dono:<id>, a:{<id>:{<n>:base64}}}  ·  só o dono transmite: outro painel entrou ou mandou sair, este para  ·  só os últimos pedaços ficam guardados.
    Banco gratuito: 10 GB por mês e 100 ligações ao mesmo tempo, somando o site. */
 (function(g){
   'use strict';
@@ -82,10 +82,19 @@
       var i=await ler('info');
       if(i&&!i.fim&&await noAr(i))throw new Error('já tem alguém ao vivo');
       f.m=await microfone(ctx,KBPS,{mp3:function(b){f.bytes.push(b);f.tudo.push(b);corta(f,false);},caiu:function(){parar('O microfone foi desligado.');}});
-      f.solta=acesa(ctx);f.ini=Date.now();
+      f.solta=acesa(ctx);f.ini=Date.now();vigia(f);
       f.bat=setInterval(function(){if(f.vivo)avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:f.m.nivel,atraso:f.fila.length});},500);
     }catch(e){try{ctx.close();}catch(x){}fecha(f);throw e;}
   }
+  /* dois painéis abertos: só um fica no ar, e o sair de um vale para todos */
+  function poeDono(v){return fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify({dono:v})}).then(function(r){if(!r.ok)throw 0;});}
+  function vigia(f){
+    poeDono(f.id).then(function v(){
+      if(!f.vivo)return;
+      ler('dono').then(function(d){if(f.vivo&&d&&d!==f.id){f.trocou=d!=='fora';f.desistiu=true;parar(f.trocou?'Outro painel entrou ao vivo.':'');}},function(){}).then(function(){setTimeout(v,1500);});
+    },function(){});
+  }
+  function sairTodos(){parar();return poeDono('fora').then(function(){return fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});});}
   function corta(f,resto){
     var ja=(f.m&&f.m.amostras)||0;if(!f.bytes.length||(!resto&&ja-f.desde<SEG*f.m.taxa))return;
     f.desde=ja;var t=0;f.bytes.forEach(function(b){t+=b.length;});
@@ -112,10 +121,10 @@
   g.addEventListener('pagehide',function(){var f=F;if(!f||!f.n)return;f.desistiu=true;f.vivo=false;try{fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true}),keepalive:true});}catch(e){}});
   async function parar(motivo){
     var f=F;if(!f||!f.vivo)return;
-    f.vivo=false;f.fimEm=Date.now();corta(f,true);fecha(f);f.avisa({fim:true,id:f.n?f.id:'',motivo:motivo||'',blob:f.tudo.length?new Blob(f.tudo,{type:'audio/mpeg'}):null});
+    f.vivo=false;f.fimEm=Date.now();corta(f,true);fecha(f);f.avisa({fim:true,id:f.n&&!f.trocou?f.id:'',motivo:motivo||'',blob:f.tudo.length?new Blob(f.tudo,{type:'audio/mpeg'}):null});
     while(f.enviando)await new Promise(function(ok){setTimeout(ok,200);});
     if(!f.n)return;
-    try{await fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});}catch(e){}
+    if(!f.trocou)try{await fetch(URLB+'/info.json',{method:'PATCH',body:JSON.stringify({fim:true})});}catch(e){}
     /* dá tempo de quem ouve terminar e limpa a voz do banco */
     setTimeout(function(){fetch(URLB+'/a/'+f.id+'.json',{method:'DELETE'}).catch(function(){});},60000);
   }
@@ -208,5 +217,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,info:function(){return ler('info');},falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
