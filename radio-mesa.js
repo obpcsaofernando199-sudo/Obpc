@@ -27,8 +27,12 @@ function msVe(q){var d=document.querySelector('details.ms[data-s="'+q+'"]');d.op
 /* ---- luzes da voz: mede o microfone como ele chega, antes do acerto automático ---- */
 function msVoz(p,alto){var n=p===undefined||p<.004?-1:p<.02?0:alto?2:1;[].forEach.call(pgE('ms-lv').children,function(e,i){e.classList.toggle('on',i===n);});}
 /* ---- efeitos ---- */
+/* glória, aleluia e amém: uma pessoa por vez, outra a cada clique; as 8 vozes passam todas antes de repetir */
+var _msVz=[],_msVzU=0;
+function msVozVez(){if(!_msVz.length){for(var i=1;i<9;i++)_msVz.splice(Math.floor(Math.random()*i),0,i);if(_msVz[0]===_msVzU)_msVz.push(_msVz.shift());}return _msVzU=_msVz.shift();}
 function msEfeito(n){
   if(!OBPCAoVivo.aberto()||_gvEst==='pausa'){showToast(_gvEst==='pausa'?'A gravação está em pausa.':msGravar()?'Clique em GRAVAR primeiro.':'Clique em NO AR primeiro.');return;}
+  if(/^(gloria|aleluia|amem)$/.test(n))n+='-'+msVozVez();
   OBPCAoVivo.efeito(n).catch(function(e){showToast('Não tocou: '+e.message+'.');});
 }
 
