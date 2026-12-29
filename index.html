@@ -650,7 +650,7 @@ footer li a{display:inline-flex;align-items:center}
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="home-real.css?v=12">
-<script src="envio-midia.js?v=1"></script>
+<script src="envio-midia.js?v=2"></script>
 <script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
@@ -1072,7 +1072,7 @@ function fmtData(s){var d=dt(s);if(!d)return esc(s||'');return d.getDate()+' de 
 function hojeStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function urlOk(u){return typeof u==='string'&&/^(https?:|data:image|data:video)/.test(u)&&!deFora(u)&&!OBPCEnvio.fora(u);} /* o que está na nuvem parada não aparece quebrado */
 function ehVideo(u){return /\.(mp4|webm|mov|m4v|3gp|ogv)(\?|$)/i.test(u||'')||(u||'').indexOf('/video/upload/')>-1||(u||'').indexOf('data:video')===0;}
-function ehAudio(u){return /\.(mp3|m4a|aac|ogg|oga|wav|opus)(\?|$)/i.test(u||'')||(u||'').indexOf('data:audio')===0;}
+function ehAudio(u){return /\.(mp3|m4a|aac|ogg|oga|wav|opus|weba)(\?|$)/i.test(u||'')||(u||'').indexOf('data:audio')===0;}
 /* o site não usa mais vídeo por link do YouTube/Facebook: só vídeos enviados do computador ou do celular */
 function ytId(u){return '';}
 function deFora(u){return /youtu\.?be|facebook\.com|fb\.watch/i.test(String(u||''));}
@@ -1433,7 +1433,7 @@ function urlLocal(u){return /^(idb:|blob:|mem:)/.test(u||'');}
 function itensTV(){
   var it=[],gr={};
   lista(D.videos).forEach(function(v){if(!doEstudio(v)||!vivo(v)||!urlOk(v.url)||urlLocal(v.url))return;var aud=ehAudio(v.url);
-    it.push({id:'e'+hid(v.url),t:v.titulo||v.tit||'Vídeo OBPC',d:v.desc||'',dt:v.data||'',q:quando(v),m:{src:v.url,tp:aud?'audio':'video'},cat:v.cat||(aud?'Podcast':'Vídeo'),ic:aud?'microfone':'video',ent:v.entrevistado,aud:aud});});
+    it.push({id:'e'+hid(v.url),t:v.titulo||v.tit||'Vídeo OBPC',d:v.desc||'',dt:v.data||'',q:quando(v),m:{src:v.url,tp:aud?'audio':'video',thumb:v.thumb},cat:v.cat||(aud?'Podcast':'Vídeo'),ic:aud?'microfone':'video',ent:v.entrevistado,aud:aud});});
   /* fotos do Estúdio não entram na TV: vão para a Galeria de fotos (aqui e na galeria.html) */
   lista(D.cultos).forEach(function(c,i){var md=midiasCulto(c);if(!md.length)return;
     it.push({id:'c'+(c.ts||i),t:c.tit||c.titulo||'Momento do culto',d:c.rel||c.relato||'',dt:c.dt||c.data||'',q:c.ts||quando(c),m:md[0],cat:'Culto',ic:'camera',n:md.length});});
@@ -1446,7 +1446,7 @@ function itensTV(){
 function itensMomentos(){
   var it=[];
   lista(D.videos).forEach(function(v){if(!doEstudio(v)||!vivo(v)||!urlOk(v.url)||urlLocal(v.url)||ehAudio(v.url))return;if(!/culto/i.test(v.cat||''))return;
-    it.push({id:'e'+hid(v.url),t:v.titulo||v.tit||'Momento do culto',d:v.desc||'',dt:v.data||'',q:quando(v),m:{src:v.url,tp:'video'},autor:v.autor||''});});
+    it.push({id:'e'+hid(v.url),t:v.titulo||v.tit||'Momento do culto',d:v.desc||'',dt:v.data||'',q:quando(v),m:{src:v.url,tp:'video',thumb:v.thumb},autor:v.autor||''});});
   lista(D.cultos).forEach(function(c,i){var md=midiasCulto(c);if(!md.length)return;
     it.push({id:'c'+(c.ts||i),t:c.tit||c.titulo||'Momento do culto',d:c.rel||c.relato||'',dt:c.dt||c.data||'',q:c.ts||quando(c),m:md[0],n:md.length});});
   it.sort(function(a,b){return (b.q||0)-(a.q||0);});

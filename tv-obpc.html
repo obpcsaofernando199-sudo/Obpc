@@ -172,7 +172,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <main id="home"><a class="faixa-urg hide" id="urg" href="#"></a><div class="chips" id="chips"></div><div class="grid" id="grid"></div><div class="empty hide" id="empty">Nenhum vídeo por aqui ainda.</div></main>
 <main id="watch" class="watch hide"></main>
 <div id="msg" role="status" aria-live="polite"></div>
-<script src="envio-midia.js?v=1"></script>
+<script src="envio-midia.js?v=2"></script>
 <script>
 const FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc/',SITE='https://obpcsaofernando199-sudo.github.io/Obpc/',DIAS=45;
 const $=i=>document.getElementById(i);
@@ -189,7 +189,7 @@ let AUTO=lerLocal('tvob_auto')!==false;
 let SPEED=+lerLocal('tvob_speed')||1;
 
 /* ---------- utilidades ---------- */
-function isAud(s){return /\.mp3(\?|$)/i.test(s||'');}
+function isAud(s){return /\.(mp3|m4a|weba|ogg|aac|wav)(\?|$)/i.test(s||'');}
 function poster(src){if(isAud(src))return '';const m=String(src||'').match(/^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/video\/upload\/)(.+)$/);return m?m[1]+'so_1,w_480,q_auto,f_jpg/'+m[2].replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg'):'';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function toast(m){const e=$('msg');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400);}
@@ -225,7 +225,7 @@ function normP(p,i){
 /* Postagens do Estúdio de Mídia (Firebase: videos e galeria) */
 function lista(d){return !d||typeof d!=='object'?[]:Array.isArray(d)?d.filter(Boolean):Object.keys(d).map(k=>d[k]).filter(Boolean);}
 /* mídias de um culto/palavra: aceita lista ou objeto do Firebase, ignora o que só existe no aparelho de quem gravou */
-function mids(x){return lista(x).map(m=>typeof m==='string'?{src:m}:m).filter(m=>{const s=m&&(m.src||m.url)||'';return typeof s==='string'&&/^(https?:|data:)/.test(s)&&!FORA.test(s)&&!OBPCEnvio.fora(s);}).map(m=>{const s=m.src||m.url,y=ytId(s);return y?{k:'y',id:y,src:s}:{k:(m.tp==='video'||/\/video\/upload\/|\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(s))?'v':'i',src:s};});}
+function mids(x){return lista(x).map(m=>typeof m==='string'?{src:m}:m).filter(m=>{const s=m&&(m.src||m.url)||'';return typeof s==='string'&&/^(https?:|data:)/.test(s)&&!FORA.test(s)&&!OBPCEnvio.fora(s);}).map(m=>{const s=m.src||m.url,y=ytId(s);return y?{k:'y',id:y,src:s}:{k:(m.tp==='video'||/\/video\/upload\/|\.(mp4|webm|mov|m4v|mp3|m4a|weba)(\?|$)/i.test(s))?'v':'i',src:s,capa:m.thumb||''};});}
 function seguro(f,l){const o=[];l.forEach((x,i)=>{try{o.push(f(x,i));}catch(e){console.warn('item ignorado',e);}});return o;}
 function hid(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function tsDe(x,i){if(x.ts)return x.ts;const t=x.data?Date.parse(x.data+'T12:00'):0;return (isNaN(t)?0:t)-i*1000;}
@@ -235,7 +235,7 @@ function normE(){
   const novos=l=>l.map((x,i)=>({x:x,i:i,q:x.ts||x.timestamp||(x.data?Date.parse(x.data+'T12:00'):0)||0})).sort((a,b)=>(b.q-a.q)||(b.i-a.i)).map(o=>o.x);
   novos(RV.filter(vivo)).slice(0,40).forEach((x,i)=>{if(!x.url||/^(idb:|blob:|mem:)/.test(x.url)||FORA.test(x.url)||OBPCEnvio.fora(x.url))return;
     const y=ytId(x.url);
-    out.push({id:'e'+hid(x.url),ts:tsDe(x,i),t:x.titulo||x.tit||'Vídeo OBPC',d:x.data||'',r:[x.desc||x.dsc,x.entrevistado?'Entrevistado: '+x.entrevistado:''].filter(Boolean).join('\n'),a:x.autor||'',m:[y?{k:'y',id:y,src:x.url}:{k:'v',src:x.url}]});});
+    out.push({id:'e'+hid(x.url),ts:tsDe(x,i),t:x.titulo||x.tit||'Vídeo OBPC',d:x.data||'',r:[x.desc||x.dsc,x.entrevistado?'Entrevistado: '+x.entrevistado:''].filter(Boolean).join('\n'),a:x.autor||'',m:[y?{k:'y',id:y,src:x.url}:{k:'v',src:x.url,capa:x.thumb||''}]});});
   /* as fotos do Estúdio vão para a Galeria de fotos (site e galeria.html); a TV fica só com vídeos e áudios */
   return out;
 }
@@ -407,7 +407,7 @@ function show(v){
   updateBL();
   const ph=$('ph');if(v.m.length<2)ph.classList.add('hide');
   v.m.forEach((m,i)=>{
-    const e=m.k==='y'?'<img src="https://i.ytimg.com/vi/'+m.id+'/mqdefault.jpg" alt="">':m.k==='v'?(poster(m.src)?'<img src="'+esc(poster(m.src))+'" alt="" onerror="this.outerHTML=\'<div class=ph0s>▶</div>\'">':'<div class="ph0s">▶</div>'):'<img src="'+esc(m.src)+'" alt="">';
+    const cp=m.capa||poster(m.src),e=m.k==='y'?'<img src="https://i.ytimg.com/vi/'+m.id+'/mqdefault.jpg" alt="">':m.k==='v'?(cp?'<img src="'+esc(cp)+'" alt="" onerror="this.outerHTML=\'<div class=ph0s>▶</div>\'">':'<div class="ph0s">▶</div>'):'<img src="'+esc(m.src)+'" alt="">';
     const d=document.createElement('div');d.style.display='contents';d.innerHTML=e;const n=d.firstChild;n.onclick=()=>play(v,i);ph.appendChild(n);
   });
   /* deslizar o dedo para trocar de foto */
