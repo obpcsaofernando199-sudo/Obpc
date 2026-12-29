@@ -366,6 +366,7 @@ function radProcura(v){_radBusca=v;rndRad();}
 /* o play da lista toca na rádio do site, para quem está ouvindo. O painel não faz som (pedido do Pastor, 26/12/2026). Tocar de novo: para */
 function radToca(ts){
   var x=radProntas().concat(radLista()).find(function(y){return y.ts===ts;});if(!x)return;
+  if(OBPCAoVivo.falando())return pgToca({url:x.url,nome:x.nome,tipo:x.tipo}); /* no ar: toca dentro do programa */
   if(_radNoArUrl===x.url)return radPula();
   radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+x.nome+'" entrou no ar na rádio.');
 }
@@ -448,6 +449,7 @@ function radPoe(item,ok,doComeco){return radComando(function(t,m){
   return {item:item,fim:t+Math.round(item.dur*1000),volta:curto&&!doComeco?p:OBPCRadio.comeco(radLista(),radJunta(m),p)};
 },ok);}
 async function radHoraJa(comTempo){
+  if(OBPCAoVivo.falando()){try{var v=await OBPCVoz.monta(OBPCRadio.hora(),comTempo);pgToca({url:URL.createObjectURL(v.blob),nome:comTempo?'Hora certa e tempo':'Hora certa',tipo:'hora'});}catch(e){showToast('Não consegui montar a hora certa. Veja a internet.');}return;}
   var d=15;try{d=(await OBPCVoz.monta(OBPCRadio.hora(),comTempo)).blob.size/6000;}catch(e){showToast('Não consegui montar a hora certa. Veja a internet.');return;} /* as gravações têm 48 kbps */
   radPoe({url:'hora',tipo:'hora',clima:comTempo,nome:comTempo?'Hora certa e tempo':'Hora certa',dur:Math.round((d+.5)*10)/10},comTempo?'Hora certa e tempo no ar na rádio.':'Hora certa no ar na rádio.');
 }
@@ -525,7 +527,7 @@ function radMicErro(e,q){return e&&e.name==='NotAllowedError'?'O microfone está
 /* se ele chegou a falar, entra uma vinheta relâmpago e depois a programação volta sozinha (pedido do Pastor, 29/12/2026) */
 var _radUltRel='';
 function radCorta(id){
-  var m=Object.assign({},radMando()),t=OBPCRadio.hora(),falou=m.vivo===id,v=falou?radProntas().filter(function(x){return x.curta&&!OBPCRadio.muda(x)&&x.url!==_radUltRel;}):[];delete m.vivo;
+  var m=Object.assign({},radMando()),t=OBPCRadio.hora(),falou=m.vivo===id,v=falou?radProntas().filter(function(x){return x.curta&&!OBPCRadio.muda(x)&&x.url!==_radUltRel;}):[];delete m.vivo;delete m.prog;
   Object.assign(m,{em:t,id:'s'+t.toString(36),corta:id},m.volta?{}:{t:t,fim:t});
   if(v.length){v=v[Math.floor(Math.random()*v.length)];_radUltRel=v.url;Object.assign(m,{volta:radPonto(t,radMando()),t:t,fim:t+Math.round(v.dur*1000),item:{url:v.url,nome:v.nome,tipo:'vinheta',dur:v.dur}});}
   return m;
@@ -558,18 +560,19 @@ function radVivo(){
   if(_radTeste){radSt('Espere o teste do microfone acabar.');return;}
   if(radCfg().paga){radSt('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
   radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
-  function solta(){_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');radMicMostra('');}
+  function solta(){pgSaiu();_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');radMicMostra('');}
   _dbEnvios++;radLuzes('liga');radSt('Ligando o microfone');
   OBPCAoVivo.falar(function(s){
     if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
-    if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null},m.volta?{}:{t:t,fim:t}));radLuzes('vivo');radSt('No ar',1);return;} /* avisa o site na hora */
+    if(s.ar!==undefined)pgBate();
+    if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null,prog:pgVisor()},m.volta?{}:{t:t,fim:t}));radLuzes('vivo');radSt('No ar',1);return;} /* avisa o site na hora */
     if(s.fim){
       if(s.id){_radFora=s.id;DB.s('radio_mando',radCorta(s.id));}
       solta();radSt(s.motivo||'Fora do ar',!s.motivo);
       if(s.blob)radOuvGuarda(s.blob);
       return;
     }
-    if(s.mic)radMicMostra(s.mic);radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);else if(s.seg>5&&(s.bruto||0)<.003)radSt('Não estou ouvindo a sua voz. Confira o microfone.',1);
+    if(s.mic)radMicMostra(s.mic);radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);else if(s.seg>5&&!s.mudo&&(s.bruto||0)<.003)radSt('Não estou ouvindo a sua voz. Confira o microfone.',1);
   }).catch(function(e){solta();radSt(radMicErro(e,'Não deu para entrar: '));});
 }
 /* ---- ouvir depois o que foi ao ar: as 5 últimas locuções ficam só neste aparelho (não vão para a rádio nem para a nuvem) ---- */

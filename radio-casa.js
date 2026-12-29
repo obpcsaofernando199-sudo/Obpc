@@ -15,16 +15,22 @@ var RPROPRIA=(function(){
     var novo=leu&&m&&m.id&&(!mando||mando.id!==m.id);mando=m&&m.id?m:null;
     if(!novo||!radioOn||o.paga())return;
     if(m.corta){var ouvia=ouvinte.vivo;ouvinte.corta(m.corta);if(ouvia||!m.item)return;} /* saiu do ao vivo: para na hora, passa a vinheta e a música volta */
-    if(m.vivo)return ouvinte.ja(m.vivo);
+    if(m.vivo){if(ouvinte.vivo)mostraVivo();return ouvinte.ja(m.vivo);}
     if(ouvinte.vivo)return;
     var n=agora();if(n&&n.pos<5)n.pos=0;_rErr=0;toca(n);
+  }
+  /* programa ao vivo: nome do programa e o louvor que está tocando nele (radio_mando.prog) */
+  function mostraVivo(){
+    var p=mando&&mando.vivo&&mando.prog||{},prog=p.p?p.p+(p.a?', com '+p.a:''):p.a?'Ao vivo com '+p.a:'Ao vivo: Pastor na rádio';
+    radioMsg(p.m?'♪ '+p.m:prog);
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:p.m||prog,artist:p.m&&p.p||NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   }
   function agora(){return OBPCRadio.noAr(lista,cfg,mando,hora());}
   function depois(n){return OBPCRadio.depois(lista,cfg,mando,hora(),n);}
   function selo(t){var s=document.querySelector('#radio-card .ao-vivo');if(s)s.lastChild.textContent=t;}
   function veste(){var f=document.querySelector('.pl-fora');if(f)f.hidden=!o.paga();if(!o.vivo())selo('No ar · 24 horas');}
   var ouvinte=OBPCAoVivo.Ouvinte(radio,{
-    entra:function(){clearTimeout(_rT);atual=null;radioLuz(false);selo('Ao vivo agora');radioMsg('Ao vivo: Pastor na rádio');},
+    entra:function(){clearTimeout(_rT);atual=null;radioLuz(false);selo('Ao vivo agora');mostraVivo();},
     sai:function(){selo('No ar · 24 horas');if(radioOn){_rErr=0;radioLuz(false);radioConecta();}},
     bloqueou:function(){radioParar();radioMsg('Toque em Tocar para ouvir');}
   });
@@ -64,7 +70,7 @@ var RPROPRIA=(function(){
     toca(depois(atual));
   };
   o.mostra=function(){
-    if(ouvinte.vivo)return radioMsg('Ao vivo: Pastor na rádio');
+    if(ouvinte.vivo)return mostraVivo();
     if(!atual)return;
     var nm=String(atual.item.nome||NOME).replace(/(\s*\(\d+\)|\s*-\s*c[oó]pia)+\s*$/i,'')||NOME; /* sem o "Copia" do nome do arquivo */
     radioMsg('♪ '+nm);
