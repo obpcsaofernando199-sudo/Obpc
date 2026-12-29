@@ -5,7 +5,7 @@
    A senha de envio é pedida uma vez e fica só neste aparelho. */
 (function(g){
   'use strict';
-  var URLN='https://obpc-nuvem.obpcsaofernando199.workers.dev',PARTE=8*1048576,pedindo=null,perg=null;
+  var URLN='https://obpc-nuvem.serfico21.workers.dev',PARTE=8*1048576,pedindo=null,perg=null;
   function guarda(v){try{if(v===undefined)return localStorage.getItem('obpc_nuvem_senha')||'';if(v)localStorage.setItem('obpc_nuvem_senha',v);else localStorage.removeItem('obpc_nuvem_senha');}catch(e){}return v||'';}
   /* a nuvem nova já está no ar? */
   function pronta(){return perg||(perg=fetch(URLN+'/',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(j){return j.info==='obpc-nuvem';}).catch(function(){return false;}).then(function(x){eu.ligada=x;if(!x)setTimeout(function(){perg=null;},30000);return x;}));}
