@@ -1119,6 +1119,10 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status"></div></div>
       <button class="rdx-red" id="rad-vivo" onclick="radVivo()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span id="rad-vivo-t">NO AR</span></button>
     </div>
+    <div class="rdx-fun" role="group" aria-label="Fundo musical da locu&#231;&#227;o"><b>Fundo musical</b>
+      <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
+      <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
+    </div>
     <div class="rdx-ja rdx-aj">
       <label><span>Microfone</span><select id="rad-mic" onchange="radMicMuda()"></select></label>
       <label><span>Som da voz</span><select id="rad-filtro" onchange="radMicMuda()"><option value="radialista">Radialista</option><option value="natural">Natural</option></select></label>
@@ -4259,13 +4263,13 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=9">
+<link rel="stylesheet" href="radio-painel.css?v=10">
 <script src="radio-musicas/lista.js?v=7"></script>
 <script src="nuvem.js?v=5"></script>
 <script src="radio-propria.js?v=13"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=10"></script>
-<script src="radio-painel.js?v=25"></script>
+<script src="radio-aovivo.js?v=11"></script>
+<script src="radio-painel.js?v=26"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>

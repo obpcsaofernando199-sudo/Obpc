@@ -7,8 +7,8 @@
 (function(g){
   'use strict';
   var URLB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc_aovivo';
-  var SEG=2,GUARDA=30,KBPS=64;
-  var ajuste={mic:'',filtro:'radialista'}; /* escolhidos no painel */
+  var SEG=2,GUARDA=30,KBPS=80;
+  var ajuste={mic:'',filtro:'radialista',fundo:'',fone:true}; /* escolhidos no painel */
   function ler(c){return fetch(URLB+'/'+c+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
   /* a transmissão que vale agora: {id,n,t,fim} ou null. Quem manda é o dono; painel com versão antiga não conhece o dono e fica sem efeito */
   function deId(id){return ler('a/'+id+'/i').then(function(i){return i&&{id:id,n:i.n||0,t:i.t,fim:i.fim};});}
@@ -26,19 +26,44 @@
       throw e;
     });
   }
+  /* ---------- fundo musical ----------
+     Só entra no que vai ao ar (ou no teste). No fone de quem fala sai só o fundo, sem atraso; a voz não volta. */
+  var FUNDOS={mensagem:121.90476,patrocinio:68.57143},_fundo={}; /* segundos de uma volta; o arquivo tem 0,15 s de sobra em cada ponta */
+  function abreFundo(ctx,nome){
+    return _fundo[nome]||(_fundo[nome]=fetch('radio-musicas/fundo-'+nome+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){return ctx.decodeAudioData(b);}).catch(function(){_fundo[nome]=null;throw new Error('o fundo musical não abriu');}));
+  }
+  /* troca o fundo do microfone que está aberto; sem microfone aberto, só guarda a escolha */
+  function poeFundo(m){
+    if(m.fNome===ajuste.fundo)return Promise.resolve();
+    var nome=m.fNome=ajuste.fundo,v=m.fAtual,t=m.ctx.currentTime;m.fAtual=null;
+    if(v){v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.3);v.s.stop(t+2);}
+    if(!nome)return Promise.resolve();
+    return abreFundo(m.ctx,nome).then(function(b){
+      if(!m.vivo||m.fNome!==nome||m.fAtual)return;
+      var s=m.ctx.createBufferSource(),g2=m.ctx.createGain(),t=m.ctx.currentTime;
+      s.buffer=b;s.loop=true;s.loopStart=.15;s.loopEnd=.15+FUNDOS[nome];g2.gain.value=0;g2.gain.setTargetAtTime(1,t,.35);
+      s.connect(g2);g2.connect(m.no,0,1);s.start(0,.15);m.fAtual={s:s,g:g2};
+    },function(e){m.fNome='';throw e;});
+  }
+  function aberto(){return F&&F.m||G&&G.m||null;}
+  function fundo(nome){ajuste.fundo=nome;var m=aberto();return m?poeFundo(m):Promise.resolve();}
+  function fone(sim){ajuste.fone=sim;var m=aberto();if(m)m.fone.gain.value=sim?1:0;}
+
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
   async function microfone(ctx,kbps,cb){
-    var m={nivel:0,vivo:true,taxa:ctx.sampleRate};
+    var m={ctx:ctx,fNome:'',nivel:0,vivo:true,taxa:ctx.sampleRate};
     m.para=function(){m.vivo=false;try{m.mic.getTracks().forEach(function(t){t.onended=null;t.stop();});}catch(e){}try{m.w.terminate();}catch(e){}try{ctx.close();}catch(e){}};
     try{
       m.mic=await abreMic();
-      await ctx.audioWorklet.addModule('radio-estudio.js?v=1'); /* voz de radialista */
+      await ctx.audioWorklet.addModule('radio-estudio.js?v=2'); /* voz de radialista */
       m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
-      var no=new AudioWorkletNode(ctx,'voz',{processorOptions:{filtro:ajuste.filtro}});
+      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:2,processorOptions:{filtro:ajuste.filtro}});
       no.port.onmessage=function(e){if(!m.vivo||m.pausa)return;var x=e.data.som,p=0;for(var i=0;i<x.length;i+=8)p=Math.max(p,Math.abs(x[i]));m.nivel=p;m.bruto=Math.max(m.bruto||0,e.data.bruto);m.ganho=e.data.ganho;m.amostras=(m.amostras||0)+x.length;m.w.postMessage({e:x});};
       ctx.createMediaStreamSource(m.mic).connect(no);
+      m.no=no;m.fone=ctx.createGain();m.fone.gain.value=ajuste.fone?1:0;no.connect(m.fone);m.fone.connect(ctx.destination);
+      poeFundo(m).catch(function(e){if(cb.fundo)cb.fundo(e);});
       m.mic.getAudioTracks()[0].onended=cb.caiu;
       return m;
     }catch(e){m.para();throw e;}
@@ -64,7 +89,7 @@
     if(G||F)return;
     var ctx=contexto(),g0=G={partes:[]};
     try{
-      g0.m=await microfone(ctx,96,{mp3:function(b){g0.partes.push(b);},caiu:function(){pararGravacao();}});
+      g0.m=await microfone(ctx,96,{mp3:function(b){g0.partes.push(b);},caiu:function(){pararGravacao();},fundo:function(e){avisa({semFundo:e.message});}});
       g0.solta=acesa(ctx);g0.avisa=avisa;
       g0.bat=setInterval(function(){avisa({seg:Math.floor((g0.m.amostras||0)/g0.m.taxa),nivel:g0.m.nivel,bruto:g0.m.bruto,ganho:g0.m.ganho});},300);
     }catch(e){try{ctx.close();}catch(x){}G=null;throw e;}
@@ -90,7 +115,7 @@
     f.solta=acesa(ctx);
     insiste({dono:f.id},function(){return f.vivo;}).then(function(){if(f.vivo){limpa(f.id);vigia(f);}});
     try{
-      var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');}});
+      var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');},fundo:function(e){if(f.vivo)avisa({semFundo:e.message});}});
       if(!f.vivo)return m.para(); /* mandaram sair enquanto o microfone abria */
       f.m=m;f.ini=Date.now();
       f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,atraso:f.fila.length});},300);
@@ -226,5 +251,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={ajuste:ajuste,fundo:fundo,fone:fone,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
