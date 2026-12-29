@@ -38,7 +38,8 @@ var RPROPRIA=(function(){
     try{navigator.mediaSession.metadata=new MediaMetadata({title:p.m||prog,artist:p.m&&p.p||NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   }
   /* louvor do YouTube no programa: abre o vídeo por cima do rádio (radio-youtube.js) */
-  function ytVe(){var p=mando&&mando.vivo&&mando.prog;OBPCYt.ouve(radioOn&&ouvinte.vivo&&p&&p.yt?Object.assign({nome:p.m},p.yt):null);}
+  /* a voz ao vivo pode falhar uns segundos no celular: isso não fecha o vídeo que já está aberto; só fecha quando o painel manda ou ele acaba */
+  function ytVe(){var p=mando&&mando.vivo&&mando.prog;OBPCYt.ouve(radioOn&&p&&p.yt&&(ouvinte.vivo||OBPCYt.aberto(p.yt))?Object.assign({nome:p.m},p.yt):null);}
   OBPCYt.liga(radio,hora);
   function agora(){return OBPCRadio.noAr(lista,cfg,mando,hora());}
   function depois(n){return OBPCRadio.depois(lista,cfg,mando,hora(),n);}
