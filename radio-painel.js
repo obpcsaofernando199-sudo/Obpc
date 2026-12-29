@@ -56,7 +56,7 @@ function radEnviaUma(blob,nome,prog){return new Promise(function(ok,erro){
   vigia(75);x.send(fd);
 });}
 async function radEnvia(blob,nome,prog){
-  if(await OBPCNuvem.pronta())return OBPCNuvem.envia(blob,{pasta:'obpc_midia/radio',nome:nome,prog:prog});
+  if(await OBPCNuvem.pronta())return OBPCNuvem.envia(blob,{pasta:'obpc_midia/radio',nome:nome,prog:function(p){prog(Math.round(p*100));}});
   if(OBPCRadio.semNuvem())throw new Error('a nuvem está desligada');
   for(var n=1;;n++){
     try{return await radEnviaUma(blob,nome,prog);}

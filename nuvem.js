@@ -1,12 +1,14 @@
 /* NUVEM DA IGREJA (Cloudflare R2, worker nuvem-worker.js). Painel e Estúdio enviam por aqui.
-   OBPCNuvem.envia(blob,{pasta,nome,prog}) devolve {secure_url, bytes}, como a Cloudinary devolvia.
+   OBPCNuvem.envia(blob,{pasta,nome,prog}) devolve {secure_url, bytes}, como a Cloudinary devolvia; prog recebe de 0 a 1.
+   OBPCNuvem.ligada só fica true quando ela responde: antes disso o envio-midia.js usa os outros caminhos.
+   Não carregar no index.html: visitante não tem a senha.
    A senha de envio é pedida uma vez e fica só neste aparelho. */
 (function(g){
   'use strict';
-  var URLN='https://obpc-nuvem.obpcsaofernando199.workers.dev',PARTE=40*1048576,pedindo=null,ligada=null;
+  var URLN='https://obpc-nuvem.obpcsaofernando199.workers.dev',PARTE=40*1048576,pedindo=null,perg=null;
   function guarda(v){try{if(v===undefined)return localStorage.getItem('obpc_nuvem_senha')||'';if(v)localStorage.setItem('obpc_nuvem_senha',v);else localStorage.removeItem('obpc_nuvem_senha');}catch(e){}return v||'';}
   /* a nuvem nova já está no ar? */
-  function pronta(){return ligada||(ligada=fetch(URLN+'/',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(j){return j.info==='obpc-nuvem';}).catch(function(){return false;}).then(function(x){if(!x)setTimeout(function(){ligada=null;},30000);return x;}));}
+  function pronta(){return perg||(perg=fetch(URLN+'/',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(j){return j.info==='obpc-nuvem';}).catch(function(){return false;}).then(function(x){eu.ligada=x;if(!x)setTimeout(function(){perg=null;},30000);return x;}));}
   function confere(s){return fetch(URLN+'/confere',{method:'POST',headers:{'X-Senha':encodeURIComponent(s)}}).then(function(r){if(r.status===401)return false;if(!r.ok)throw new Error('a nuvem não respondeu');return true;});}
   /* vários envios juntos esperam a mesma janelinha */
   function senha(){
@@ -39,7 +41,7 @@
   async function envia(blob,o){
     if(!await pronta())throw new Error('a nuvem nova ainda não está ligada');
     var s=await senha(),q={pasta:o.pasta||'geral',nome:o.nome||blob.name||'arquivo'},tam=blob.size,prog=o.prog||function(){};
-    function anda(b){prog(Math.min(100,Math.round(b/tam*100)));}
+    function anda(b){prog(Math.min(1,b/tam));}
     if(tam<=PARTE)return insiste(function(){return manda('envia',q,blob,s,anda);});
     var c=await insiste(function(){return manda('partes',q,null,s);}),partes=[];
     for(var n=1,i=0;i<tam;n++,i+=PARTE)partes.push(await insiste(function(){return manda('parte',{chave:c.chave,id:c.id,n:n},blob.slice(i,i+PARTE),s,function(b){anda(i+b);});}));
@@ -47,5 +49,6 @@
   }
   function minha(u){return String(u||'').indexOf(URLN+'/')===0;}
   async function apaga(urls){urls=urls.filter(minha);if(!urls.length)return [];var s=await senha();return (await manda('apaga',{},JSON.stringify({urls:urls}),s)).resultado;}
-  g.OBPCNuvem={pronta:pronta,envia:envia,apaga:apaga,minha:minha};
+  var eu=g.OBPCNuvem={ligada:false,pronta:pronta,envia:envia,apaga:apaga,minha:minha};
+  pronta();
 })(window);
