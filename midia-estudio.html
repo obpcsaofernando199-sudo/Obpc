@@ -359,7 +359,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="toast" id="toast"></div>
 
 <script src="nuvem.js?v=5"></script>
-<script src="envio-midia.js?v=3"></script>
+<script src="envio-midia.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -421,7 +421,8 @@ function explicaErro(e){
   if(e&&e.nuvem)return MSG_NUVEM;
   var m=msgErro(e);
   if(/too large|Maximum is|file size/i.test(m))return 'o arquivo é maior do que a nuvem aceita.';
-  if(/senha da nuvem/i.test(m))return 'faltou a senha da nuvem. Peça ao Pastor e toque em Tentar de novo.';
+  if(/senha da nuvem/i.test(m))return 'falta a senha da nuvem neste celular. A gravação está guardada. Peça a senha ao Pastor e toque no botão para enviar.';
+  if(/nuvem está cheia/i.test(m))return 'a nuvem está cheia. A gravação está guardada neste celular. Avise o Pastor.';
   if(/sem internet|a internet parou|sem rede|Failed to fetch|NetworkError|Load failed/i.test(m))return 'sem internet, ou internet muito fraca.';
   if(/(gravação|leitura) 40[13]/i.test(m))return 'o site recusou a gravação (regras do banco de dados). Avise quem cuida do site.';
   return m;
@@ -855,8 +856,9 @@ $('#env-btn').onclick=function(){
     });
   }).catch(function(e){
     enviando=false;logErr('publicar',e);
-    envEstado('erro',e&&e.nuvem?'Ainda não foi para o site: '+explicaErro(e):'Não deu para enviar: '+explicaErro(e)+' Confira a internet e tente de novo.');
-    if(e&&e.nuvem)$('#env-txt').textContent='Guardado neste celular';
+    var guardado=e&&(e.nuvem||/senha da nuvem|nuvem está cheia/i.test(e.message||''));
+    envEstado('erro',guardado?'Ainda não foi para o site: '+explicaErro(e):'Não deu para enviar: '+explicaErro(e)+' Confira a internet e tente de novo.');
+    if(guardado)$('#env-txt').textContent='Guardado neste celular';
   });
 };
 
@@ -1048,7 +1050,7 @@ function aquecerFundo(u){
 function publicar(it,onp){
   return getItem(it.id).then(function(cur){
     it=cur||it;
-    var passo=it.urlCloud&&!(it.blob&&OBPCEnvio.fora(it.urlCloud))?Promise.resolve({secure_url:it.urlCloud}):(onp(0,'Enviando… 0%'),enviaNuvem(it.blob,it,function(p){onp(p*0.9,'Enviando… '+Math.round(p*100)+'%')}).catch(function(e){if(e&&e.nuvem&&!it.espera){it.espera=true;return putItem(it).then(function(){throw e})}throw e}));
+    var passo=it.urlCloud&&!(it.blob&&OBPCEnvio.fora(it.urlCloud))?Promise.resolve({secure_url:it.urlCloud}):(onp(0,'Enviando… 0%'),enviaNuvem(it.blob,it,function(p){onp(p*0.9,'Enviando… '+Math.round(p*100)+'%')}).catch(function(e){if(e&&(e.nuvem||/senha da nuvem|nuvem está cheia/i.test(e.message||''))&&!it.espera){it.espera=true;return putItem(it).then(function(){throw e})}throw e}));
     /* vídeo na nuvem nova: a capa sai do próprio celular e vai junto */
     return passo.then(function(j){
       if(it.tipo==='foto'||it.audio||it.capaUrl||!OBPCEnvio.minha(j.secure_url)||!it.blob)return j;
