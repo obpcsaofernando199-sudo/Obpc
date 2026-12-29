@@ -1,11 +1,11 @@
-/* NUVEM DA IGREJA (Cloudflare R2, worker nuvem-worker.js). Painel e Estúdio enviam por aqui.
+/* NUVEM DA IGREJA (Cloudflare grátis, worker nuvem-worker.js). Painel e Estúdio enviam por aqui.
    OBPCNuvem.envia(blob,{pasta,nome,prog}) devolve {secure_url, bytes}, como a Cloudinary devolvia; prog recebe de 0 a 1.
    OBPCNuvem.ligada só fica true quando ela responde: antes disso o envio-midia.js usa os outros caminhos.
    Não carregar no index.html: visitante não tem a senha.
    A senha de envio é pedida uma vez e fica só neste aparelho. */
 (function(g){
   'use strict';
-  var URLN='https://obpc-nuvem.obpcsaofernando199.workers.dev',PARTE=40*1048576,pedindo=null,perg=null;
+  var URLN='https://obpc-nuvem.obpcsaofernando199.workers.dev',PARTE=8*1048576,pedindo=null,perg=null;
   function guarda(v){try{if(v===undefined)return localStorage.getItem('obpc_nuvem_senha')||'';if(v)localStorage.setItem('obpc_nuvem_senha',v);else localStorage.removeItem('obpc_nuvem_senha');}catch(e){}return v||'';}
   /* a nuvem nova já está no ar? */
   function pronta(){return perg||(perg=fetch(URLN+'/',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(j){return j.info==='obpc-nuvem';}).catch(function(){return false;}).then(function(x){eu.ligada=x;if(!x)setTimeout(function(){perg=null;},30000);return x;}));}
@@ -25,6 +25,19 @@
       d.showModal();
     }));
   }
+  /* painel.html?nuvem=CODIGO : ele escolhe a senha, uma vez só */
+  function cria(cod){
+    var d=document.createElement('dialog');d.style.cssText='max-width:min(420px,92vw);padding:22px;border:3px solid #b58430;border-radius:10px;background:#fff6dc;color:#2b1802;font:600 1.1rem/1.4 inherit';
+    d.innerHTML='<form method="dialog"><label for="nv-c">Escolha a senha da nuvem</label><p style="font-weight:400;margin:.4rem 0">Ela serve para enviar músicas e vídeos. Anote num papel.</p><input id="nv-c" type="text" autocomplete="off" autocapitalize="off" style="display:block;width:100%;box-sizing:border-box;margin:.5rem 0;padding:.7rem;font-size:1.1rem"><div id="nv-m" role="alert" style="min-height:1.4em;color:#8f1006"></div><button style="padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700">Guardar senha</button></form>';
+    document.body.appendChild(d);var m=d.querySelector('#nv-m');
+    d.querySelector('form').onsubmit=function(ev){ev.preventDefault();var s=d.querySelector('input').value.trim();
+      if(s.length<6){m.textContent='Use 6 letras ou números, ou mais.';return;}
+      m.textContent='Guardando…';fetch(URLN+'/cria-senha',{method:'POST',headers:{'X-Codigo':cod},body:s}).then(function(r){return r.json();}).then(function(j){
+        if(!j.ok){m.textContent=(j.error&&j.error.message)||'Não deu certo. Tente de novo.';return;}
+        guarda(s);history.replaceState(null,'',location.pathname+location.hash);d.innerHTML='<p style="margin:0 0 1rem">Senha guardada. A nuvem está pronta.</p><form method="dialog"><button style="padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700">Continuar</button></form>';
+      }).catch(function(){m.textContent='A nuvem não respondeu. Tente de novo.';});};
+    d.showModal();
+  }
   /* denovo:true = falha da internet, vale tentar outra vez */
   function manda(rota,q,corpo,s,prog){return new Promise(function(ok,erro){
     var x=new XMLHttpRequest(),t=null;
@@ -43,12 +56,12 @@
     var s=await senha(),q={pasta:o.pasta||'geral',nome:o.nome||blob.name||'arquivo'},tam=blob.size,prog=o.prog||function(){};
     function anda(b){prog(Math.min(1,b/tam));}
     if(tam<=PARTE)return insiste(function(){return manda('envia',q,blob,s,anda);});
-    var c=await insiste(function(){return manda('partes',q,null,s);}),partes=[];
+    var c=await insiste(function(){return manda('partes',{pasta:q.pasta,nome:q.nome,tam:tam},null,s);}),partes=[];
     for(var n=1,i=0;i<tam;n++,i+=PARTE)partes.push(await insiste(function(){return manda('parte',{chave:c.chave,id:c.id,n:n},blob.slice(i,i+PARTE),s,function(b){anda(i+b);});}));
     return insiste(function(){return manda('junta',{chave:c.chave,id:c.id},JSON.stringify(partes),s);});
   }
   function minha(u){return String(u||'').indexOf(URLN+'/')===0;}
   async function apaga(urls){urls=urls.filter(minha);if(!urls.length)return [];var s=await senha();return (await manda('apaga',{},JSON.stringify({urls:urls}),s)).resultado;}
   var eu=g.OBPCNuvem={ligada:false,pronta:pronta,envia:envia,apaga:apaga,minha:minha};
-  pronta();
+  pronta().then(function(x){var c=new URLSearchParams(location.search).get('nuvem');if(x&&c)cria(c);});
 })(window);

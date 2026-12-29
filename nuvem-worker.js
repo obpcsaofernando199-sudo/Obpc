@@ -1,24 +1,28 @@
 /* ============================================================
-   obpc-nuvem — guarda e entrega as músicas, vídeos e fotos da igreja (Cloudflare R2)
-   Entrou no lugar da Cloudinary em dez/2026. Usado por nuvem.js.
+   obpc-nuvem: guarda e entrega as músicas, vídeos e fotos da igreja
+   Cloudflare, plano grátis, SEM cartão (Durable Objects com SQLite). Entrou no lugar da Cloudinary em dez/2026.
+   Passou do grátis = a Cloudflare recusa, não cobra. Grátis: 5 GB guardados, 100 mil pedidos por dia,
+   sem limite do que é ouvido. Por isso nada de R2 aqui: ele pede cartão.
 
-   COMO COLOCAR NO AR (Cloudflare, mesma conta do obpc-og):
-   1. R2 Object Storage: ativar e criar o bucket  obpc-midia
-   2. Workers & Pages > Create > Worker. Nome: obpc-nuvem. Cole este arquivo e clique Deploy.
-   3. Settings > Bindings > Add > R2 bucket. Nome da variável: BALDE. Bucket: obpc-midia
-   4. Settings > Variables and Secrets > Add (tipo Secret). Nome: SENHA. Valor: uma senha só para enviar arquivos.
-      A senha fica só aqui e nos aparelhos de quem envia. Nunca no código do site.
+   Os arquivos ficam em 8 "gavetas" (um objeto pode ter até 1 GB no grátis), cortados em pedaços de 1 MB.
+   Publicar: worker obpc-nuvem, ligação GAVETA -> classe Gaveta (new_sqlite_classes), segredo CODIGO.
+   Senha dos envios: quem tem o CODIGO escolhe a senha uma vez em painel.html?nuvem=CODIGO.
+   Para trocar a senha: publicar com outro CODIGO e abrir esse endereço de novo.
 
-   POST /envia?pasta=&nome=            corpo = arquivo de até 95 MB   -> {secure_url, bytes}
-   POST /partes?pasta=&nome=           começa um arquivo grande       -> {chave, id}
-   POST /parte?chave=&id=&n=           corpo = parte n (1, 2, 3...)   -> {n, etag}
-   POST /junta?chave=&id=              corpo = [{n, etag}]            -> {secure_url, bytes}
+   POST /envia?pasta=&nome=            corpo = arquivo de até 8 MB    -> {secure_url, bytes}
+   POST /partes?pasta=&nome=&tam=      começa um arquivo grande       -> {chave, id}
+   POST /parte?chave=&n=               corpo = parte n (1, 2, 3...), 8 MB cada, menos a última
+   POST /junta?chave=                                                 -> {secure_url, bytes}
    POST /apaga                         corpo = {urls: [...]}          -> {resultado: [...]}
+   POST /cria-senha                    cabeçalho X-Codigo, corpo = senha nova
    GET  /uso                                                          -> {gb, limite}
-   GET  /<arquivo>                     entrega, aceitando pedaços (Range)
-   Tudo que é POST pede o cabeçalho X-Senha.
+   GET  /<gaveta>/<arquivo>            entrega, aceitando pedaços (Range)
+   Os outros POST pedem o cabeçalho X-Senha.
    ============================================================ */
-const LIMITE = 9.5e9; // o grátis vai até 10 GB: para antes, para nunca gerar cobrança
+import { DurableObject } from 'cloudflare:workers';
+
+const GAVETAS = 8, CABE = 575e6;             // 8 x 575 MB = 4,6 GB: para antes dos 5 GB
+const PED = 1048576, PARTE = 8 * PED, LE = 4; // LE = pedaços por leitura
 const TIPOS = {
   mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', wma: 'audio/x-ms-wma', weba: 'audio/webm',
   mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', '3gp': 'video/3gpp',
@@ -27,7 +31,7 @@ const TIPOS = {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Senha, Range',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Senha, X-Codigo, Range',
   'Access-Control-Expose-Headers': 'Content-Length, Content-Range',
   'Access-Control-Max-Age': '86400',
 };
@@ -37,7 +41,75 @@ const erro = (texto, status) => resp({ error: { message: texto } }, status);
 const limpa = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
 const extensao = n => (/\.([a-z0-9]+)$/i.exec(n) || [])[1]?.toLowerCase();
 
-/* cada envio ganha um endereço novo: nada é gravado por cima */
+
+const codifica = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+
+export class Gaveta extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS arq (chave TEXT PRIMARY KEY, tam INTEGER, ts INTEGER, pronto INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS ped (chave TEXT, n INTEGER, d BLOB, PRIMARY KEY (chave, n)) WITHOUT ROWID');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT)');
+  }
+  uso() { return this.sql.exec('SELECT COALESCE(SUM(tam), 0) AS s FROM arq').one().s; }
+  tira(chave) { this.sql.exec('DELETE FROM ped WHERE chave = ?', chave); this.sql.exec('DELETE FROM arq WHERE chave = ?', chave); }
+  /* separa o lugar do arquivo; false = não cabe. Envio que ficou pela metade há mais de um dia sai */
+  abre(chave, tam) {
+    for (const v of this.sql.exec('SELECT chave FROM arq WHERE pronto = 0 AND ts < ?', Date.now() - 864e5).toArray()) this.tira(v.chave);
+    if (this.uso() + tam > CABE) return false;
+    this.sql.exec('INSERT INTO arq VALUES (?, ?, ?, 0)', chave, tam, Date.now());
+    return true;
+  }
+  poe(chave, n, buf) {
+    const a = this.sql.exec('SELECT tam, pronto FROM arq WHERE chave = ?', chave).toArray()[0], ini = (n - 1) * PARTE;
+    if (!a || a.pronto || !(n >= 1) || buf.byteLength !== Math.min(PARTE, a.tam - ini)) return false;
+    for (let i = 0; i < buf.byteLength; i += PED) this.sql.exec('INSERT OR REPLACE INTO ped VALUES (?, ?, ?)', chave, (ini + i) / PED, buf.slice(i, i + PED));
+    return true;
+  }
+  fecha(chave) {
+    const a = this.sql.exec('SELECT tam FROM arq WHERE chave = ?', chave).toArray()[0];
+    if (!a || this.sql.exec('SELECT COUNT(*) AS c FROM ped WHERE chave = ?', chave).one().c !== Math.ceil(a.tam / PED)) return 0;
+    this.sql.exec('UPDATE arq SET pronto = 1 WHERE chave = ?', chave);
+    return a.tam;
+  }
+  inteiro(chave, buf) {
+    if (!this.abre(chave, buf.byteLength)) return 0;
+    this.poe(chave, 1, buf);
+    return this.fecha(chave);
+  }
+  apaga(chaves) { for (const c of chaves) this.tira(c); }
+  tamanho(chave) { return this.sql.exec('SELECT tam FROM arq WHERE chave = ? AND pronto = 1', chave).toArray()[0]?.tam ?? null; }
+  /* pedaços a partir do n; ini negativo = começa contando do fim (bytes=-500) */
+  le(chave, ini) {
+    const tam = this.tamanho(chave);
+    if (tam === null) return null;
+    if (ini < 0) ini = Math.max(0, tam + ini);
+    const n = Math.floor(ini / PED);
+    return { tam, ini, n, d: this.sql.exec('SELECT d FROM ped WHERE chave = ? AND n >= ? AND n < ? ORDER BY n', chave, n, n + LE).toArray().map(x => x.d) };
+  }
+  /* senha dos envios (só na gaveta 0) */
+  cfg(k) { return this.sql.exec('SELECT v FROM cfg WHERE k = ?', k).toArray()[0]?.v; }
+  grava(k, v) { this.sql.exec('INSERT OR REPLACE INTO cfg VALUES (?, ?)', k, v); }
+  async cria(codigo, senha) {
+    const c = await codifica(codigo);
+    if (this.cfg('codigo') === c) return false; // cada código vale uma vez
+    this.grava('codigo', c); this.grava('senha', await codifica('obpc:' + senha));
+    return true;
+  }
+  async entra(senha) {
+    if (this.erros > 30 && Date.now() - this.quando < 6e5) return 'espere';
+    if (this.cfg('senha') && await codifica('obpc:' + senha) === this.cfg('senha')) { this.erros = 0; return 'ok'; }
+    if (!(Date.now() - this.quando < 6e5)) this.erros = 0;
+    this.quando = Date.now(); this.erros = (this.erros || 0) + 1;
+    return 'errada';
+  }
+}
+
+const gaveta = (env, n) => env.GAVETA.get(env.GAVETA.idFromName('g' + n));
+const dona = (env, chave) => /^[0-7]\//.test(chave || '') ? gaveta(env, chave[0]) : null;
+
+/* cada envio ganha um endereço novo: nada é gravado por cima. O primeiro número é a gaveta */
 function novaChave(q) {
   const ext = extensao(q.get('nome') || '');
   if (!TIPOS[ext]) return null;
@@ -45,106 +117,119 @@ function novaChave(q) {
   const nome = limpa((q.get('nome') || '').replace(/\.[^.]+$/, '')).slice(0, 60) || 'arquivo';
   return `${pasta}/${Date.now().toString(36)}${crypto.randomUUID().slice(0, 6)}-${nome}.${ext}`;
 }
-const opcoes = chave => ({ httpMetadata: { contentType: TIPOS[extensao(chave)], cacheControl: 'public, max-age=31536000, immutable' } });
-
-let total = null, contado = 0;
-async function usado(env) {
-  if (total === null || Date.now() - contado > 60000) {
-    let soma = 0, cursor;
-    do {
-      const l = await env.BALDE.list({ cursor });
-      for (const o of l.objects) soma += o.size;
-      cursor = l.truncated ? l.cursor : undefined;
-    } while (cursor);
-    total = soma; contado = Date.now();
+/* tenta uma gaveta ao acaso; se estiver cheia, a seguinte */
+async function acha(env, chave, f) {
+  const ini = Math.floor(Math.random() * GAVETAS);
+  for (let i = 0; i < GAVETAS; i++) {
+    const n = (ini + i) % GAVETAS, c = n + '/' + chave;
+    if (await f(gaveta(env, n), c)) return c;
   }
-  return total;
-}
-
-async function mesmaSenha(a, b) {
-  const h = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-  const [x, y] = await Promise.all([h(a), h(b)]);
-  let d = 0;
-  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
-  return d === 0;
+  return null;
 }
 
 async function entrega(req, env, chave) {
+  const g = dona(env, chave), h = new Headers(CORS);
+  if (!g) return erro('arquivo não encontrado', 404);
+  h.set('Content-Type', TIPOS[extensao(chave)] || 'application/octet-stream'); h.set('Cache-Control', 'public, max-age=31536000, immutable');
+  h.set('Accept-Ranges', 'bytes'); h.set('X-Content-Type-Options', 'nosniff');
   if (req.method === 'HEAD') {
-    const o = await env.BALDE.head(chave);
-    if (!o) return new Response(null, { status: 404, headers: CORS });
-    const h = new Headers(CORS); o.writeHttpMetadata(h);
-    h.set('Content-Length', o.size); h.set('Accept-Ranges', 'bytes'); h.set('ETag', o.httpEtag);
+    const t = await g.tamanho(chave);
+    if (t === null) return new Response(null, { status: 404, headers: CORS });
+    h.set('Content-Length', t);
     return new Response(null, { headers: h });
   }
-  const pede = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('Range') || '');
-  let range;
-  if (pede && (pede[1] || pede[2])) {
-    range = pede[1] ? { offset: +pede[1], ...(pede[2] ? { length: +pede[2] - +pede[1] + 1 } : {}) } : { suffix: +pede[2] };
-    if (range.length !== undefined && range.length < 1) range = undefined;
+  let pede = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('Range') || '');
+  if (pede && !pede[1] && !+pede[2] || pede && pede[1] && pede[2] && +pede[2] < +pede[1]) pede = null;
+  let b = await g.le(chave, !pede ? 0 : pede[1] ? +pede[1] : -pede[2]);
+  if (!b) return erro('arquivo não encontrado', 404);
+  const { tam, ini } = b;
+  if (ini >= tam) return new Response(null, { status: 416, headers: { ...CORS, 'Content-Range': `bytes */${tam}` } });
+  const fim = pede && pede[1] && pede[2] ? Math.min(tam, +pede[2] + 1) : tam;
+  let pos = ini, i = 0;
+  const { readable, writable } = new FixedLengthStream(fim - ini);
+  const corpo = new ReadableStream({
+    async pull(c) {
+      try {
+        if (i >= b.d.length) { b = await g.le(chave, pos); i = 0; if (!b || !b.d.length) throw new Error('faltou um pedaço'); }
+        const base = (b.n + i) * PED, p = new Uint8Array(b.d[i++]).subarray(pos - base, fim - base);
+        pos += p.length;
+        c.enqueue(p);
+        if (pos >= fim) c.close();
+      } catch (e) { c.error(e); }
+    },
+  }, { highWaterMark: 0 });
+  corpo.pipeTo(writable).catch(() => {}); // quem ouve trocou de música: para aqui
+  if (pede) h.set('Content-Range', `bytes ${ini}-${fim - 1}/${tam}`);
+  return new Response(readable, { status: pede ? 206 : 200, headers: h });
+}
+
+async function atende(req, env) {
+  const u = new URL(req.url), q = u.searchParams, rota = u.pathname.slice(1);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    if (!rota) return resp({ ok: true, info: 'obpc-nuvem' });
+    if (rota === 'uso') {
+      const s = await Promise.all([...Array(GAVETAS).keys()].map(n => gaveta(env, n).uso()));
+      return resp({ gb: Math.round(s.reduce((x, y) => x + y, 0) / 1e7) / 100, limite: GAVETAS * CABE / 1e9 });
+    }
+    let chave;
+    try { chave = decodeURIComponent(rota); } catch (e) { return erro('endereço inválido', 400); }
+    return entrega(req, env, chave);
   }
-  let o;
-  try { o = await env.BALDE.get(chave, range ? { range } : {}); }
-  catch (e) {
-    if (!range) throw e;
-    const c = await env.BALDE.head(chave);
-    if (c) return new Response(null, { status: 416, headers: { ...CORS, 'Content-Range': `bytes */${c.size}` } });
+  if (req.method !== 'POST') return erro('não aceito', 405);
+  if (rota === 'cria-senha') {
+    if (!env.CODIGO || await codifica(req.headers.get('X-Codigo') || '') !== await codifica(env.CODIGO)) return erro('este endereço não vale mais', 403);
+    const s = (await req.text()).trim();
+    if (s.length < 6) return erro('a senha precisa ter 6 letras ou números, ou mais', 400);
+    return await gaveta(env, 0).cria(env.CODIGO, s) ? resp({ ok: true }) : erro('a senha já foi criada', 409);
   }
-  if (!o) return erro('arquivo não encontrado', 404);
-  const h = new Headers(CORS); o.writeHttpMetadata(h);
-  h.set('Accept-Ranges', 'bytes'); h.set('ETag', o.httpEtag); h.set('X-Content-Type-Options', 'nosniff');
-  if (!range) { h.set('Content-Length', o.size); return new Response(o.body, { headers: h }); }
-  const ini = range.suffix ? Math.max(0, o.size - range.suffix) : range.offset;
-  const n = Math.min(range.suffix || range.length || Infinity, o.size - ini);
-  h.set('Content-Range', `bytes ${ini}-${ini + n - 1}/${o.size}`); h.set('Content-Length', n);
-  return new Response(o.body, { status: 206, headers: h });
+  let senha = '';
+  try { senha = decodeURIComponent(req.headers.get('X-Senha') || ''); } catch (e) { /* senha torta = errada */ }
+  const pode = await gaveta(env, 0).entra(senha);
+  if (pode === 'espere') return erro('muitas tentativas: espere 10 minutos', 403);
+  if (pode !== 'ok') return erro('senha da nuvem errada', 401);
+
+  const pronto = (chave, bytes) => resp({ secure_url: `${u.origin}/${chave}`, bytes });
+  if (rota === 'confere') return resp({ ok: true });
+  if (rota === 'apaga') {
+    const urls = ((await req.json().catch(() => ({}))).urls || []).slice(0, 500), por = {};
+    const resultado = urls.map(url => {
+      let c = '';
+      if (String(url).startsWith(u.origin + '/')) try { c = decodeURIComponent(String(url).slice(u.origin.length + 1).split('?')[0]); } catch (e) { /* endereço torto */ }
+      const ok = !!dona(env, c);
+      if (ok) (por[c[0]] ||= []).push(c);
+      return { url, ok };
+    });
+    await Promise.all(Object.keys(por).map(n => gaveta(env, n).apaga(por[n])));
+    return resp({ resultado });
+  }
+  const CHEIA = 'a nuvem está cheia: apague algum vídeo ou música antes', g = dona(env, q.get('chave'));
+  if (rota === 'junta') {
+    const t = g ? await g.fecha(q.get('chave')) : 0;
+    return t ? pronto(q.get('chave'), t) : erro('faltou um pedaço do arquivo', 400);
+  }
+  if (rota === 'partes') {
+    const chave = novaChave(q), tam = +q.get('tam');
+    if (!chave) return erro('tipo de arquivo não aceito', 415);
+    if (!(tam > 0)) return erro('arquivo vazio', 400);
+    const c = await acha(env, chave, (x, c) => x.abre(c, tam));
+    return c ? resp({ chave: c, id: c }) : erro(CHEIA, 507);
+  }
+  if (rota !== 'envia' && rota !== 'parte') return erro('não aceito', 404);
+  if (+req.headers.get('Content-Length') > PARTE) return erro('arquivo grande demais para um pedaço', 413);
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength) return erro('arquivo vazio', 400);
+  if (buf.byteLength > PARTE) return erro('arquivo grande demais para um pedaço', 413);
+  if (rota === 'parte') return g && await g.poe(q.get('chave'), +q.get('n'), buf) ? resp({ n: +q.get('n') }) : erro('pedaço errado', 400);
+  const chave = novaChave(q);
+  if (!chave) return erro('tipo de arquivo não aceito', 415);
+  const c = await acha(env, chave, (x, c) => x.inteiro(c, buf));
+  return c ? pronto(c, buf.byteLength) : erro(CHEIA, 507);
 }
 
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url), q = u.searchParams, rota = u.pathname.slice(1);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (!env.BALDE || !env.SENHA) return erro('falta ligar o BALDE ou a SENHA no worker', 500);
-    if (req.method === 'GET' || req.method === 'HEAD') {
-      if (!rota) return resp({ ok: true, info: 'obpc-nuvem' });
-      if (rota === 'uso') return resp({ gb: Math.round((await usado(env)) / 1e7) / 100, limite: LIMITE / 1e9 });
-      let chave;
-      try { chave = decodeURIComponent(rota); } catch (e) { return erro('endereço inválido', 400); }
-      return entrega(req, env, chave);
-    }
-    if (req.method !== 'POST') return erro('não aceito', 405);
-    if (!await mesmaSenha(req.headers.get('X-Senha') || '', encodeURIComponent(env.SENHA))) return erro('senha da nuvem errada', 401);
-
-    const pronto = (chave, bytes) => resp({ secure_url: `${u.origin}/${chave}`, bytes });
-    if (rota === 'confere') return resp({ ok: true });
-    if (rota === 'apaga') {
-      const urls = ((await req.json().catch(() => ({}))).urls || []).slice(0, 500);
-      const chaves = urls.map(x => String(x)).filter(x => x.startsWith(u.origin + '/')).map(x => decodeURIComponent(x.slice(u.origin.length + 1).split('?')[0]));
-      if (chaves.length) await env.BALDE.delete(chaves);
-      total = null;
-      return resp({ resultado: urls.map(url => ({ url, ok: String(url).startsWith(u.origin + '/') })) });
-    }
-    if (rota === 'junta') {
-      const partes = await req.json().catch(() => []);
-      const o = await env.BALDE.resumeMultipartUpload(q.get('chave'), q.get('id')).complete(partes.map(p => ({ partNumber: p.n, etag: p.etag })));
-      total = null;
-      return pronto(o.key, o.size);
-    }
-    if (!['envia', 'partes', 'parte'].includes(rota)) return erro('não aceito', 404);
-
-    const tam = +req.headers.get('Content-Length') || 0;
-    if (await usado(env) + tam > LIMITE) return erro('a nuvem está cheia: apague algum vídeo ou música antes', 507);
-    if (rota === 'parte') {
-      const p = await env.BALDE.resumeMultipartUpload(q.get('chave'), q.get('id')).uploadPart(+q.get('n'), req.body);
-      total += tam;
-      return resp({ n: p.partNumber, etag: p.etag });
-    }
-    const chave = novaChave(q);
-    if (!chave) return erro('tipo de arquivo não aceito', 415);
-    if (rota === 'partes') return resp({ chave, id: (await env.BALDE.createMultipartUpload(chave, opcoes(chave))).uploadId });
-    if (!tam) return erro('arquivo vazio', 400);
-    const o = await env.BALDE.put(chave, req.body, opcoes(chave));
-    total += o.size;
-    return pronto(chave, o.size);
+    try { return await atende(req, env); }
+    catch (e) { console.error(e); return erro('a nuvem não respondeu agora', 503); } // também quando passa do grátis do dia
   },
 };
