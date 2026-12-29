@@ -20,6 +20,10 @@
   /* nuvem própria (nuvem.js): só vale quando já está no ar. O site público não carrega o nuvem.js, para nunca pedir senha a visitante */
   function propria(){var n=window.OBPCNuvem;return n&&n.pronta?n.pronta().then(function(x){return x?n:null;},function(){return null;}):Promise.resolve(null);}
   function temSenha(){try{return !!localStorage.getItem('obpc_nuvem_senha');}catch(e){return false;}}
+  /* pode mandar vídeo sem perguntar nada: tem a senha, ou o Pastor liberou a equipe */
+  function pode(){var n=window.OBPCNuvem;return temSenha()||!!(window.OBPC_EQUIPE&&n&&n.aberta&&n.aberta());}
+  /* o arquivo já saiu da nuvem? (o que a equipe manda some sozinho em 72 h) */
+  function sumiu(u){return fetch(u,{method:'HEAD',cache:'no-store'}).then(function(r){return r.status===404;},function(){return false;});}
   function foto(b){return /^image\//.test(b&&b.type||'');}
   function xhr(url,fd,prog,ms){return new Promise(function(ok,no){
     var x=new XMLHttpRequest();x.open('POST',url);x.timeout=ms||600000;
@@ -70,13 +74,13 @@
   /* arquivo que mora na nuvem nova (o endereço de verdade fica só no nuvem.js) */
   function minha(u){var n=window.OBPCNuvem;return n&&n.minha?n.minha(u):/^https:\/\/obpc-nuvem\.[a-z0-9-]+\.workers\.dev\//.test(String(u||''));}
   window.OBPCEnvio={
-    envia:envia,parada:parada,minha:minha,temSenha:temSenha,nova:function(){return propria().then(function(n){return !!n;});},
+    envia:envia,parada:parada,minha:minha,temSenha:temSenha,pode:pode,nova:function(){return propria().then(function(n){return !!n;});},
     /* capa de um vídeo já enviado para a nuvem nova: devolve o endereço da foto ('' se não deu) */
     enviaCapa:function(b,o){return capa(b).then(function(c){return c?envia(c,{pasta:(o&&o.pasta)||'obpc_midia/capas',nome:'capa.jpg',some:o&&o.some}).then(function(j){return j.secure_url;}):'';}).catch(function(){return '';});},
     /* apaga da nuvem nova e diz se apagou mesmo. Sem a senha neste aparelho não apaga (nem pergunta, a não ser com pergunta=true, quando a pessoa tocou em apagar) */
     apaga:function(urls,pergunta){
       urls=(urls||[]).filter(minha);if(!urls.length)return Promise.resolve(true);
-      if(!temSenha()&&!pergunta)return Promise.resolve(false);
+      if(!temSenha()&&(!pergunta||window.OBPC_EQUIPE))return Promise.all(urls.map(sumiu)).then(function(l){return l.every(Boolean);});
       return propria().then(function(n){return n?n.apaga(urls).then(function(){return true;}):false;}).catch(function(){return false;});
     },
     /* há onde guardar vídeo e áudio agora? */

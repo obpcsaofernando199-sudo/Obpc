@@ -207,9 +207,10 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 
   <div id="tela-inicio" class="stack">
     <div class="aviso cap amar" id="nuvem-parada" aria-live="polite" hidden>⚠️ A nuvem dos vídeos está parada. <b>Fotos</b> vão para o site normalmente. <b>Vídeos e áudios</b> ficam guardados neste celular e sobem sozinhos quando ela voltar.</div>
-    <div class="aviso cap amar" id="nuvem-voltou" aria-live="polite" hidden>✅ A nuvem voltou. Há gravações guardadas neste celular.<button type="button" class="btn pri" id="b-nuvem-voltou" style="display:block;width:100%;margin-top:10px">Enviar agora</button></div>
+    <div class="aviso cap amar" id="nuvem-voltou" aria-live="polite" hidden>Há gravações guardadas neste celular. Elas sobem sozinhas quando o Pastor liberar a equipe.<button type="button" class="btn pri" id="b-nuvem-voltou" style="display:block;width:100%;margin-top:10px">Enviar agora</button></div>
     <div class="aviso cap" id="cap" aria-live="polite" hidden></div><!-- só aparece quando o site está quase cheio -->
     <button class="btn pri viv-abre" id="b-vivo"><img src="icones/real/microfone.webp" alt="" aria-hidden="true"><span><b>Culto ao vivo na rádio</b><small>quem ouve a rádio escuta o culto na hora</small></span></button>
+    <div class="aviso cap" id="eq-st" role="status" hidden></div>
     <div class="grid4">
       <button class="big" data-ir="culto"><span class="i"><img src="icones/real/camera.webp" alt="" aria-hidden="true"></span><b>Culto</b><small>vídeo curto</small><span class="vai">Momentos do culto · TV</span></button>
       <button class="big" data-ir="foto"><span class="i"><img src="icones/real/fotos.webp" alt="" aria-hidden="true"></span><b>Fotos</b><small>do momento</small><span class="vai">Fotos · Galeria</span></button>
@@ -386,8 +387,9 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
 
-<script src="nuvem.js?v=6"></script>
-<script src="envio-midia.js?v=4"></script>
+<script>window.OBPC_EQUIPE=true;/* sem senha: entra quando o Pastor libera (nuvem.js) */</script>
+<script src="nuvem.js?v=7"></script>
+<script src="envio-midia.js?v=5"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script>
 (function(){
@@ -450,7 +452,7 @@ function explicaErro(e){
   if(e&&e.nuvem)return MSG_NUVEM;
   var m=msgErro(e);
   if(/too large|Maximum is|file size/i.test(m))return 'o arquivo é maior do que a nuvem aceita.';
-  if(/senha da nuvem/i.test(m))return 'falta a senha da nuvem neste celular. A gravação está guardada. Peça a senha ao Pastor e toque no botão para enviar.';
+  if(/senha da nuvem/i.test(m))return 'o Pastor ainda não liberou a equipe. A gravação está guardada neste celular e sobe sozinha quando ele liberar.';
   if(/nuvem está cheia/i.test(m))return 'a nuvem está cheia. A gravação está guardada neste celular. Avise o Pastor.';
   if(/sem internet|a internet parou|sem rede|Failed to fetch|NetworkError|Load failed/i.test(m))return 'sem internet, ou internet muito fraca.';
   if(/(gravação|leitura) 40[13]/i.test(m))return 'o site recusou a gravação (regras do banco de dados). Avise quem cuida do site.';
@@ -972,7 +974,7 @@ function avisaNuvem(){
     if(!tem)return;
     /* nuvem nova sem a senha neste celular: não abre a pergunta sozinha, mostra um botão */
     return OBPCEnvio.nova().then(function(nova){
-      if(!nova||OBPCEnvio.temSenha()){$('#nuvem-voltou').hidden=true;return mandaEsperando()}
+      if(!nova||OBPCEnvio.pode()){$('#nuvem-voltou').hidden=true;return mandaEsperando()}
       return allItens().then(function(l){$('#nuvem-voltou').hidden=!l.some(function(i){return i.espera&&i.blob&&i.status!=='publicado'})});
     });
   });
@@ -982,7 +984,7 @@ function mandaEsperando(){
   allItens().then(function(l){
     var fila=l.filter(function(i){return i.espera&&i.blob&&i.status!=='publicado'}).reverse(),n=0;
     if(!fila.length||enviando)return;
-    enviando=true;toast('A nuvem voltou: enviando '+fila.length+' gravação(ões) guardada(s)…',6000);
+    enviando=true;toast('Enviando '+fila.length+' gravação(ões) guardada(s)…',6000);
     (function prox(){
       if(!fila.length){enviando=false;if(n)toast('✅ '+n+' gravação(ões) guardada(s) já estão no site.',6000);cont();if(!$('#aba-minhas').hidden)desenhaLista();return}
       publicar(fila.shift(),function(){}).then(function(){n++;prox()},function(e){logErr('fila',e);fila=[];prox()});
@@ -1112,7 +1114,7 @@ function publicar(it,onp){
    Entra desligado: quem põe no ar é o Pastor, no painel. Se falhar, tenta de novo sozinho. Nunca pede senha. */
 var somIndo=false;
 function somDosCultos(){
-  if(somIndo||rec||enviando||noArAgora()||!window.OBPCSomRadio||!OBPCEnvio.temSenha()||!navigator.onLine)return;
+  if(somIndo||rec||enviando||noArAgora()||!window.OBPCSomRadio||!OBPCEnvio.pode()||!navigator.onLine)return;
   somIndo=true;
   allItens().then(function(l){
     var it=l.filter(function(i){return i.som==='falta'&&i.blob&&i.siteOk})[0];if(!it)return false;
@@ -1437,6 +1439,20 @@ function limpaSite(){
 
 (function(){var a=$('#b-ver-site');if(a&&CFG.site)a.href=CFG.site})();
 cont();recupera();atualizaCap();avisaNuvem();limpaSite();setTimeout(desenhaLimpeza,1500);
+/* a equipe está liberada? (nuvem.js) Quando o Pastor abre, o que ficou guardado sobe sozinho */
+(function(){
+  var era=null,e=$('#eq-st');
+  function ve(){
+    if(OBPCNuvem.minhaSenha()){e.hidden=true;return}
+    if(document.hidden)return;
+    OBPCNuvem.equipe().then(function(a){
+      e.hidden=false;e.textContent=a?'Equipe liberada pelo Pastor até '+new Date(a).toTimeString().slice(0,5)+'.':'Aguardando o Pastor liberar a equipe para vídeos e culto ao vivo.';
+      if(a&&era===0){avisaNuvem();setTimeout(somDosCultos,2000)}
+      era=a?1:0;
+    });
+  }
+  ve();setInterval(ve,30000);document.addEventListener('visibilitychange',ve);
+})();
 setInterval(limpaSite,10*60*1000);setInterval(avisaNuvem,6*60*1000);
 window.addEventListener('online',function(){atualizaCap();limpaSite()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaCap();limpaSite()}});
@@ -1445,7 +1461,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden){atu
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="radio-propria.js?v=16"></script>
 <script src="radio-aovivo.js?v=15"></script>
-<script src="culto-ao-vivo.js?v=1"></script>
+<script src="culto-ao-vivo.js?v=2"></script>
 <script src="versao.js"></script>
 <script src="icones-linha.js?v=3" defer></script>
 <script src="painel-real.js?v=1" defer></script>

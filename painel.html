@@ -832,6 +832,17 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <span id="clt-cnt" style="font-size:.78rem;color:var(--muted)"></span>
     </div>
   </div>
+  <!-- liberar a equipe de mídia sem senha, por um tempo (equipe-libera.js) -->
+  <div class="card" id="eq-card" style="margin-top:.8rem"><b>Liberar a equipe de m&#237;dia</b>
+    <p style="margin:.4rem 0 .7rem">Na hora do culto, toque em Liberar. A equipe usa o Est&#250;dio de M&#237;dia sem senha: culto ao vivo e envio de v&#237;deos. Fecha sozinho no fim do tempo.</p>
+    <div id="eq-est" role="status" style="font-weight:700;font-size:1.1rem;margin-bottom:.7rem">Conferindo&#8230;</div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+      <span id="eq-tempo"><label for="eq-h">Por quanto tempo</label> <select id="eq-h" style="width:auto;min-width:8rem;min-height:44px"><option value="1">1 hora</option><option value="2">2 horas</option><option value="3" selected>3 horas</option><option value="4">4 horas</option><option value="6">6 horas</option></select></span>
+      <button type="button" class="btn bs" id="eq-abre">Liberar a equipe</button>
+      <button type="button" class="btn bs" id="eq-mais" hidden>Mais 1 hora</button>
+      <button type="button" class="btn bsm" id="eq-fecha" style="background:#a32116;color:#fff;min-height:44px" hidden>Fechar agora</button>
+    </div>
+  </div>
   <div class="card" style="margin-top:.8rem"><b>Culto ao vivo na r&#225;dio</b><p style="margin:.4rem 0 .7rem">Para a igreja ouvir o culto na hora: abra a mesa da r&#225;dio no computador do culto, escolha o microfone ou o som da mesa e toque em NO AR. Pelo celular: no Est&#250;dio de M&#237;dia, bot&#227;o &#8220;Culto ao vivo na r&#225;dio&#8221;.</p><button type="button" class="btn bs" onclick="irPara('rad')">Abrir a mesa da r&#225;dio</button></div>
   <div id="lista-clt" style="margin-top:.8rem"></div>
 </div>
@@ -1383,7 +1394,7 @@ window.addEventListener('unhandledrejection',function(ev){
   }catch(e){}
 });
 </script>
-<script src="envio-midia.js?v=4"></script>
+<script src="envio-midia.js?v=5"></script>
 <script>
 function redesCarregar(){var r=DB.g('redes')||{};var d={yt:'https://www.youtube.com/@obpcjardimsaofernando4538',fb:'https://www.facebook.com/profile.php?id=61561313550152',ig:'https://www.instagram.com/obpc.saofernando/'};['yt','fb','ig'].forEach(function(k){var el=document.getElementById('rd-'+k);if(el)el.value=r[k]||d[k];});var v=document.getElementById('rd-ytv');if(v)v.value=r.yt_video||'';}
 function redesSalvar(){var ant=DB.g('redes')||{},r={};if(ant.yt_canal)r.yt_canal=ant.yt_canal;['yt','fb','ig'].forEach(function(k){r[k]=(document.getElementById('rd-'+k).value||'').trim();});var yv=(document.getElementById('rd-ytv').value||'').trim();if(yv&&!/(youtube\.com|youtu\.be)\/|^UC[A-Za-z0-9_-]{22}$/i.test(yv)){showToast('⚠️ O link do vídeo do YouTube não parece certo.');return;}if(yv)r.yt_video=yv;if(r.yt&&!/youtube\.com|youtu\.be/i.test(r.yt)){showToast('⚠️ O link do YouTube não parece certo.');return;}if(r.fb&&!/facebook\.com|fb\.com/i.test(r.fb)){showToast('⚠️ O link do Facebook não parece certo.');return;}DB.s('redes',r);showToast('⏳ Salvando e conferindo no servidor...');
@@ -4324,7 +4335,8 @@ window.addEventListener('hashchange',vai);})();
 <link rel="stylesheet" href="painel-madeira.css?v=6">
 <link rel="stylesheet" href="radio-painel.css?v=116">
 <script src="radio-musicas/lista.js?v=8"></script>
-<script src="nuvem.js?v=6"></script>
+<script src="nuvem.js?v=7"></script>
+<script src="equipe-libera.js?v=1"></script>
 <script src="radio-propria.js?v=16"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=15"></script>
