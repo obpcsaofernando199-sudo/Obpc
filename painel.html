@@ -1121,7 +1121,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <div class="ms-md pg-so" role="group" aria-label="O que vai fazer"><button data-m="vivo" aria-pressed="true" onclick="msModo('vivo')"><b>Ao vivo</b><small>Sai na r&#225;dio</small></button><button data-m="gravar" aria-pressed="false" onclick="msModo('gravar')"><b>Gravar</b><small>N&#227;o vai ao ar</small></button></div>
     <details class="ms pg-so" data-s="programa" open><summary><img src="icones/real/radio.webp" alt="" width="40" height="40" loading="lazy"><b>Programa</b><small id="pr-n"></small></summary>
     <div class="pr-cx">
-      <div class="pg-cab"><label><span>Programa</span><select id="pr-qual" onchange="prEscolhe(this.value)"></select></label><label><span>Nome do programa</span><input id="pg-nome" maxlength="60" placeholder="Ex.: Manh&#227; com Deus" onchange="pgMudaNome()"></label><label><span>Apresentador</span><input id="pg-quem" maxlength="40" placeholder="Ex.: Pastor S&#233;rgio" onchange="pgMudaNome()"></label><label><span>Fundo do programa</span><select id="pr-fundo" onchange="_pg.fundo=this.value;pgGuarda()"><option value="">Sem fundo</option><option value="mensagem">Mensagem</option><option value="oracao">Ora&#231;&#227;o</option><option value="devocional">Devocional</option><option value="leitura">Leitura b&#237;blica</option><option value="patrocinio">Patroc&#237;nio</option></select></label></div>
+      <div class="pg-cab"><label><span>Programa</span><select id="pr-qual" onchange="prEscolhe(this.value)"></select></label><label><span>Nome do programa</span><input id="pg-nome" maxlength="60" placeholder="Ex.: Manh&#227; com Deus" onchange="pgMudaNome()"></label><label><span>Apresentador</span><input id="pg-quem" maxlength="40" placeholder="Ex.: Pastor S&#233;rgio" onchange="pgMudaNome()"></label><label><span>Fundo do programa</span><select id="pr-fundo" onchange="_pg.fundo=this.value;pgGuarda()"><option value="">Sem fundo</option><option value="mensagem">Mensagem</option><option value="oracao">Ora&#231;&#227;o</option><option value="devocional">Devocional</option><option value="hino">Hino</option><option value="leitura">Leitura b&#237;blica</option><option value="patrocinio">Patroc&#237;nio</option></select></label></div>
       <div class="pg-bt"><button class="btn bs" onclick="prGuarda()">Guardar programa</button><button class="btn bs" id="pr-exclui" onclick="prExclui()" hidden>Excluir programa</button></div>
       <div class="pg-bt" id="pr-tem" hidden><button class="btn bs" id="pr-toca" onclick="prToca()">Tocar a vinheta do programa</button><button class="btn bs" id="pr-ouve" onclick="prOuve()">Ouvir aqui</button><button class="btn bs" onclick="_prTroca=true;prTela()">Trocar a vinheta</button><label class="ms-ck"><input type="checkbox" id="pr-auto" onchange="prAuto(this.checked)"><span>Tocar sozinha ao entrar no ar</span></label></div>
       <div class="ms-pp" id="pr-faz" hidden><h4>Vinheta com o nome do programa</h4><label><span>O que a vinheta diz</span><textarea id="pr-txt" rows="3" maxlength="260"></textarea></label>
@@ -1171,6 +1171,16 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="pg-v"><b id="pg-toca"></b><span id="pg-falta"></span><i><i id="pg-anda"></i></i></div>
       <div class="pg-m"><button class="btn bs" id="pg-mic" onclick="pgMic()"><i></i><span>Microfone aberto</span></button><small id="pg-mic-d"></small><button class="btn bd" id="pg-para" onclick="pgPara()">Parar o som</button></div>
     </div>
+    <details class="ms pg-so" data-s="devocional" open><summary><img src="icones/real/biblia.webp" alt="" width="40" height="40" loading="lazy"><b>Devocional</b><small id="dv-n"></small></summary>
+      <div id="dv-cx" class="dv-cx">
+        <div class="dv-v" role="status" aria-live="assertive"><b id="dv-t"></b><span id="dv-d"></span></div>
+        <div class="dv-bt"><button class="dv-ok" id="dv-ir" onclick="dvComeca()"></button><button class="dv-fim" id="dv-fim" onclick="dvTermina()" hidden>TERMINAR O DEVOCIONAL</button><button class="btn bd" id="dv-nao" onclick="dvCancela()" hidden>Cancelar</button></div>
+        <div class="dv-op"><label><span>Voz das mensagens</span><select id="dv-voz" onchange="radLembra('dvvoz',this.value)"><option value="">Uma vez homem, outra mulher</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label><label><span>Fundo musical</span><select id="dv-fundo" onchange="radLembra('dvfundo',this.value)"><option value="hino">Hino Em Jesus amigo temos</option><option value="devocional">Devocional</option><option value="oracao">Ora&#231;&#227;o</option><option value="mensagem">Mensagem</option></select></label></div>
+      </div>
+      <div class="ms-pp"><h4>Devocionais gravados</h4><p>Ou&#231;a e clique em Aprovar. S&#243; os aprovados entram na programa&#231;&#227;o, um de cada vez.</p>
+        <label class="ms-vz dv-cd"><span>Repetir na programa&#231;&#227;o</span><select id="dv-cada" onchange="radSalvaCfg()"><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="90">A cada 1 hora e meia</option><option value="120">A cada 2 horas</option><option value="180">A cada 3 horas</option><option value="240">A cada 4 horas</option><option value="0">N&#227;o repetir</option></select></label>
+        <div id="dv-p"></div><div id="dv-l"></div></div>
+    </details>
     <details class="ms pg-so" data-s="roteiro" open><summary><img src="icones/real/lapis.webp" alt="" width="40" height="40" loading="lazy"><b>Roteiro</b><small>Leia em letra grande</small></summary>
       <div class="ms-pp" id="rt-esc"><textarea id="pg-notas" rows="7" aria-label="Roteiro e anota&#231;&#245;es" placeholder="Escreva ou cole aqui o que vai falar: avisos, vers&#237;culos, nomes para orar. S&#243; voc&#234; v&#234;." oninput="pgMuda()"></textarea><div class="pg-bt"><button class="btn bs" onclick="rtLe(true)">Ler em letra grande</button></div></div>
       <div id="rt-le" hidden><div id="rt-cx" tabindex="0"><div id="rt-txt"></div></div><div class="pg-bt"><button class="btn bs" id="rt-rola" onclick="rtRola()">Rolar sozinho</button><label class="ms-vz"><span>Velocidade</span><select id="rt-v" onchange="rtVel(this.value)"><option value="devagar">Devagar</option><option value="normal">Normal</option><option value="rapido">R&#225;pido</option></select></label><button class="btn bs" onclick="rtLetra(-1)" aria-label="Letra menor">A menor</button><button class="btn bs" onclick="rtLetra(1)" aria-label="Letra maior">A maior</button><button class="btn bs" onclick="rtComeco()">Voltar ao come&#231;o</button><button class="btn bs" onclick="rtLe(false)">Editar o texto</button></div></div>
@@ -1204,7 +1214,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
     </div>
     <details class="ms" data-s="fundo" open><summary><img src="icones/real/harpa.webp" alt="" width="40" height="40" loading="lazy"><b>Fundo musical e efeitos</b></summary>
     <div class="rdx-fun" role="group" aria-label="Fundo musical da locu&#231;&#227;o"><b>Fundo musical</b>
-      <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="oracao" aria-pressed="false" onclick="radFundo('oracao')"><i></i>Ora&#231;&#227;o</button><button class="btn bs" data-f="devocional" aria-pressed="false" onclick="radFundo('devocional')"><i></i>Devocional</button><button class="btn bs" data-f="leitura" aria-pressed="false" onclick="radFundo('leitura')"><i></i>Leitura b&#237;blica</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
+      <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="oracao" aria-pressed="false" onclick="radFundo('oracao')"><i></i>Ora&#231;&#227;o</button><button class="btn bs" data-f="devocional" aria-pressed="false" onclick="radFundo('devocional')"><i></i>Devocional</button><button class="btn bs" data-f="leitura" aria-pressed="false" onclick="radFundo('leitura')"><i></i>Leitura b&#237;blica</button><button class="btn bs" data-f="hino" aria-pressed="false" onclick="radFundo('hino')"><i></i>Hino</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
       <label class="rdx-fvol"><span>Volume do fundo</span><select id="rad-fvol" onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label>
       <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo e os louvores no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
     </div>
@@ -4374,17 +4384,18 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=118">
+<link rel="stylesheet" href="radio-painel.css?v=119">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=7"></script>
 <script src="equipe-libera.js?v=1"></script>
-<script src="radio-propria.js?v=16"></script>
+<script src="radio-propria.js?v=17"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=16"></script>
-<script src="radio-painel.js?v=33"></script>
+<script src="radio-aovivo.js?v=17"></script>
+<script src="radio-painel.js?v=34"></script>
 <script src="radio-youtube.js?v=4"></script>
-<script src="radio-programa.js?v=6"></script>
-<script src="radio-mesa.js?v=2"></script>
+<script src="radio-programa.js?v=7"></script>
+<script src="radio-mesa.js?v=3"></script>
+<script src="radio-devocional.js?v=1"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>

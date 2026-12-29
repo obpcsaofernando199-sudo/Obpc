@@ -11,7 +11,7 @@ class Estudio{
     if(this.radio)f.push(this.filtroDe('sino',120,.8,4),this.filtroDe('sino',340,.9,-3.5),this.filtroDe('sino',1500,.8,2),this.filtroDe('sino',3400,.8,4.5),this.filtroDe('agudo',8500,.7,4));
     this.entrada=f.slice(0,2);this.tom=f.slice(2);
     this.s1=this.filtroDe('grave',5200,.7);this.eS=0;this.eT=0;this.vol=.35;this.fundo=.35;this.falou=9;this.tf=0; /* S e fundo */
-    this.mudo=false;this.mv=1;this.toca=false;this.lg=1;this.lr=.02;this.la=.8;this.fv=1; /* microfone fechado, louvor no meio do programa */
+    this.mudo=false;this.mv=1;this.toca=false;this.baixo=false;this.lg=1;this.lr=.02;this.la=.8;this.fv=1; /* microfone fechado, louvor no meio do programa */
     this.chao=1e-4;this.alto=0;this.ganho=4;this.porta=1;this.env=0;this.lim=1;
     var n=this.n=Math.round(taxa*.004);this.fila=new Float32Array(n);this.i=0; /* o limitador olha 4 ms adiante */
     /* compressor: a partir de -24 dB, 3,5 para 1 (natural: -18 dB, 2 para 1) */
@@ -46,7 +46,7 @@ class Estudio{
     var abre=this.culto||r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
     /* fundo: this.vol é o volume durante a fala (.35 deixa uns 13 dB abaixo da voz, aprovado pelo Pastor); nas pausas sobe, depois de 1 s */
     this.falou=fala?0:this.falou+seg;
-    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1?this.vol:Math.min(1.5,this.vol*3.57))-f0)*Math.min(1,seg*(this.falou<1?9:1.6));
+    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1||this.baixo?this.vol:Math.min(1.5,this.vol*3.57))-f0)*Math.min(1,seg*(this.falou<1||this.baixo?9:1.6));
     /* louvor: acerta a altura devagar; abaixa quando ele fala por cima; o fundo musical espera calado */
     var mv0=this.mv,mv1=this.mv=mv0+((this.mudo?0:1)-mv0)*Math.min(1,seg*(this.mvel||25)),fv0=this.fv,fv1=this.fv=fv0+((this.toca?0:1)-fv0)*Math.min(1,seg*(this.toca?6:1.5)),l0=0,l1=0;
     if(l){
@@ -80,7 +80,7 @@ class Estudio{
   }
 }
 if(typeof registerProcessor==='function')registerProcessor('voz',class extends AudioWorkletProcessor{
-  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;this.port.onmessage=function(e){for(var k in e.data)f[k]=e.data[k];};this.b=new Float32Array(4608);this.n=0;this.p=0;}
+  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;if(o.processorOptions.mudo){f.mudo=true;f.mv=0;}this.port.onmessage=function(e){for(var k in e.data)f[k]=e.data[k];};this.b=new Float32Array(4608);this.n=0;this.p=0;}
   process(e,s){
     var c=e[0][0];if(!c)return true;
     var m=new Float32Array(c.length),k=e[0].length,i,j;for(j=0;j<k;j++)for(i=0;i<m.length;i++)m[i]+=e[0][j][i]/k;

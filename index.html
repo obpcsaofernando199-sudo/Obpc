@@ -1057,9 +1057,9 @@ footer li a{display:inline-flex;align-items:center}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="radio-musicas/lista.js?v=8"></script>
-<script src="radio-propria.js?v=16"></script>
+<script src="radio-propria.js?v=17"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=16"></script>
+<script src="radio-aovivo.js?v=17"></script>
 <script src="radio-youtube.js?v=4"></script>
 <script>
 /* ═════════ Ligação com o painel e o Estúdio de Mídia (Firebase) ═════════
@@ -1157,7 +1157,7 @@ document.getElementById('radio-vol').addEventListener('input',function(){radio.v
 var _plP=false,_plS=0;
 function plUI(){var q=function(i){return document.getElementById(i);},luz=q('radio-card').classList.contains('tocando');
   [['pl-toca',radioOn],['pl-pausa',_plP&&!radioOn],['pl-mudo',radioCalado()]].forEach(function(x){q(x[0]).setAttribute('aria-pressed',x[1]?'true':'false');});
-  q('pl-est').textContent=radioOn?(luz?(radioCalado()?'Sem som (mudo)':radio.volume<.05?'Volume no zero':'Tocando'):'Ligando'):(_plP?'Pausada':'Desligada');
+  q('pl-est').textContent=radioOn?(luz?(radioCalado()?'Sem som (mudo)':radio.volume<.05?'Volume no zero':'Tocando'):_rInt?'Parada':'Ligando'):(_plP?'Pausada':'Desligada');
   q('pl-vn').textContent=Math.round(radio.volume*10);q('radio-card').classList.toggle('mudo',radioCalado());
   q('pl-tempo').textContent=(_plS>=3600?Math.floor(_plS/3600)+':':'')+('0'+Math.floor(_plS/60)%60).slice(-2)+':'+('0'+_plS%60).slice(-2);}
 function radioPausar(){if(!radioOn)return;var t=_plS;radioParar();_plP=true;_plS=t;radioMsg('Pausada. Toque em Tocar para voltar');plUI();}
@@ -1171,7 +1171,7 @@ function radioLuz(t){document.getElementById('radio-card').classList.toggle('toc
 function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';plUI();}
 /* um som de cada vez entre as abas: o painel da rádio cala o site, e o site cala o painel */
 var _somAba=null;try{_somAba=new BroadcastChannel('obpc-som');_somAba.onmessage=function(e){if(e.data==='painel')soUmSom();};}catch(e){}
-function radioTocar(){if(_somAba)_somAba.postMessage('site');try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(_cel)videosQuietos();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
+function radioTocar(){clearTimeout(_rVT);_rInt=0;if(_somAba)_somAba.postMessage('site');try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(_cel)videosQuietos();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 /* 24/12/2026: no celular do Pastor a rádio ficava em "Ligando…". Agora são dois caminhos:
    1) o tocador comum do navegador, com mais tempo para conectar;
    2) se em 5 s não saiu som, a página mesma busca a transmissão e entrega ao tocador (MediaSource).
@@ -1209,16 +1209,39 @@ function radioConecta(){clearTimeout(_rT);radioRedeParar();if(!RPROPRIA.paga())r
   _rT=setTimeout(radioFalhou,_cel?30000:20000);
   if(_rDireto)return radioPelaRede(); /* neste aparelho o segundo caminho já deu certo: vai direto nele */
   _rT2=setTimeout(function(){if(radioOn&&!document.getElementById('radio-card').classList.contains('tocando'))radioPelaRede();},5000);
-  radio.src=RADIO_URLS[_rErr%RADIO_URLS.length]+'?t='+Date.now();var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
-function radioFalhou(){if(!radioOn||RPROPRIA.vivo())return;clearTimeout(_rT);radioRedeParar();radioLuz(false);_rErr++;if(_rErr%3===0)_rDireto=false;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
-function radioParar(){clearTimeout(_rT);radioRedeParar();RPROPRIA.desliga();videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
-radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;if(!_rDireto)radioRedeParar();radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}if(!RPROPRIA.paga())return RPROPRIA.mostra();radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
+  radio.src=RADIO_URLS[_rErr%RADIO_URLS.length]+'?t='+Date.now();var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError')radioInterrompida(true);});}
+function radioFalhou(){if(!radioOn||_rInt||RPROPRIA.vivo())return;clearTimeout(_rT);radioRedeParar();radioLuz(false);_rErr++;if(_rErr%3===0)_rDireto=false;radioMsg(_rErr<2?'Reconectando…':'Não consegui ligar'+(radio.error?' (código '+radio.error.code+')':'')+'. Tentando de novo…');_rT=setTimeout(function(){if(radioOn)radioConecta();},Math.min(3000*_rErr,30000));}
+function radioParar(){clearTimeout(_rT);clearTimeout(_rVT);_rInt=0;radioRedeParar();RPROPRIA.desliga();videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
+radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);if(_rInt){_rInt=0;clearTimeout(_rVT);document.getElementById('radio-play').textContent=document.getElementById('mini-bt').textContent='❚❚';}_rErr=0;if(!_rDireto)radioRedeParar();radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}if(!RPROPRIA.paga())return RPROPRIA.mostra();radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
 /* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
 window.obpcOcupado=function(){if(radioOn||document.getElementById('radio-porta'))return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
 /* só desliga se o som já estiver saindo; se ainda está ligando ou travou, o toque tenta ligar de novo */
-function radioAlternar(){if(radioOn&&(document.getElementById('radio-card').classList.contains('tocando')||Date.now()-_rIni<2500))radioParar();else radioTocar();}
-/* celular/navegador pausou por fora (ligação, fone, tela de bloqueio): o player mostra que parou e um toque liga de novo */
-radio.addEventListener('pause',function(){setTimeout(function(){if(radioOn&&radio.paused&&!radio.error&&radio.getAttribute('src')&&document.getElementById('radio-card').classList.contains('tocando')){radioParar();radioMsg('A rádio foi pausada. Toque em Tocar');}},400);});
+function radioAlternar(){if(radioOn&&!_rInt&&(document.getElementById('radio-card').classList.contains('tocando')||Date.now()-_rIni<2500))radioParar();else radioTocar();}
+/* A rádio parou sem ninguém tocar (29/12/2026: no celular do Pastor o "pausa" virava "play" sozinho).
+   A causa principal era nossa: enquanto a hora certa era montada, a música já tinha acabado e isso parecia uma pausa.
+   Agora o fim de uma música não conta, e uma pausa de fora (ligação, outro aplicativo) não desliga mais a rádio:
+   ela fica esperando, volta sozinha quando o aparelho deixa e, enquanto isso, mostra "Toque para continuar". */
+var _rFone=0;try{navigator.mediaDevices.addEventListener('devicechange',function(){_rFone=Date.now();});}catch(e){} /* tirou o fone: não volta sozinha no alto-falante */
+var _rInt=0,_rVn=0,_rVT=null,_rDe=false;
+function radioInterrompida(nossa){
+  if(!radioOn)return;
+  if(!_rInt){_rInt=Date.now();_rVn=0;_rDe=!!nossa;}
+  clearTimeout(_rT);radioLuz(false);radioMsg('Toque para continuar');
+  document.getElementById('radio-play').textContent=document.getElementById('mini-bt').textContent='▶';radioVolta();
+}
+/* com a página à vista tenta de novo sozinha; escondida, só se a parada foi nossa: assim não corta uma ligação nem o som de outro aplicativo (nesse caso o próprio aparelho devolve o som) */
+function radioVolta(){
+  clearTimeout(_rVT);if(!radioOn||!_rInt||Date.now()-_rInt>15*60000||!_rDe&&Math.abs(_rFone-_rInt)<2500)return;
+  _rVT=setTimeout(function(){if(!radioOn||!_rInt)return;_rVn++;if(!document.hidden||_rDe)radioRetoma();radioVolta();},[1500,3000,6000,12000][_rVn]||20000);
+}
+function radioRetoma(){
+  if(!radioOn||!_rInt||document.getElementById('radio-porta'))return;
+  if(RPROPRIA.vivo()&&radio.getAttribute('src')){var p=radio.play();if(p&&p.catch)p.catch(function(){});}else radioConecta();
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&_rInt)radioRetoma();});
+radio.addEventListener('pause',function(){setTimeout(function(){if(radioOn&&radio.paused&&!radio.ended&&!radio.error&&radio.getAttribute('src')&&document.getElementById('radio-card').classList.contains('tocando'))radioInterrompida();},400);});
+/* pausa ou play na tela de bloqueio e no fone: isso é toque da pessoa, então vale como tal */
+try{navigator.mediaSession.setActionHandler('pause',function(){radioPausar();});navigator.mediaSession.setActionHandler('play',function(){radioTocar();});}catch(e){}
 /* se a página se atualizar com a rádio ligada, ela volta a tocar sozinha */
 window.addEventListener('pagehide',function(){if(radioOn)try{sessionStorage.setItem('obpc_radio',String(Date.now()));}catch(e){}});
 setTimeout(function(){try{var t=+sessionStorage.getItem('obpc_radio')||0;sessionStorage.removeItem('obpc_radio');if(Date.now()-t<60000&&!radioOn)radioTocar();}catch(e){}},300);
@@ -2290,7 +2313,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=11"></script>
+<script src="radio-casa.js?v=12"></script>
 <script src="radio-pedidos.js?v=1"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */

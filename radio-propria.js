@@ -3,8 +3,8 @@
    Como todo aparelho monta a mesma grade do dia, todos ouvem a mesma coisa ao mesmo tempo, como numa rádio.
    Dados no Firebase: radio_lista = [{url,nome,nome0,tipo,dur,ts,lista}] (nome0 só se o nome foi trocado)
    gravação feita no painel: grav:1 e off:1 (fora da programação) ou off:0 (na programação); aparece em "Minhas gravações"
-   radio_cfg = {misturar, vinheta, anuncio, hora e tempo (de quantos em quantos minutos; 0 = desligado; o tempo vai junto com a hora), palavra (a cada quantos louvores), fora:[playlists desligadas], paga}
-   tipo: musica | pregacao | vinheta | gravacao | anuncio | hora (falada, radio-voz.js) */
+   radio_cfg = {misturar, vinheta, anuncio, hora e tempo (de quantos em quantos minutos; 0 = desligado; o tempo vai junto com a hora), palavra (a cada quantos louvores), devocional (minutos), fora:[playlists desligadas], paga}
+   tipo: musica | pregacao | vinheta | gravacao | devocional (gravado na mesa, entra depois de aprovado: off:0) | anuncio | hora (falada, radio-voz.js) */
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;}).map(function(x){
@@ -69,7 +69,7 @@
   }
   var DIA=864e5,FUSO=3*36e5; /* o dia da rádio começa à meia-noite de Brasília */
   function min(v,padrao){return v===undefined||v===null?padrao:Math.max(0,+v||0);}
-  function conf(cfg){cfg=cfg||{};return {mist:cfg.misturar!==false,vinheta:min(cfg.vinheta,15),anuncio:min(cfg.anuncio,30),palavra:Math.max(1,+cfg.palavra||4),hora:min(cfg.hora,10),tempo:min(cfg.tempo,30)};}
+  function conf(cfg){cfg=cfg||{};return {mist:cfg.misturar!==false,vinheta:min(cfg.vinheta,15),anuncio:min(cfg.anuncio,30),palavra:Math.max(1,+cfg.palavra||4),hora:min(cfg.hora,10),tempo:min(cfg.tempo,30),devocional:min(cfg.devocional,120)};}
   /* muda quando a lista ou a programação muda */
   function marca(l,c){var h=0,s=JSON.stringify(c)+l.map(function(x){return x.url+x.tipo+x.dur;}).join('');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return l.length+'/'+h;}
   /* horário dos cultos e endereço sempre presentes: um deles a cada duas vinhetas, no mínimo */
@@ -83,22 +83,23 @@
   /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
   function grade(l,c,dia,m){
     var k=dia+'#'+m+'#'+l.map(function(x){return x.nome;}).join('|');if(guardadas[k])return guardadas[k];
-    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao'].indexOf(x.tipo)<0;}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
-    if(!mus.length){mus=pal.length?pal:vin.concat(rel,anu);if(pal.length)pal=[];else vin=anu=rel=[];}
+    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao','devocional'].indexOf(x.tipo)<0;}),dev=l.filter(function(x){return x.tipo==='devocional';}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
+    if(!mus.length){if(pal.length){mus=pal;pal=[];}else if(dev.length){mus=dev;dev=[];}else{mus=vin.concat(rel,anu);vin=anu=rel=[];}}
     vin=intercala(vin);
-    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5);
+    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5),pd=dev.length&&saco(dev,0,false,dia*11);
     var ultPal={};
     function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
     /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo, para não virem todos juntos.
        Entram no fim do louvor que estiver tocando, sem cortar. */
     function relogio(m,meio){var u=meio?0:-1;return function(){if(!m)return false;var k=Math.floor((t+(meio?m*30:0))/(m*60));if(k<=u)return false;u=k;return true;};}
-    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eRel=relogio(c.vinheta);
+    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eRel=relogio(c.vinheta),eDev=relogio(c.devocional,true);
     while(t<86400&&out.length<20000){
       if(pv&&eVin())poe(pv());
       if(pa&&eAnu())poe(pa());
       if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
       if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
       poe(pm());n++;
+      if(pd&&eDev()){poe(pd());continue;} /* devocional aprovado: um de cada vez, revezando */
       if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=Math.max(7200,y.dur*6)){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas; a comprida (culto) espera mais */
     }
     var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};

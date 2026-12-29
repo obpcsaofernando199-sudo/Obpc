@@ -292,3 +292,16 @@
 #pg-quer{position:fixed;left:50%;bottom:24px;z-index:9000;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:18px 20px;border-radius:12px;background:#fffaf0;color:#2a1a08;box-shadow:0 0 0 4px #b98a34,0 14px 40px rgba(0,0,0,.7)}
 #pg-quer[hidden]{display:none}#pg-quer>b{display:block;font-size:1.45rem;color:#1c5a1e}#pg-quer p{margin:.5rem 0 0;font-size:1.08rem;font-weight:600;overflow-wrap:anywhere}#pg-quer p:empty{display:none}
 .pr-adm #aba-rad #pg-quer .btn{margin:0;min-height:56px;font-size:1.12rem}.pr-adm #aba-rad #pg-quer-ok{background:linear-gradient(180deg,#5cba4c,#2b7d2a)!important;color:#fff!important}
+/* devocional: aviso grande de quando falar */
+#aba-rad.prog .rdx-mesa>[data-s=devocional]{order:0}
+.dv-cx{margin-top:12px;padding:16px;border-radius:9px;background:rgba(0,0,0,.32);box-shadow:inset 0 2px 6px rgba(0,0,0,.5);text-align:center}
+.dv-v b{display:block;font-size:clamp(1.7rem,6vw,2.7rem);line-height:1.1;color:#fff1d6;text-shadow:0 2px 3px #000}.dv-v b:empty{display:none}.dv-v span{display:block;margin-top:.3rem;color:#fff1d6;font-size:1.1rem;font-weight:700;text-shadow:0 1px 2px #000}
+.dv-cx:is(.liga,.abre,.fecha,.sai) .dv-v{padding:18px 12px;border-radius:9px;background:#5a3208;box-shadow:inset 0 0 0 3px #ffb53c}
+.dv-cx.fala .dv-v{padding:22px 12px;border-radius:9px;background:#1c6a22;box-shadow:inset 0 0 0 4px #7ddc3a}.dv-cx.fala .dv-v b{color:#fff}
+.dv-bt{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:14px}
+.dv-bt>:is(.dv-ok,.dv-fim){flex:0 1 480px;min-height:74px;padding:.6rem 1.2rem;border:0;border-radius:10px;font-size:1.25rem;font-weight:700;cursor:pointer;box-shadow:inset 0 2px 2px rgba(255,255,255,.7),inset 0 -4px 7px rgba(80,45,0,.4),0 0 0 3px #2a1507,0 5px 9px rgba(0,0,0,.5)}
+.dv-ok{background:linear-gradient(180deg,#fff3cf,#e2bd66 55%,#b98a34);color:#2b1802}.dv-fim{background:linear-gradient(180deg,#d8432f,#9c1b0d);color:#fff}
+.dv-bt>button[hidden],.pr-adm #aba-rad .dv-bt .btn[hidden],.dv-op[hidden]{display:none!important}.dv-bt>button:active{transform:translateY(2px)}.dv-bt>button:focus-visible{outline:4px solid #ffb32e;outline-offset:3px}
+.dv-op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;text-align:left}#aba-rad .dv-op label{margin:0;color:#fff1d6;font-weight:700;text-shadow:0 1px 2px #000}#aba-rad .dv-op select{width:100%;min-height:50px;margin:.2rem 0 0}
+#aba-rad .dv-cd{flex-wrap:wrap;margin:.6rem 0 0}#dv-l .rdx-nada{margin-top:.8rem}
+@media (max-width:760px){.dv-op{grid-template-columns:minmax(0,1fr)}.dv-bt>button{flex:1 1 100%!important}}
