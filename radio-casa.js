@@ -50,13 +50,48 @@ var RPROPRIA=(function(){
     sai:function(){ytVe();selo('No ar · 24 horas');if(radioOn){_rErr=0;radioLuz(false);radioConecta();}},
     bloqueou:function(){radioInterrompida(true);}
   });
+  /* 29/12/2026: com a tela do celular apagada, uns segundos sem som entre uma coisa e outra bastam para o aparelho desligar a rádio.
+     A hora certa só era montada depois que a vinheta acabava, e ali a rádio parava. Agora o que vem no próximo minuto já fica pronto antes. */
+  var pronta={},usando='';
+  function chave(n){return (n.fixo||n.dia+'/'+n.i)+'|'+n.item.url;}
+  function larga(k){var e=pronta[k];delete pronta[k];if(e){e.fora=1;if(e.ab)e.ab.abort();if(e.url)URL.revokeObjectURL(e.url);}}
+  function prepara(){
+    if(!radioOn||!leu||o.paga()||ouvinte.vivo||!atual||radio.paused)return;
+    var dur=isFinite(radio.duration)&&radio.duration||atual.item.dur,t=hora()+Math.max(0,dur-radio.currentTime)*1000,n=atual,quer={};
+    for(var k=0;k<4&&t-hora()<60000;k++){
+      n=OBPCRadio.depois(lista,cfg,mando,t,n);if(!n)break;
+      var c=chave(n);quer[c]=1;if(!pronta[c])busca(c,n,t);t+=Math.max(1,n.item.dur-n.pos)*1000;
+    }
+    Object.keys(pronta).forEach(function(c){if(!quer[c]&&c!==usando)larga(c);});
+  }
+  function busca(c,n,t){
+    var e=pronta[c]={t:t},h=n.item.tipo==='hora';if(!h&&n.item.dur>900)return; /* pregação comprida: direto da nuvem, para não pesar no celular */
+    if(!h)e.ab=new AbortController();
+    (h?OBPCVoz.monta(t,n.item.clima):fetch(n.item.url,{signal:e.ab.signal}).then(function(r){if(r.status===404||r.status===401)ruins[n.item.url]=Date.now();if(!r.ok)throw 0;return r.blob();}).then(function(b){return {blob:new Blob([b],{type:'audio/mpeg'})};})).then(function(v){
+      e.ab=null;if(!e.fora){e.nome=v.texto;e.url=URL.createObjectURL(v.blob);}
+    }).catch(function(){e.ab=null;if(pronta[c]===e)setTimeout(function(){if(pronta[c]===e)delete pronta[c];},8000);}); /* tenta de novo; se não der, toca direto da nuvem, como antes */
+  }
+  setInterval(prepara,4000);radio.addEventListener('playing',function(){setTimeout(prepara,200);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&radioOn&&leu&&!_rInt&&!o.paga()&&!ouvinte.vivo&&radio.paused&&Date.now()-tocou>4000)radioConecta();}); /* o aparelho segurou a página: volta ao olhar para ela */
+  var tocou=0;
+  /* louvor que não abre: toca outro de tamanho parecido no lugar, sem deixar a rádio muda até a vez do seguinte */
+  var ruins={};
+  function ruim(u){return ruins[u]>Date.now()-6e5;}
+  function outro(n){
+    var l=o.louvores().filter(function(x){return !ruim(x.url)&&!OBPCRadio.muda(x);}).sort(function(a,b){return Math.abs(a.dur-n.item.dur)-Math.abs(b.dur-n.item.dur);});
+    return l.length?Object.assign({},n,{item:l[0],pos:0}):n;
+  }
   function toca(n){
+    if(n&&n.item.tipo!=='hora'&&ruim(n.item.url))n=outro(n);
+    tocou=Date.now();
     volta();clearTimeout(_rT);
     if(!n){atual=null;radioLuz(false);radioMsg(OBPCRadio.semNuvem()?'Os louvores voltam em breve: estamos trocando a nuvem das músicas.':'Os louvores estão sendo preparados. Volte daqui a pouco.');_rT=setTimeout(function(){carrega().catch(function(){}).then(function(){if(radioOn&&!atual&&!ouvinte.vivo)radioConecta();});},30000);return;} /* continua esperando: se alguém falar ao vivo, entra */
     atual=n;_rT=setTimeout(radioFalhou,30000);
+    var c=chave(n),e=pronta[c];if(_rErr){larga(c);e=null;}else if(usando&&usando!==c)larga(usando);usando=c;if(e&&!e.url)e=null;
     if(n.item.tipo==='hora'){
       /* a hora certa já passou da metade: vai direto para o louvor */
       if(n.pos>3)return toca(depois(n));
+      if(e&&Math.abs(hora()-e.t)<30000){n.item={url:'hora',tipo:'hora',nome:e.nome,dur:n.item.dur};radio.src=e.url;return da();}
       OBPCVoz.monta(hora(),n.item.clima).then(function(v){
         if(atual!==n||!radioOn||ouvinte.vivo)return;
         n.item={url:'hora',tipo:'hora',nome:v.texto,dur:n.item.dur};
@@ -64,7 +99,7 @@ var RPROPRIA=(function(){
       }).catch(function(){if(atual===n&&radioOn&&!ouvinte.vivo)toca(depois(n));});
       return;
     }
-    var pos=n.pos;radio.src=n.item.url;
+    var pos=n.pos;radio.src=e?e.url:n.item.url;
     if(pos>1)radio.addEventListener('loadedmetadata',function f(){radio.removeEventListener('loadedmetadata',f);if(atual===n)try{radio.currentTime=Math.min(pos,(radio.duration||n.item.dur)-1);}catch(e){}});
     da();
   }
@@ -77,7 +112,7 @@ var RPROPRIA=(function(){
     if(!leu){pronto.then(function(){if(radioOn&&!atual&&!ouvinte.vivo)radioConecta();});return;}
     ouvinte.liga();
     /* a mesma música falhou duas vezes: passa para a seguinte */
-    if(_rErr>1&&atual)return toca(depois(atual));
+    if(_rErr>1&&atual){if(atual.item.tipo==='hora'||atual.fixo)return toca(depois(atual));ruins[atual.item.url]=Date.now();return toca(atual);}
     var n=agora();if(n&&n.fixo&&n.pos<5)n.pos=0;toca(n);
   };
   /* no fim de cada uma vem a seguinte da programação, do começo */
