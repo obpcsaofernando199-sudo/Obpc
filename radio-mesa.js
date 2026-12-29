@@ -16,7 +16,7 @@ function msTela(){
   pgE('pg-dica').textContent=g?'Clique em GRAVAR para começar. Nada vai para a rádio.':'Clique em NO AR para começar. Os louvores já podem ser escolhidos antes.';gvTela();
 }
 /* ---- partes que abrem e fecham: lembra como ele deixou ---- */
-var _msAb={devocional:1,fundo:1,programa:_pg.prog?0:1};try{Object.assign(_msAb,JSON.parse(radLembra('partes')||'{}'));}catch(e){}
+var _msAb={louvores:1,devocional:1,fundo:1,programa:_pg.prog?0:1};try{Object.assign(_msAb,JSON.parse(radLembra('partes')||'{}'));}catch(e){}if(!radLembra('buscador')){_msAb.louvores=1;radLembra('buscador','1');} /* buscador novo: abre uma vez para ele ver */
 function msPartes(sim){ /* sim = mesa aberta; no painel comum tudo aparece, sem os títulos */
   document.querySelectorAll('#rad-mesa details.ms').forEach(function(d){d.open=sim?!!_msAb[d.dataset.s]:true;});
   var p=pgE('rad-pasta-grv'),o=pgE('ms-grv');
@@ -268,4 +268,4 @@ pgE('pr-som').addEventListener('pause',function(){pgE('pr-ouve').textContent='Ou
 pgE('pr-som').addEventListener('play',function(){pgE('pr-ouve').textContent='Parar';pgE('pr-ouve2').textContent='Parar';});
 pgE('pr-fundo').value=_pg.fundo||'';
 msTela();prTela();
-setInterval(function(){if(!document.hidden&&pgE('aba-rad').classList.contains('prog'))prTela();},3000); /* programa salvo em outro aparelho */
+setInterval(function(){if(!document.hidden&&pgE('aba-rad').classList.contains('prog')){prTela();pgProcura(_pgBusca);}},3000); /* música que acabou de subir já entra no buscador; */ /* programa salvo em outro aparelho */

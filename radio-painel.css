@@ -316,3 +316,6 @@
 .mc-b,#mx-ks,#mc-mics{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}.mc .btn{min-height:52px;font-size:1.05rem;margin:0;max-width:100%;white-space:normal}
 .mc [hidden]{display:none!important}#mc-mics .btn{flex:1 1 100%;justify-content:center;text-align:center}.mc-n:has(#mc-n:empty){display:none}
 .mc .btn.on{outline:4px solid #ffb53c;outline-offset:1px}
+/* buscador das músicas que ele subiu */
+.pg-2 h4 .pg-qt{color:#5d4218;font-weight:600}.pg-ls{display:block;margin:.7rem 0 .4rem}.pg-ls span{display:block;margin-bottom:.2rem;font-weight:700;color:#3a2508}#aba-rad .pg-ls select{width:100%;min-height:50px;margin:0}
+.pg-ytb #pg-yt-busca{margin-bottom:.7rem!important}
