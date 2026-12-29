@@ -25,7 +25,7 @@ function msPartes(sim){ /* sim = mesa aberta; no painel comum tudo aparece, sem 
 document.querySelectorAll('#rad-mesa details.ms>summary').forEach(function(s){s.addEventListener('click',function(e){var d=s.parentNode;if(d.dataset.s==='louvores'&&d.open&&_pgJa&&_pgJa.x.tipo==='youtube'){e.preventDefault();showToast('O vídeo precisa ficar à vista enquanto toca.');return;}_msAb[d.dataset.s]=d.open?0:1;radLembra('partes',JSON.stringify(_msAb));});});
 function msVe(q){var d=document.querySelector('details.ms[data-s="'+q+'"]');d.open=true;_msAb[q]=1;return d;}
 /* ---- luzes da voz: mede o microfone como ele chega, antes do acerto automático ---- */
-function msVoz(p){var n=p===undefined||p<.004?-1:p<.02?0:p>.95?2:1;[].forEach.call(pgE('ms-lv').children,function(e,i){e.classList.toggle('on',i===n);});}
+function msVoz(p,alto){var n=p===undefined||p<.004?-1:p<.02?0:alto?2:1;[].forEach.call(pgE('ms-lv').children,function(e,i){e.classList.toggle('on',i===n);});}
 /* ---- efeitos ---- */
 function msEfeito(n){
   if(!OBPCAoVivo.aberto()||_gvEst==='pausa'){showToast(_gvEst==='pausa'?'A gravação está em pausa.':msGravar()?'Clique em GRAVAR primeiro.':'Clique em NO AR primeiro.');return;}
@@ -41,13 +41,14 @@ function gvTela(){
   pgE('gv-grava').hidden=on||e==='fim';pgE('gv-grava').disabled=e==='liga';pgE('gv-grava').querySelector('span').textContent=e==='liga'?'LIGANDO':tem?'CONTINUAR GRAVANDO':'GRAVAR';
   pgE('gv-pausa').hidden=!on;pgE('gv-pausa').querySelector('span').textContent=e==='pausa'?'CONTINUAR':'PAUSAR';pgE('gv-para').hidden=!on;
   pgE('gv-cx').className='gv-cx'+(e?' '+e:'');pgE('gv-est').textContent=e==='grava'?'GRAVANDO':e==='pausa'?'EM PAUSA':e==='liga'?'LIGANDO O MICROFONE':e==='fim'?'TERMINANDO':tem?'GRAVADO':'PRONTO PARA GRAVAR';
-  pgE('gv-ed').hidden=!tem;if(msGravar())pgE('pg-dica').hidden=tem||!!e;
+  pgE('gv-ed').hidden=!tem;pgE('gv-fundo').hidden=!tem||!_gv.sep;if(msGravar())pgE('pg-dica').hidden=tem||!!e;
   if(tem){if(document.activeElement!==pgE('gv-nome'))pgE('gv-nome').value=_gv.nome;gvDesenha();gvTempo();pgE('gv-volta').hidden=!(_gv.a||_gv.b<_gv.picos.length);}
 }
 function gvTempo(){pgE('gv-tam').textContent='Fica com '+radTempo(gvSeg(_gv.b-_gv.a));}
 function gvNome(){return _pg.nome?_pg.nome+' '+new Date().toLocaleDateString('pt-BR').slice(0,5):'Mensagem '+new Date().toLocaleDateString('pt-BR').slice(0,5)+' '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');}
 function gvGrava(){
   if(_gvEst||OBPCAoVivo.falando()||OBPCAoVivo.gravando())return;
+  if(mcFalta(gvGrava))return; /* radio-confere.js */
   if(_radTeste){showToast('Espere o teste do microfone acabar.');return;}
   gvCala();radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
   var antes=_gv,ult=0;_gvEst='liga';_dbEnvios++;gvTela();radSt('');prFundo();
@@ -57,7 +58,7 @@ function gvGrava(){
     if(s.fim){solta();gvAcabou(antes,s);return;}
     if(_gvEst==='liga'){_gvEst='grava';gvTela();if(!dvLigou())pgQuerVai();}
     pgBate();if(s.mic)radMicMostra(s.mic);
-    pgE('rad-cron').textContent=radCron(s.seg+(antes?gvSeg(antes.b-antes.a):0));radNivel(s.pausada?0:s.nivel);msVoz(s.pausada?undefined:s.agora);
+    pgE('rad-cron').textContent=radCron(s.seg+(antes?gvSeg(antes.b-antes.a):0));radNivel(s.pausada?0:s.nivel);msVoz(s.pausada?undefined:s.agora,s.alto);
     if(s.seg>5&&(s.bruto||0)<.003&&!ult){ult=1;radSt('Não estou ouvindo a sua voz. Confira o microfone.');}else if(ult&&s.bruto>=.003){ult=0;radSt('');}
   },true).catch(function(e){_gvEst='';solta();gvTela();radSt(radMicErro(e,'Não deu para gravar: '));});
 }
@@ -66,12 +67,12 @@ function gvPausa(){
 }
 function gvPara(){if(_gvEst!=='grava'&&_gvEst!=='pausa')return;_gvEst='fim';gvTela();OBPCAoVivo.pararGravacao();}
 async function gvAcabou(antes,s){
-  var n={blob:s.blob,picos:s.picos,taxa:s.taxa,a:0,b:s.picos.length,ts:Date.now(),dv:_gvDv,nome:_gvDv?dvNome():_gvPara&&prAcha(_gvPara)?'Vinheta '+prAcha(_gvPara).nome:gvNome(),para:_gvPara};
+  var n={blob:s.blob,picos:s.picos,taxa:s.taxa,a:0,b:s.picos.length,ts:Date.now(),sep:s.sep,dv:_gvDv,nome:_gvDv?dvNome():_gvPara&&prAcha(_gvPara)?'Vinheta '+prAcha(_gvPara).nome:gvNome(),para:_gvPara};
   _gvDv=0;
   try{
     if(antes){
       if(s.taxa!==antes.taxa||!s.picos.length){if(s.picos.length)showToast('O microfone mudou: ficou só a gravação de antes.');n=antes;}
-      else{var c=await gvCorta(antes);n=Object.assign({},antes,{blob:new Blob([c,s.blob],{type:'audio/mpeg'}),picos:antes.picos.slice(antes.a,antes.b).concat(s.picos),a:0});n.b=n.picos.length;}
+      else{var c=await gvCorta(antes),sp=null;if(antes.sep&&s.sep){sp=await mxCorta(antes.sep,antes.a,antes.b);['seco','fundo'].forEach(function(q){sp[q]=new Blob([sp[q],s.sep[q]],{type:'audio/mpeg'});});if(antes.k!==undefined&&antes.k!==1)sp=null;}n=Object.assign({},antes,{blob:new Blob([c,s.blob],{type:'audio/mpeg'}),picos:antes.picos.slice(antes.a,antes.b).concat(s.picos),a:0,sep:sp});n.b=n.picos.length;}
     }
   }catch(e){n=antes;showToast('Não deu para juntar. Ficou a gravação de antes.');}
   _gvEst='';if(!n.picos.length){_gv=null;gvTela();return;}
@@ -137,6 +138,7 @@ async function gvGuarda(){
   var bt=pgE('gv-guarda'),g=_gv;if(!g||bt.disabled)return;gvCala();gvTitulo();
   var ts=await radGrvGuarda({ts:g.ts,blob:await gvCorta(g),nome:g.nome,tipo:g.para?'vinheta':g.dv?'devocional':'gravacao'},bt);bt.textContent='Guardar em Minhas gravações';
   if(!ts)return;
+  if(g.sep)mxCorta(g.sep,g.a,g.b).then(function(p){mxGuarda(ts,p,g.k);}).catch(function(){});
   gvTiraAqui(g.ts);_gv=null;_gvPara=0;pgE('rad-cron').textContent='00:00';gvTela();
   if(g.para)await prPoeVin(g.para,ts);else if(!g.dv)showToast('Guardada em Minhas gravações.');
 }

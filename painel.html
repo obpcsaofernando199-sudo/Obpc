@@ -1158,7 +1158,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="ms-pp" id="gv-ed" hidden>
         <canvas id="gv-onda" tabindex="0" role="slider" aria-label="Ponto da grava&#231;&#227;o" aria-valuemin="0"></canvas>
         <div class="gv-tp"><span id="gv-ponto"></span><b id="gv-tam"></b></div>
-        <div class="pg-bt"><button class="btn bs" id="gv-ouve" onclick="gvOuve()">Ouvir</button><button class="btn bs" onclick="gvRefaz()">Refazer</button></div>
+        <div class="pg-bt"><button class="btn bs" id="gv-ouve" onclick="gvOuve()">Ouvir</button><button class="btn bs" id="gv-fundo" onclick="mxMesa()" hidden>Acertar o fundo</button><button class="btn bs" onclick="gvRefaz()">Refazer</button></div>
         <h4>Cortar</h4><p>Toque no desenho para marcar o ponto (risco vermelho).</p>
         <div class="pg-bt"><button class="btn bs" onclick="gvAntes()">Come&#231;ar neste ponto</button><button class="btn bs" onclick="gvDepois()">Terminar neste ponto</button><button class="btn bs" onclick="gvPontas()">Tirar o sil&#234;ncio das pontas</button><button class="btn bs" id="gv-volta" onclick="gvVolta()" hidden>Desfazer os cortes</button></div>
         <label><span>T&#237;tulo</span><input id="gv-nome" maxlength="80" onchange="gvTitulo()"></label>
@@ -1176,6 +1176,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
         <div class="dv-v" role="status" aria-live="assertive"><b id="dv-t"></b><span id="dv-d"></span></div>
         <div class="dv-bt"><button class="dv-ok" id="dv-ir" onclick="dvComeca()"></button><button class="dv-fim" id="dv-fim" onclick="dvTermina()" hidden>TERMINAR O DEVOCIONAL</button><button class="btn bd" id="dv-nao" onclick="dvCancela()" hidden>Cancelar</button></div>
         <div class="dv-op"><label><span>Voz das mensagens</span><select id="dv-voz" onchange="radLembra('dvvoz',this.value)"><option value="">Uma vez homem, outra mulher</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label><label><span>Fundo musical</span><select id="dv-fundo" onchange="radLembra('dvfundo',this.value)"><option value="hino">Hino Em Jesus amigo temos</option><option value="devocional">Devocional</option><option value="oracao">Ora&#231;&#227;o</option><option value="mensagem">Mensagem</option></select></label></div>
+        <div class="dv-op dv-vol"><label><span>Volume do fundo na r&#225;dio</span><select data-fvol onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label><label><span>Volume no meu fone</span><select data-fone onchange="radFoneVol(this.value)"></select></label></div>
       </div>
       <div class="ms-pp"><h4>Devocionais gravados</h4><p>Ou&#231;a e clique em Aprovar. S&#243; os aprovados entram na programa&#231;&#227;o, um de cada vez.</p>
         <label class="ms-vz dv-cd"><span>Repetir na programa&#231;&#227;o</span><select id="dv-cada" onchange="radSalvaCfg()"><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="90">A cada 1 hora e meia</option><option value="120">A cada 2 horas</option><option value="180">A cada 3 horas</option><option value="240">A cada 4 horas</option><option value="0">N&#227;o repetir</option></select></label>
@@ -1215,8 +1216,8 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <details class="ms" data-s="fundo" open><summary><img src="icones/real/harpa.webp" alt="" width="40" height="40" loading="lazy"><b>Fundo musical e efeitos</b></summary>
     <div class="rdx-fun" role="group" aria-label="Fundo musical da locu&#231;&#227;o"><b>Fundo musical</b>
       <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="oracao" aria-pressed="false" onclick="radFundo('oracao')"><i></i>Ora&#231;&#227;o</button><button class="btn bs" data-f="devocional" aria-pressed="false" onclick="radFundo('devocional')"><i></i>Devocional</button><button class="btn bs" data-f="leitura" aria-pressed="false" onclick="radFundo('leitura')"><i></i>Leitura b&#237;blica</button><button class="btn bs" data-f="hino" aria-pressed="false" onclick="radFundo('hino')"><i></i>Hino</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
-      <label class="rdx-fvol"><span>Volume do fundo</span><select id="rad-fvol" onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label>
-      <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo e os louvores no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
+      <label class="rdx-fvol"><span>Volume do fundo</span><select id="rad-fvol" data-fvol onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label>
+      <label class="rdx-fvol"><span>Volume no meu fone</span><select data-fone onchange="radFoneVol(this.value)"></select></label></div>
     </div>
       <div class="ms-ef pg-so" role="group" aria-label="Efeitos"><b>Efeitos</b><div><button class="btn bs" onclick="msEfeito('abertura')">Abertura</button><button class="btn bs" onclick="msEfeito('passagem')">Passagem</button><button class="btn bs" onclick="msEfeito('sino')">Sino</button><button class="btn bs" onclick="msEfeito('palmas')">Palmas</button><button class="btn bs" onclick="msEfeito('fim')">Encerramento</button></div></div>
     </details>
@@ -1279,6 +1280,20 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <div id="rad-desfaz" class="rdx-desf" role="status" hidden><span></span><button class="btn bs">Desfazer</button></div>
   </div>
 </div>
+<dialog id="mc" class="mc" aria-labelledby="mc-h">
+  <h3 id="mc-h">Conferindo o microfone</h3>
+  <div id="mc-v" class="dv-v mc-v" role="status" aria-live="assertive"><b id="mc-t"></b><span id="mc-d"></span></div>
+  <p class="mc-n">Microfone: <b id="mc-n"></b></p>
+  <div class="mc-b" id="mc-pula"><button class="btn bs" onclick="mcSai('pula')">Pular</button><button class="btn bd" onclick="mcSai('fecha')">Cancelar</button></div>
+  <div class="mc-b" id="mc-bt" hidden><button class="btn bs gv-ok" id="mc-assim" onclick="mcVai()">Come&#231;ar assim mesmo</button><button class="btn bs" onclick="mcTesta()">Testar de novo</button><button class="btn bd" onclick="mcSai('fecha')">Cancelar</button></div>
+  <div id="mc-lista" hidden><h4>Trocar o microfone</h4><div id="mc-mics"></div></div>
+</dialog>
+<dialog id="mx" class="mc" aria-labelledby="mx-h">
+  <h3 id="mx-h">Acertar o fundo</h3><p class="mc-n" id="mx-t"></p>
+  <div id="mx-ks" role="group" aria-label="Volume do fundo"><button class="btn bs" data-k="0" onclick="mxK(0)">Sem fundo</button><button class="btn bs" data-k="0.25" onclick="mxK(.25)">Bem baixo</button><button class="btn bs" data-k="0.5" onclick="mxK(.5)">Mais baixo</button><button class="btn bs" data-k="1" onclick="mxK(1)">Como gravei</button><button class="btn bs" data-k="1.7" onclick="mxK(1.7)">Mais alto</button></div>
+  <p id="mx-st" role="status"></p>
+  <div class="mc-b"><button class="btn bs" id="mx-ouve" onclick="mxOuve()">Ouvir</button><button class="btn bs gv-ok" id="mx-ok" onclick="mxOk()">Guardar assim</button><button class="btn bd" onclick="mxFecha()">Cancelar</button></div>
+</dialog>
 <!-- fica por cima de qualquer aba do painel enquanto o ao vivo estiver ligado -->
 <!-- REDES -->
 <div id="aba-redes" class="aba">
@@ -4384,18 +4399,19 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=119">
+<link rel="stylesheet" href="radio-painel.css?v=120">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=7"></script>
 <script src="equipe-libera.js?v=1"></script>
 <script src="radio-propria.js?v=17"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=17"></script>
-<script src="radio-painel.js?v=34"></script>
+<script src="radio-aovivo.js?v=18"></script>
+<script src="radio-painel.js?v=35"></script>
 <script src="radio-youtube.js?v=4"></script>
-<script src="radio-programa.js?v=7"></script>
-<script src="radio-mesa.js?v=3"></script>
-<script src="radio-devocional.js?v=1"></script>
+<script src="radio-programa.js?v=8"></script>
+<script src="radio-mesa.js?v=4"></script>
+<script src="radio-devocional.js?v=2"></script>
+<script src="radio-confere.js?v=1"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>

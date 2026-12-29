@@ -36,7 +36,7 @@ function pgQuer(x,depois){
   pgE('pg-quer-s').textContent=g?'':'O som sai na página da rádio, no celular de quem ouve. Este painel não é o som da rádio.';
   pgE('pg-quer-ok').textContent=g?'GRAVAR e tocar':'NO AR e tocar';pgE('pg-quer-ok').disabled=false;pgE('pg-quer-ok').focus();
 }
-function pgQuerSim(){pgE('pg-quer-ok').disabled=true;pgE('pg-quer-ok').textContent='Ligando o microfone…';if(msGravar())gvGrava();else radVivo();setTimeout(function(){if(_pgQuer&&!OBPCAoVivo.falando()&&_gvEst!=='liga'&&!OBPCAoVivo.gravando())pgQuer(null);},1500);}
+function pgQuerSim(){if(mcFalta(pgQuerSim))return;pgE('pg-quer-ok').disabled=true;pgE('pg-quer-ok').textContent='Ligando o microfone…';if(msGravar())gvGrava();else radVivo();setTimeout(function(){if(_pgQuer&&!OBPCAoVivo.falando()&&_gvEst!=='liga'&&!OBPCAoVivo.gravando())pgQuer(null);},1500);}
 function pgQuerVai(){var q=_pgQuer;if(!q)return false;pgQuer(null);if(!pgToca(q.x))return false;if(q.depois)q.depois();return true;}
 function pgToca(x,depois){
   if(_dv&&_dv.passo!=='fala'){showToast('Espere o devocional.');return false;}
@@ -91,7 +91,7 @@ function pgYtTocador(id){
     preso:function(){pgYtSt('Clique no vídeo para ele tocar.',1);}
   }).catch(function(e){_pgV=null;pgE('pg-yt').hidden=true;pgYtSt(e.message,1);throw e;});
 }
-function pgYtSom(p){if(pgE('rad-fone').checked){p.unMute();p.setVolume(100);}else p.mute();}
+function pgYtSom(p){if(OBPCAoVivo.ajuste.fone){p.unMute();p.setVolume(Math.max(5,Math.round(OBPCAoVivo.ajuste.foneVol*100)));}else p.mute();}
 function pgYtLink(v){
   var id=OBPCYt.id(v);pgE('pg-yt-ok').hidden=true;
   if(!v.trim()){pgYtSt('');return;}
@@ -118,7 +118,7 @@ function pgYtToca(ja){
 function pgYtFim(){
   if(_pgV)_pgV.then(function(p){if(!_pgJa||_pgJa.x.tipo!=='youtube')p.stopVideo();},function(){});
   pgE('pg-yt').hidden=true;pgYtSt('');_pgVid='';
-  if(_pgFundo!==null){OBPCAoVivo.fundo(_pgFundo).catch(function(){});_pgFundo=null;OBPCAoVivo.fone(pgE('rad-fone').checked);}
+  if(_pgFundo!==null){OBPCAoVivo.fundo(_pgFundo).catch(function(){});_pgFundo=null;OBPCAoVivo.fone(radLembra('fone')!=='0');}
 }
 /* procurar: com a chave gratuita do Google (guardada só neste navegador) os vídeos aparecem aqui; sem ela, abre o YouTube já com o nome */
 var _pgYtR=[];
