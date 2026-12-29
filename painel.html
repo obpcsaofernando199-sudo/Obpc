@@ -1188,10 +1188,11 @@ Acesse a qualquer hora, do seu celular"></textarea>
     </details>
     <details class="ms pg-so" data-s="louvores" open><summary><img src="icones/real/harpa.webp" alt="" width="40" height="40" loading="lazy"><b>Louvores</b><small id="pg-fila-n"></small></summary>
     <div class="pg-2">
-      <section><h4>Procurar louvor</h4>
-        <input id="pg-busca" type="search" placeholder="Nome do louvor ou do cantor" aria-label="Procurar um louvor nas playlists" oninput="pgProcura(this.value)">
+      <section><h4>Suas m&#250;sicas <small id="pg-quantas" class="pg-qt"></small></h4>
+        <input id="pg-busca" type="search" placeholder="Escreva o nome do louvor ou do cantor" aria-label="Procurar nas m&#250;sicas que voc&#234; subiu" oninput="pgDigita(this.value)">
+        <label class="pg-ls"><span>Ou abra uma playlist</span><select id="pg-lista" onchange="pgProcura(pgE('pg-busca').value)"></select></label>
         <div id="pg-achou"></div>
-        <div class="pg-ytb ms-vivo"><b>Do YouTube</b><button class="btn bs" onclick="pgYtBusca()">Procurar no YouTube</button>
+        <div class="pg-ytb ms-vivo"><h4>YouTube</h4><input id="pg-yt-busca" type="search" placeholder="Nome do louvor no YouTube" aria-label="Procurar no YouTube" onkeydown="if(event.key==='Enter')pgYtBusca()"><button class="btn bs" onclick="pgYtBusca()">Procurar no YouTube</button>
           <button class="btn bs" onclick="pgYtCola()">Colar o link</button>
           <div id="pg-yt-achou"></div><input id="pg-yt-link" placeholder="O link do v&#237;deo aparece aqui" aria-label="Link do v&#237;deo do YouTube" oninput="pgYtLink(this.value)">
           <div id="pg-yt" hidden><div id="pg-yt-v" class="pg-ytv"></div></div>
@@ -4400,7 +4401,7 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=120">
+<link rel="stylesheet" href="radio-painel.css?v=121">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=7"></script>
 <script src="equipe-libera.js?v=1"></script>
@@ -4409,8 +4410,8 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-aovivo.js?v=19"></script>
 <script src="radio-painel.js?v=36"></script>
 <script src="radio-youtube.js?v=5"></script>
-<script src="radio-programa.js?v=9"></script>
-<script src="radio-mesa.js?v=4"></script>
+<script src="radio-programa.js?v=10"></script>
+<script src="radio-mesa.js?v=5"></script>
 <script src="radio-devocional.js?v=2"></script>
 <script src="radio-confere.js?v=1"></script>
 <script src="som-na-radio.js?v=2"></script>

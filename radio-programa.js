@@ -124,8 +124,8 @@ function pgYtFim(){
 /* procurar: com a chave gratuita do Google (guardada só neste navegador) os vídeos aparecem aqui; sem ela, abre o YouTube já com o nome */
 var _pgYtR=[];
 async function pgYtBusca(){
-  var q=_pgBusca.trim(),ch=radLembra('ytchave'),c=pgE('pg-yt-achou');
-  if(!q){pgYtSt('Escreva o nome do louvor em cima e clique de novo.',1);pgE('pg-busca').focus();return;}
+  var q=pgE('pg-yt-busca').value.trim(),ch=radLembra('ytchave'),c=pgE('pg-yt-achou');
+  if(!q){pgYtSt('Escreva o nome do louvor e clique de novo.',1);pgE('pg-yt-busca').focus();return;}
   if(!ch){window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');pgYtSt('No vídeo escolhido: Compartilhar, depois Copiar. Volte aqui e clique em Colar o link.');return;}
   pgYtSt('Procurando…');c.innerHTML='';
   try{
@@ -142,7 +142,7 @@ function pgYtItem(x,i,de){
 }
 function pgYtLista(){
   pgE('pg-yt-achou').innerHTML=_pgYtR.map(function(x,i){return pgYtItem(x,i,0);}).join('');
-  var q=radSemAcento(_pgBusca).trim().split(/\s+/),f=_pg.fav.map(function(x,i){return pgYtItem(x,i,1);}).filter(function(h,i){var n=radSemAcento(_pg.fav[i].nome);return q.every(function(p){return n.indexOf(p)>=0;});});
+  var q=radSemAcento(pgE('pg-yt-busca').value).trim().split(/\s+/),f=_pg.fav.map(function(x,i){return pgYtItem(x,i,1);}).filter(function(h,i){var n=radSemAcento(_pg.fav[i].nome);return q.every(function(p){return n.indexOf(p)>=0;});});
   pgE('pg-fav').innerHTML=f.length?'<b>Vídeos já usados</b>'+f.slice(0,20).join(''):'';
 }
 function pgYtVai(de,i,ja){
@@ -208,7 +208,7 @@ function pgPedVai(i,ja){
 }
 /* leva o pedido para a busca; o nome de quem pediu vai junto com o vídeo escolhido */
 function pgPedYt(i){
-  var x=_pgPed.find(function(y){return y.i===i;});if(!x)return;_pgDe=x.n;pgE('pg-yt-de').value=x.n;pgE('pg-busca').value=x.l;pgProcura(x.l);pgPedFeito(i);
+  var x=_pgPed.find(function(y){return y.i===i;});if(!x)return;_pgDe=x.n;pgE('pg-yt-de').value=x.n;pgE('pg-lista').value='-1';pgE('pg-busca').value=x.l;pgDigita(x.l);pgPedFeito(i);
   msVe('louvores');pgE('pg-busca').scrollIntoView({block:'center'});pgYtBusca();
 }
 setInterval(function(){
@@ -235,22 +235,33 @@ function pgFila(){
   }).join('')||'<p class="rdx-nada">Nenhum louvor esperando. Procure um e toque em "Pôr nos próximos".</p>';
 }
 /* pedido do ouvinte: acha pelo nome em qualquer playlist */
+/* buscador das músicas que ele subiu: pelo nome, ou abrindo uma playlist inteira. O nome vai junto para o campo do YouTube, se não achar aqui */
+var _pgListas=[],_pgListasH='';
+function pgDigita(v){pgE('pg-lista').value='-1';pgE('pg-yt-busca').value=v;pgProcura(v);}
+function pgListas(){
+  var l=radLista().filter(function(x){return !x.off&&x.tipo!=='vinheta'&&x.tipo!=='anuncio'&&!OBPCRadio.muda(x);}),n={},v={};l.forEach(function(x){var k=x.lista||'';n[k]=(n[k]||0)+1;v[radBase(x.nome)+Math.round(x.dur)]=1;});
+  var tot=Object.keys(v).length,e=pgE('pg-lista'),h=JSON.stringify([n,tot]);if(h===_pgListasH)return;_pgListasH=h;var era=_pgListas[+e.value];_pgListas=radListas(l);
+  e.innerHTML='<option value="-1">Todas as playlists</option>'+_pgListas.map(function(k,i){return '<option value="'+i+'">'+radEsc(k||'Músicas avulsas')+' ('+n[k]+')</option>';}).join('');e.value=era!==undefined&&_pgListas.indexOf(era)>=0?String(_pgListas.indexOf(era)):'-1';
+  pgE('pg-quantas').textContent=tot+(tot===1?' música':' músicas');
+}
 function pgProcura(v){
+  pgListas();var lst=_pgListas[+pgE('pg-lista').value];
   _pgBusca=v;var q=radSemAcento(v).trim().split(/\s+/).filter(Boolean),ja={},c=pgE('pg-achou');
-  if(!q.length){_pgAchou=[];c.innerHTML='';pgYtLista();return;}
+  if(!q.length&&lst===undefined){_pgAchou=[];c._h='';c.innerHTML='';pgYtLista();return;}
   _pgAchou=radLista().filter(function(x){
-    if(x.tipo==='vinheta'||x.tipo==='anuncio'||x.off&&!OBPCRadio.grava(x))return false;
+    if(x.tipo==='vinheta'||x.tipo==='anuncio'||x.off&&!OBPCRadio.grava(x)||lst!==undefined&&(x.lista||'')!==lst)return false;
     var n=radSemAcento(x.nome+' '+(x.lista||''));if(!q.every(function(p){return n.indexOf(p)>=0;}))return false;
     var k=radBase(x.nome)+Math.round(x.dur);if(ja[k]&&(OBPCRadio.muda(x)||!OBPCRadio.muda(ja[k])))return false;ja[k]=x;return true;
-  }).sort(function(a,b){return OBPCRadio.muda(a)-OBPCRadio.muda(b);});
+  }).sort(function(a,b){return OBPCRadio.muda(a)-OBPCRadio.muda(b)||(q.length?0:a.nome.localeCompare(b.nome,'pt-BR',{numeric:true}));});
   var vai={};_pgAchou=_pgAchou.filter(function(x){var k=radBase(x.nome)+Math.round(x.dur);return vai[k]?false:vai[k]=true;});
   pgYtLista();
   var n=_pgAchou.length,ar=OBPCAoVivo.aberto();
-  c.innerHTML=_pgAchou.slice(0,25).map(function(x,i){
+  var max=lst===undefined?25:300,h=_pgAchou.slice(0,max).map(function(x,i){
     var sem=OBPCRadio.muda(x);
     return '<div class="pg-ac'+(sem?' sem':'')+'"><span>'+radEsc(pgLimpo(x.nome))+'<small>'+radEsc(x.lista||(OBPCRadio.grava(x)?'Minhas gravações':'Músicas avulsas'))+' · '+radTempo(x.dur)+'</small></span>'+
       (sem?'<b class="rdx-mudo">Falta enviar</b>':'<button class="btn bs" '+'onclick="pgPoe('+i+',true)">Tocar agora</button><button class="btn bs" onclick="pgPoe('+i+')">Pôr nos próximos</button>')+'</div>';
-  }).join('')+(n>25?'<p class="rdx-nada">E mais '+(n-25)+'. Escreva mais uma palavra do nome.</p>':n?'':'<p class="rdx-nada">Não achei nas suas playlists. Procure no YouTube, aqui embaixo.</p>');
+  }).join('')+(n>max?'<p class="rdx-nada">E mais '+(n-max)+'. Escreva mais uma palavra do nome.</p>':n?'':'<p class="rdx-nada">Não achei nas suas músicas. Procure no YouTube, aqui embaixo.</p>');
+  if(c._h!==h){c._h=h;c.innerHTML=h;} /* não redesenha à toa: a lista ficaria pulando enquanto ele rola */
 }
 
 /* ---- a tela ---- */
