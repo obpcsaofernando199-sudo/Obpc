@@ -15,12 +15,13 @@ function dvComeca(){
   var g=msGravar(),ja=!g&&OBPCAoVivo.falando();
   if(_radTeste){showToast('Espere o teste do microfone acabar.');return;}
   if(g&&_gvEst||ja&&!OBPCAoVivo.aberto()){showToast(g?'Pare a gravação primeiro.':'Espere o microfone abrir.');return;}
+  if(!ja&&mcFalta(dvComeca))return; /* confere o microfone antes (radio-confere.js) */
   if(g&&_gv){if(!confirm('Há uma gravação que não foi guardada. Apagar?'))return;gvCala();gvTiraAqui(_gv.ts);_gv=null;}
   var v=pgE('dv-voz').value||(radLembra('dvult')==='homem'?'mulher':'homem');radLembra('dvult',v);
   var d=_dv={passo:'liga',voz:v,vivo:!g,meio:ja,a:0,fundo:OBPCAoVivo.ajuste.fundo};_dvCalmo=false;
   fetch(dvSom('abre'));fetch(dvSom('fim')); /* já deixa as mensagens no aparelho */
   if(ja){ /* no meio do programa: o que estiver tocando abaixa, e a gravação do devocional começa daqui */
-    OBPCAoVivo.mudo(true);if(_pgJa){pgSolta();OBPCAoVivo.paraDeTocar(true);}
+    OBPCAoVivo.mudo(true);if(_pgJa){pgSolta();OBPCAoVivo.paraDeTocar(true);}OBPCAoVivo.separa(true);
     d.passo='abre';dvPoeFundo(pgE('dv-fundo').value);dvTela();pgTela();pgAvisa();
     setTimeout(function(){if(_dv!==d)return;d.a=dvPonto();dvAbre(d);},2300);return;
   }
@@ -32,7 +33,7 @@ function dvComeca(){
 /* o microfone abriu (e, ao vivo, a rádio já recebeu o começo) */
 function dvLigou(){
   var d=_dv;OBPCAoVivo.ajuste.mudo=false;if(!d||d.passo!=='liga')return false;
-  OBPCAoVivo.mudo(true);d.passo='abre';dvTela();setTimeout(function(){dvAbre(d);},1500);return true;
+  OBPCAoVivo.mudo(true);OBPCAoVivo.separa(true);d.passo='abre';dvTela();setTimeout(function(){dvAbre(d);},1500);return true;
 }
 /* vigia: se a mensagem travar, não deixa ele esperando */
 function dvToca(d,q,ok){
@@ -63,13 +64,13 @@ function dvFim(d,n){
   var g=OBPCAoVivo.gravado();if(g)dvGuarda(Object.assign(g,{a:d.a,b:g.picos.length}));
   if(!d.meio){_dvCalmo=!d.atraso;OBPCAoVivo.sairTodos();return;}
   /* estava no meio do programa: passa a vinheta e o microfone abre de novo */
-  _dv=null;dvPoeFundo(d.fundo);dvTela();
+  _dv=null;OBPCAoVivo.separa(false);dvPoeFundo(d.fundo);dvTela();
   var v=radProntas().filter(function(x){return x.curta;});v=v[Math.floor(Math.random()*v.length)];
   if(!v||!pgToca({url:v.url,nome:v.nome,tipo:'vinheta'})){OBPCAoVivo.mudo(false);pgTela();pgAvisa();}
 }
 function dvCancela(){
   var d=_dv;if(!d)return;
-  if(d.meio){_dv=null;OBPCAoVivo.paraDeTocar();dvPoeFundo(d.fundo);OBPCAoVivo.mudo(false);dvTela();pgTela();pgAvisa();}
+  if(d.meio){_dv=null;OBPCAoVivo.separa(false);OBPCAoVivo.paraDeTocar();dvPoeFundo(d.fundo);OBPCAoVivo.mudo(false);dvTela();pgTela();pgAvisa();}
   else if(d.vivo)radSai();else gvPara();
 }
 /* saiu do ar ou parou de gravar, por qualquer motivo */
@@ -79,11 +80,13 @@ function dvSaiu(){OBPCAoVivo.ajuste.mudo=false;_dv=null;_dvCalmo=false;dvTela();
 async function dvGuarda(g){
   var x={dv:1,ts:Date.now(),nome:dvNome(),tipo:'devocional',blob:g.blob,dur:(g.b-g.a)*GV_P/g.taxa};
   try{x.blob=await gvCorta(g);}catch(e){}
+  try{x.sep=await mxCorta(g.sep,g.a,g.b);}catch(e){}
   _dvPend.push(x);dvPendTela();radLocBanco(function(b){b.put(x);}).catch(function(){});dvEnvia(x.ts);
 }
 async function dvEnvia(ts){
   var x=_dvPend.find(function(y){return y.ts===ts;}),b=document.querySelector('#dv-p [data-p="'+ts+'"]');if(!x||!b||b.disabled)return;
   var ok=await radGrvGuarda(x,b);if(!ok){b.textContent='Guardar de novo';return;}
+  if(x.sep)mxGuarda(ok,x.sep);
   _dvPend=_dvPend.filter(function(y){return y!==x;});gvTiraAqui(ts);dvPendTela();
 }
 function dvPendTela(){
@@ -99,7 +102,7 @@ function dvLista(l){
   l=l.filter(function(x){return x.tipo==='devocional';}).sort(function(a,b){return b.ts-a.ts;});var lig=l.filter(function(x){return !x.off;}).length,fal=l.length-lig;
   if(!_dv)pgE('dv-n').textContent=fal?fal+(fal>1?' esperando a sua aprovação':' esperando a sua aprovação'):lig?lig+' na programação':'';
   var h=l.map(function(x){
-    var on=!x.off;return '<div class="rdx-gv'+(on?' on':'')+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label><small>'+radTempo(x.dur)+' · '+(on?'Aprovado, está na programação':'Ainda não aprovado')+'</small><div class="rdx-gb"><button class="btn bs" onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+
+    var on=!x.off;return '<div class="rdx-gv'+(on?' on':'')+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label><small>'+radTempo(x.dur)+' · '+(on?'Aprovado, está na programação':'Ainda não aprovado')+'</small><div class="rdx-gb"><button class="btn bs" onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+(window.mxBotao?mxBotao(x.ts):'')+
       '<button class="btn bs'+(on?'':' gv-ok')+'" onclick="radGrvLiga('+x.ts+','+!on+')">'+(on?'Tirar da programação':'Aprovar')+'</button><button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
   }).join('')||'<p class="rdx-nada">Nenhum devocional ainda. Quando você terminar um, ele aparece aqui.</p>';
   if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;}

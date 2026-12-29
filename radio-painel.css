@@ -305,3 +305,14 @@
 .dv-op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;text-align:left}#aba-rad .dv-op label{margin:0;color:#fff1d6;font-weight:700;text-shadow:0 1px 2px #000}#aba-rad .dv-op select{width:100%;min-height:50px;margin:.2rem 0 0}
 #aba-rad .dv-cd{flex-wrap:wrap;margin:.6rem 0 0}#dv-l .rdx-nada{margin-top:.8rem}
 @media (max-width:760px){.dv-op{grid-template-columns:minmax(0,1fr)}.dv-bt>button{flex:1 1 100%!important}}
+
+/* conferência do microfone e acerto do fundo (radio-confere.js) */
+.mc[open]{position:fixed;inset:0;margin:auto;height:fit-content}.mc{width:min(620px,calc(100vw - 20px));max-height:92vh;overflow:auto;box-sizing:border-box;padding:20px;border:3px solid #3a210b;border-radius:12px;background:linear-gradient(rgba(58,31,8,.55),rgba(58,31,8,.55)),url(fotos-real/nogueira.webp) center/cover #4a2b10;color:#fff1d6;box-shadow:0 18px 60px rgba(0,0,0,.7);text-align:center}
+.mc::backdrop{background:rgba(0,0,0,.72)}
+.pr-adm .mc h3,.mc h3{margin:0 0 12px;font-size:1.35rem;color:#fff1d6!important}.pr-adm .mc h4,.mc h4{margin:16px 0 8px;color:#fff1d6!important;font-size:1.1rem}
+.mc p{margin:12px 0;color:#fff1d6;font-size:1.05rem;overflow-wrap:anywhere}
+.mc-v{padding:22px 12px;border-radius:9px;background:#5a3208;box-shadow:inset 0 0 0 3px #ffb53c}.mc-v.fala,.mc-v.bom{background:#1c6a22;box-shadow:inset 0 0 0 4px #7ddc3a}.mc-v.ruim{background:#8a1c12;box-shadow:inset 0 0 0 4px #ff8a6a}
+.mc-v.fala span{font-size:1.6rem}
+.mc-b,#mx-ks,#mc-mics{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}.mc .btn{min-height:52px;font-size:1.05rem;margin:0;max-width:100%;white-space:normal}
+.mc [hidden]{display:none!important}#mc-mics .btn{flex:1 1 100%;justify-content:center;text-align:center}.mc-n:has(#mc-n:empty){display:none}
+.mc .btn.on{outline:4px solid #ffb53c;outline-offset:1px}

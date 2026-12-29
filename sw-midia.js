@@ -1,6 +1,6 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v21';
+var VERSAO = 'midia-v22';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
@@ -11,7 +11,7 @@ var ARQUIVOS = [
   './estudio-real.css?v=1',
   './nuvem.js?v=7',
   './culto-ao-vivo.js?v=2',
-  './radio-aovivo.js?v=17',
+  './radio-aovivo.js?v=18',
   './radio-propria.js?v=17',
   './radio-musicas/lista.js?v=8',
   './radio-musicas/vinheta-culto-fim-homem.mp3?v=1',

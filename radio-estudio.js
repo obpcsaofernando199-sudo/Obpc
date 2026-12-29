@@ -11,7 +11,7 @@ class Estudio{
     if(this.radio)f.push(this.filtroDe('sino',120,.8,4),this.filtroDe('sino',340,.9,-3.5),this.filtroDe('sino',1500,.8,2),this.filtroDe('sino',3400,.8,4.5),this.filtroDe('agudo',8500,.7,4));
     this.entrada=f.slice(0,2);this.tom=f.slice(2);
     this.s1=this.filtroDe('grave',5200,.7);this.eS=0;this.eT=0;this.vol=.35;this.fundo=.35;this.falou=9;this.tf=0; /* S e fundo */
-    this.mudo=false;this.mv=1;this.toca=false;this.baixo=false;this.lg=1;this.lr=.02;this.la=.8;this.fv=1; /* microfone fechado, louvor no meio do programa */
+    this.mudo=false;this.mv=1;this.toca=false;this.baixo=false;this.lg=1;this.lr=.02;this.la=.8;this.fv=1;this.subida=3.57;this.vz=0;this.fr=0;this.sep=false;this.seco=this.som=null; /* microfone fechado, louvor no meio do programa */
     this.chao=1e-4;this.alto=0;this.ganho=4;this.porta=1;this.env=0;this.lim=1;
     var n=this.n=Math.round(taxa*.004);this.fila=new Float32Array(n);this.i=0; /* o limitador olha 4 ms adiante */
     /* compressor: a partir de -24 dB, 3,5 para 1 (natural: -18 dB, 2 para 1) */
@@ -29,7 +29,7 @@ class Estudio{
   passa(l,v){for(var k=0;k<l.length;k++){var f=l[k],s=f.b0*v+f.x;f.x=f.b1*v-f.a1*s+f.y;f.y=f.b2*v-f.a2*s;v=s;}return v;}
   /* trata um bloco no próprio lugar; m = fundo musical, l = louvor ou vinheta tocando no programa (saem do jeito que foram ao ar, para o fone) */
   trata(e,m,l){
-    var n=e.length,seg=n/this.t,s=0,i;
+    var n=e.length,seg=n/this.t,s=0,s1=0,sv=0,i;
     for(i=0;i<n;i++){e[i]=this.passa(this.entrada,e[i]);s+=e[i]*e[i];}
     var r=Math.sqrt(s/n);this.r=r;
     /* chão = ruído da sala: desce depressa e sobe devagar */
@@ -44,9 +44,12 @@ class Estudio{
     }
     /* entre as frases o ruído cai até 12 dB, sem cortar o começo da palavra */
     var abre=this.culto||r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
-    /* fundo: this.vol é o volume durante a fala (.35 deixa uns 13 dB abaixo da voz, aprovado pelo Pastor); nas pausas sobe, depois de 1 s */
+    /* fundo: this.vol é o volume durante a fala (.35 deixa uns 13 dB abaixo da voz, aprovado pelo Pastor); nas pausas sobe, depois de 1 s (subida: quanto; no devocional, pouco).
+       Mede a voz já tratada e a música: se a voz sair fraca, o fundo desce junto e continua atrás dela */
+    var vol=this.vol;
+    if(m){for(i=0;i<n;i++)s1+=m[i]*m[i];s1/=n;if(s1>1e-7)this.fr=this.fr?this.fr+(s1-this.fr)*Math.min(1,seg/3):s1;if(this.vz&&this.tf>.8)vol=Math.max(.04,Math.min(vol*1.25,vol*.64*Math.sqrt(this.vz/(this.fr+1e-9))));}
     this.falou=fala?0:this.falou+seg;
-    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1||this.baixo?this.vol:Math.min(1.5,this.vol*3.57))-f0)*Math.min(1,seg*(this.falou<1||this.baixo?9:1.6));
+    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1||this.baixo?vol:Math.min(1.5,vol*this.subida))-f0)*Math.min(1,seg*(this.falou<1||this.baixo?9:1.6));
     /* louvor: acerta a altura devagar; abaixa quando ele fala por cima; o fundo musical espera calado */
     var mv0=this.mv,mv1=this.mv=mv0+((this.mudo?0:1)-mv0)*Math.min(1,seg*(this.mvel||25)),fv0=this.fv,fv1=this.fv=fv0+((this.toca?0:1)-fv0)*Math.min(1,seg*(this.toca?6:1.5)),l0=0,l1=0;
     if(l){
@@ -67,6 +70,8 @@ class Estudio{
         x=x*.72+.28*(Math.tanh(x*1.5+.15)-.1489)*.8;
       }
       x*=mv0+(mv1-mv0)*i/n;
+      sv+=x*x;
+      if(this.sep){this.seco[i]=x+(l?l[i]*(l0+(l1-l0)*i/n):0);this.som[i]=m?m[i]*(f0+(f1-f0)*i/n)*(fv0+(fv1-fv0)*i/n):0;} /* voz de um lado, fundo do outro: dá para acertar depois */
       if(m)x+=m[i]*=(f0+(f1-f0)*i/n)*(fv0+(fv1-fv0)*i/n);
       if(l)x+=l[i]*=l0+(l1-l0)*i/n;
       /* limitador: nunca passa de -1,5 dB, sem estalo */
@@ -76,19 +81,22 @@ class Estudio{
       this.suave=this.suave===undefined?1:this.suave+(this.lim-this.suave)*(this.lim<this.suave?5/this.n:1);
       y*=this.suave;e[i]=y>.89?.89:y<-.89?-.89:y;
     }
+    if(fala){sv/=n;this.vz=this.vz?this.vz+(sv-this.vz)*Math.min(1,seg/1.5):sv;}
     return e;
   }
 }
 if(typeof registerProcessor==='function')registerProcessor('voz',class extends AudioWorkletProcessor{
-  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;if(o.processorOptions.mudo){f.mudo=true;f.mv=0;}this.port.onmessage=function(e){for(var k in e.data)f[k]=e.data[k];};this.b=new Float32Array(4608);this.n=0;this.p=0;}
+  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;if(o.processorOptions.sep)f.sep=true;if(o.processorOptions.mudo){f.mudo=true;f.mv=0;}this.port.onmessage=function(e){for(var k in e.data)f[k]=e.data[k];};f.seco=new Float32Array(128);f.som=new Float32Array(128);this.b=new Float32Array(4608);this.v=new Float32Array(4608);this.f2=new Float32Array(4608);this.r=0;this.n=0;this.p=0;this.q=0;}
   process(e,s){
     var c=e[0][0];if(!c)return true;
     var m=new Float32Array(c.length),k=e[0].length,i,j;for(j=0;j<k;j++)for(i=0;i<m.length;i++)m[i]+=e[0][j][i]/k;
     function um(v){if(!v||!v[0])return null;var u=new Float32Array(v[0].length);for(j=0;j<v.length;j++)for(i=0;i<u.length;i++)u[i]+=v[j][i]/v.length;return u;}
     var mu=um(e[1]),lo=um(e[2]);
-    for(i=0;i<m.length;i++)this.p=Math.max(this.p,Math.abs(m[i])); /* como o microfone entrega, sem tratar */
-    this.f.trata(m,mu,lo);if(mu&&lo)for(i=0;i<mu.length;i++)mu[i]+=lo[i];else mu=mu||lo;if(mu&&s[0])for(j=0;j<s[0].length;j++)s[0][j].set(mu);
-    for(i=0;i<m.length;i++){this.b[this.n++]=m[i];if(this.n===4608){this.port.postMessage({som:this.b.slice(),bruto:this.p,ganho:this.f.ganho});this.n=0;this.p=0;}}
+    for(i=0;i<m.length;i++){var ab=Math.abs(m[i]);if(ab>this.p)this.p=ab;if(ab>=.985)this.q++;} /* como o microfone entrega, sem tratar; q = amostras no teto: já chegou estourado do computador */
+    if(m.length!==this.f.seco.length){this.f.seco=new Float32Array(m.length);this.f.som=new Float32Array(m.length);}
+    if(!this.n)this.sep=this.f.sep; /* só muda no começo de um pedaço */
+    this.f.trata(m,mu,lo);this.r+=this.f.r*this.f.r*m.length;if(mu&&lo)for(i=0;i<mu.length;i++)mu[i]+=lo[i];else mu=mu||lo;if(mu&&s[0])for(j=0;j<s[0].length;j++)s[0][j].set(mu);
+    for(i=0;i<m.length;i++){this.v[this.n]=this.f.sep?this.f.seco[i]:0;this.f2[this.n]=this.f.sep?this.f.som[i]:0;this.b[this.n++]=m[i];if(this.n===4608){this.port.postMessage({som:this.b.slice(),seco:this.sep?this.v.slice():null,fundo:this.sep?this.f2.slice():null,bruto:this.p,teto:this.q,forca:Math.sqrt(this.r/4608),ganho:this.f.ganho});this.n=0;this.p=0;this.r=0;this.q=0;}}
     return true;
   }
 });
