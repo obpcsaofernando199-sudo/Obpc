@@ -99,7 +99,7 @@
       if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
       if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
       poe(pm());n++;
-      if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=7200){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas */
+      if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=Math.max(7200,y.dur*6)){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas; a comprida (culto) espera mais */
     }
     var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};
     return guardadas[k]=out;
