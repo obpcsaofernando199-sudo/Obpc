@@ -1338,7 +1338,7 @@ window.addEventListener('unhandledrejection',function(ev){
   }catch(e){}
 });
 </script>
-<script src="envio-midia.js?v=3"></script>
+<script src="envio-midia.js?v=4"></script>
 <script>
 function redesCarregar(){var r=DB.g('redes')||{};var d={yt:'https://www.youtube.com/@obpcjardimsaofernando4538',fb:'https://www.facebook.com/profile.php?id=61561313550152',ig:'https://www.instagram.com/obpc.saofernando/'};['yt','fb','ig'].forEach(function(k){var el=document.getElementById('rd-'+k);if(el)el.value=r[k]||d[k];});var v=document.getElementById('rd-ytv');if(v)v.value=r.yt_video||'';}
 function redesSalvar(){var ant=DB.g('redes')||{},r={};if(ant.yt_canal)r.yt_canal=ant.yt_canal;['yt','fb','ig'].forEach(function(k){r[k]=(document.getElementById('rd-'+k).value||'').trim();});var yv=(document.getElementById('rd-ytv').value||'').trim();if(yv&&!/(youtube\.com|youtu\.be)\/|^UC[A-Za-z0-9_-]{22}$/i.test(yv)){showToast('⚠️ O link do vídeo do YouTube não parece certo.');return;}if(yv)r.yt_video=yv;if(r.yt&&!/youtube\.com|youtu\.be/i.test(r.yt)){showToast('⚠️ O link do YouTube não parece certo.');return;}if(r.fb&&!/facebook\.com|fb\.com/i.test(r.fb)){showToast('⚠️ O link do Facebook não parece certo.');return;}DB.s('redes',r);showToast('⏳ Salvando e conferindo no servidor...');

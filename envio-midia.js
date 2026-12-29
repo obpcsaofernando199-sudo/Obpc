@@ -41,6 +41,7 @@
     o=o||{};
     return propria().then(function(n){
       if(!n)return antiga(b,o);
+      if(foto(b)&&!temSenha())return imgbb(b,o); /* foto nunca pede senha: sem ela no aparelho, vai para a reserva */
       return n.envia(b,{pasta:o.pasta,nome:o.nome,prog:function(p){if(o.prog)o.prog(p);}}).catch(function(e){if(foto(b))return imgbb(b,o);throw e;});
     });
   }
@@ -66,7 +67,8 @@
       v.src=u;v.load();
     });
   }
-  function minha(u){return /^https:\/\/obpc-nuvem\.obpcsaofernando199\.workers\.dev\//.test(String(u||''));}
+  /* arquivo que mora na nuvem nova (o endereço de verdade fica só no nuvem.js) */
+  function minha(u){var n=window.OBPCNuvem;return n&&n.minha?n.minha(u):/^https:\/\/obpc-nuvem\.[a-z0-9-]+\.workers\.dev\//.test(String(u||''));}
   window.OBPCEnvio={
     envia:envia,parada:parada,minha:minha,temSenha:temSenha,nova:function(){return propria().then(function(n){return !!n;});},
     /* capa de um vídeo já enviado para a nuvem nova: devolve o endereço da foto ('' se não deu) */
