@@ -8,7 +8,7 @@ function msModo(m){
   if(m===_msModo)return;
   if(OBPCAoVivo.falando()){showToast('Saia do ar primeiro.');return;}
   if(_gvEst==='liga'||OBPCAoVivo.gravando()){showToast('Pare a gravação primeiro.');return;}
-  gvCala();_msModo=m;msTela();pgTela();
+  gvCala();pgQuer(null);_msModo=m;msTela();pgTela();
 }
 function msTela(){
   var g=_msModo==='gravar';pgE('aba-rad').classList.toggle('gv',g);
@@ -51,11 +51,11 @@ function gvGrava(){
   if(_radTeste){showToast('Espere o teste do microfone acabar.');return;}
   gvCala();radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
   var antes=_gv,ult=0;_gvEst='liga';_dbEnvios++;gvTela();radSt('');prFundo();
-  function solta(){_dbEnvios--;radMicMostra('');radNivel(0);msVoz();radFundo('');pgSaiu();}
+  function solta(){pgQuer(null);_dbEnvios--;radMicMostra('');radNivel(0);msVoz();radFundo('');pgSaiu();}
   OBPCAoVivo.gravar(function(s){
     if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
     if(s.fim){solta();gvAcabou(antes,s);return;}
-    if(_gvEst==='liga'){_gvEst='grava';gvTela();}
+    if(_gvEst==='liga'){_gvEst='grava';gvTela();pgQuerVai();}
     pgBate();if(s.mic)radMicMostra(s.mic);
     pgE('rad-cron').textContent=radCron(s.seg+(antes?gvSeg(antes.b-antes.a):0));radNivel(s.pausada?0:s.nivel);msVoz(s.pausada?undefined:s.agora);
     if(s.seg>5&&(s.bruto||0)<.003&&!ult){ult=1;radSt('Não estou ouvindo a sua voz. Confira o microfone.');}else if(ult&&s.bruto>=.003){ult=0;radSt('');}

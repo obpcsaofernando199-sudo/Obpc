@@ -532,7 +532,8 @@ function radCorta(id){
   if(v.length){v=v[Math.floor(Math.random()*v.length)];_radUltRel=v.url;Object.assign(m,{volta:radPonto(t,radMando()),t:t,fim:t+Math.round(v.dur*1000),item:{url:v.url,nome:v.nome,tipo:'vinheta',dur:v.dur}});}
   return m;
 }
-window.addEventListener('pagehide',function(){var id=OBPCAoVivo.qual();if(id)try{fetch(FB+'/radio_mando.json',{method:'PUT',body:JSON.stringify(radCorta(id)),keepalive:true});}catch(e){}});
+var _radIdAr=''; /* a transmissão deste painel; ao fechar a aba o radio-aovivo.js já esqueceu dela */
+window.addEventListener('pagehide',function(){var id=_radIdAr;_radIdAr='';if(id)try{fetch(FB+'/radio_mando.json',{method:'PUT',body:JSON.stringify(radCorta(id)),keepalive:true});}catch(e){}});
 /* ---- FORA DO AR (esquerda, vermelho) e NO AR (direita, verde): fica aceso o que vale agora.
    Cada botão faz sempre a mesma coisa, então clicar duas vezes não muda nada. Pedido do Pastor, 26/12/2026 ---- */
 var _radFora='',_radOutro='';
@@ -561,12 +562,12 @@ function radVivo(){
   if(radCfg().paga){radSt('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
   radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
   prFundo();
-  function solta(){pgSaiu();msVoz();_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');radMicMostra('');}
+  function solta(){_radIdAr='';pgQuer(null);pgSaiu();msVoz();_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');radMicMostra('');}
   _dbEnvios++;radLuzes('liga');radSt('Ligando o microfone');
   OBPCAoVivo.falar(function(s){
     if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
     if(s.ar!==undefined)pgBate();
-    if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null,prog:pgVisor()},m.volta?{}:{t:t,fim:t}));radLuzes('vivo');radSt('No ar',1);prComecou();return;} /* avisa o site na hora */
+    if(s.comecou){_radIdAr=s.comecou;var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null,prog:pgVisor()},m.volta?{}:{t:t,fim:t}));radLuzes('vivo');radSt('No ar',1);if(!pgQuerVai())prComecou();return;} /* avisa o site na hora */
     if(s.fim){
       if(s.id){_radFora=s.id;DB.s('radio_mando',radCorta(s.id));}
       solta();radSt(s.motivo||'Fora do ar',!s.motivo);

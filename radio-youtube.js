@@ -55,10 +55,11 @@ var OBPCYt=(function(){
     cx.querySelector('span').textContent=y.nome||'Louvor do YouTube';
     cx.querySelector('button').onclick=function(){o.fechou=k;fecha();};
     document.body.appendChild(cx);
-    function toca(){if(S!==s||s.foi)return;s.foi=true;var pos=(hora()-quando)/1000;s.p.loadVideoById({videoId:y.id,startSeconds:pos>2?Math.floor(pos):0});}
+    function preso(){if(S!==s||o.tocando||!s.foi)return;cx.classList.add('toque');cx.querySelector('span').textContent='Toque no vídeo para ouvir o louvor';}
+    function toca(){if(S!==s||s.foi)return;s.foi=true;setTimeout(preso,5000);var pos=(hora()-quando)/1000;s.p.loadVideoById({videoId:y.id,startSeconds:pos>2?Math.floor(pos):0});}
     tocador(cx.querySelector('.yt-v div'),y.id,{
       estado:function(n){if(S===s&&s.foi&&n===0)fecha();},
-      preso:function(){cx.querySelector('span').textContent='Toque no vídeo para ouvir o louvor';},
+      preso:preso, /* celular que só solta o som com um toque */
       erro:function(){if(S===s)fecha();}
     }).then(function(p){
       if(S!==s){try{p.destroy();}catch(e){}return;}
@@ -66,7 +67,7 @@ var OBPCYt=(function(){
       /* o som é sempre de um só: do vídeo quando ele toca à vista, senão da transmissão */
       s.bat=setInterval(function(){
         var sim=s.foi&&p.getPlayerState()===1&&!document.hidden;
-        if(sim){if(!o.tocando){o.tocando=true;s.mudo=som.muted;cx.querySelector('span').textContent=y.nome||'Louvor do YouTube';}som.muted=true;if(s.mudo)p.mute();else p.unMute();p.setVolume(Math.round(som.volume*100));}
+        if(sim){if(!o.tocando){o.tocando=true;s.mudo=som.muted;cx.classList.remove('toque');cx.querySelector('span').textContent=y.nome||'Louvor do YouTube';}som.muted=true;if(s.mudo)p.mute();else p.unMute();p.setVolume(Math.round(som.volume*100));}
         else if(o.tocando){o.tocando=false;som.muted=!!s.mudo;}
       },400);
     }).catch(function(){if(S===s)fecha();});
