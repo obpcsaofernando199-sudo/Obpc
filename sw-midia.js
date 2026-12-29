@@ -1,6 +1,6 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v19';
+var VERSAO = 'midia-v20';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
@@ -9,8 +9,8 @@ var ARQUIVOS = [
   './icone-midia-512.png',
   './paginas-real.css?v=1',
   './estudio-real.css?v=1',
-  './nuvem.js?v=6',
-  './culto-ao-vivo.js?v=1',
+  './nuvem.js?v=7',
+  './culto-ao-vivo.js?v=2',
   './radio-aovivo.js?v=16',
   './radio-propria.js?v=16',
   './radio-musicas/lista.js?v=8',
@@ -18,7 +18,7 @@ var ARQUIVOS = [
   './radio-musicas/vinheta-culto-fim-mulher.mp3?v=1',
   './radio-musicas/vinheta-culto-homem.mp3?v=1',
   './radio-musicas/vinheta-culto-mulher.mp3?v=1',
-  './envio-midia.js?v=4',
+  './envio-midia.js?v=5',
   './som-na-radio.js?v=2',
   './fotos-real/nogueira.webp',
   './fotos-real/parede-m.webp',

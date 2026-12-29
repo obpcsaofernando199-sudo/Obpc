@@ -10,7 +10,7 @@
   var SAIDAS=['radio-musicas/vinheta-culto-fim-homem.mp3?v=1','radio-musicas/vinheta-culto-fim-mulher.mp3?v=1'];
   var LIMITE=15*60; /* segundos por vez: o banco grátis dá 10 GB por mês, somando o site */
   function $(i){return document.getElementById(i);}
-  var R=g.OBPCRadio,V=g.OBPCAoVivo,x=null,outro=false,liberado=false,giro=0;
+  var R=g.OBPCRadio,V=g.OBPCAoVivo,x=null,outro=false,liberado=false,giro=0,N=g.OBPCNuvem,pergTs=0,fechou=false;
   if(!R||!V||!$('tela-vivo'))return;
   /* mudo no celular: a vinheta não pode sair no meio do culto */
   V.ajuste.fone=false;V.ajuste.fundo='';V.ajuste.mic='';V.ajuste.filtro='culto';
@@ -41,9 +41,19 @@
     return m;
   }
 
+  /* ---- a equipe está liberada? Quem tem a senha entra sempre; os outros, só enquanto o Pastor deixar aberto ---- */
+  function pode(){return N.minhaSenha()||N.aberta()>0;}
+  function resta(){return N.minhaSenha()?1e9:Math.max(0,(N.aberta()-Date.now())/1000);}
+  function perguntaEquipe(){if(N.minhaSenha()||Date.now()-pergTs<10000)return;pergTs=Date.now();N.equipe();}
+
   /* ---- o Pastor já está no ar pelo painel? ---- */
   function confere(){
     clearTimeout(giro);if($('tela-vivo').hidden)return;
+    perguntaEquipe();
+    if(!pode()){
+      if(!x&&liberado){liberado=false;fechou=true;$('viv-bt').disabled=true;diz('Aguardando o Pastor liberar a equipe. Quando ele liberar, o botão acende sozinho.',true);}
+      if(x&&!x.saindo){x.motivo='O Pastor fechou a liberação da equipe. A rádio voltou à programação.';despede(x);}
+    }else if(fechou&&!x){fechou=false;liberado=true;$('viv-bt').disabled=outro;diz('Pronto para entrar.');}
     (x||document.hidden?Promise.resolve():V.estado().then(function(i){
       var era=outro;outro=!!i&&!i.fim&&R.hora()-i.t<9000;if(x)return;
       $('viv-bt').disabled=outro||!liberado;
@@ -52,12 +62,12 @@
   }
   /* chamada ao abrir a tela: confere a senha da equipe antes, para o toque em ENTRAR ser imediato */
   async function abre(){
-    mostra('fora');$('viv-bt').disabled=true;liberado=false;outro=false;diz('Conferindo…');R.acertaHora();
+    mostra('fora');$('viv-bt').disabled=true;liberado=false;fechou=false;outro=false;diz('Conferindo…');R.acertaHora();
     if(!g.isSecureContext||!navigator.mediaDevices||!g.AudioWorkletNode){diz('O navegador deste celular é antigo e não transmite. Atualize o navegador ou use outro celular.',true);return;}
     try{
       if((await le('radio_cfg/paga'))===true){diz('O site está na rádio paga. O ao vivo só toca na rádio gratuita.',true);return;}
       await g.OBPCNuvem.entra();
-    }catch(e){diz(/senha/.test(e&&e.message||'')?'Só a equipe pode entrar ao vivo. Volte e digite a senha.':'Sem internet agora. Volte e tente de novo.',true);return;}
+    }catch(e){diz(/senha/.test(e&&e.message||'')?'Aguardando o Pastor liberar a equipe. Peça a ele e tente de novo.':'Sem internet agora. Volte e tente de novo.',true);return;}
     liberado=true;$('viv-bt').disabled=false;diz('Pronto para entrar.');confere();
   }
 
@@ -99,6 +109,7 @@
       if(!y.mic||y.saindo)return;
       if(s.atraso>3)diz('Internet fraca: o som está atrasando. Não feche esta tela.',true);
       else if((s.bruto||0)<.003&&s.seg>25)diz('Não estou ouvindo o culto. Confira o microfone do celular.',true);
+      else if(resta()<=300)diz('A liberação do Pastor termina em '+cron(resta())+'. Peça a ele para dar mais tempo.',true);
       else if(falta<=120)diz('Sai do ar sozinho em '+cron(falta)+'.',true);
       else diz(y.escondeu?'A tela apagou ou saiu daqui: o som pode ter falhado. Deixe esta tela aberta.':'O som do culto está na rádio.',y.escondeu);
     }).then(function(){
