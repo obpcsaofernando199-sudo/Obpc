@@ -71,8 +71,12 @@
     envia:envia,parada:parada,minha:minha,temSenha:temSenha,nova:function(){return propria().then(function(n){return !!n;});},
     /* capa de um vídeo já enviado para a nuvem nova: devolve o endereço da foto ('' se não deu) */
     enviaCapa:function(b,o){return capa(b).then(function(c){return c?envia(c,{pasta:(o&&o.pasta)||'obpc_midia/capas',nome:'capa.jpg',some:o&&o.some}).then(function(j){return j.secure_url;}):'';}).catch(function(){return '';});},
-    /* apaga da nuvem nova. Sem a senha neste aparelho não pergunta nada: o arquivo só fica guardado */
-    apaga:function(urls){urls=(urls||[]).filter(minha);if(!urls.length||!temSenha()||!window.OBPCNuvem)return Promise.resolve();return window.OBPCNuvem.apaga(urls).catch(function(){});},
+    /* apaga da nuvem nova e diz se apagou mesmo. Sem a senha neste aparelho não apaga (nem pergunta, a não ser com pergunta=true, quando a pessoa tocou em apagar) */
+    apaga:function(urls,pergunta){
+      urls=(urls||[]).filter(minha);if(!urls.length)return Promise.resolve(true);
+      if(!temSenha()&&!pergunta)return Promise.resolve(false);
+      return propria().then(function(n){return n?n.apaga(urls).then(function(){return true;}):false;}).catch(function(){return false;});
+    },
     /* há onde guardar vídeo e áudio agora? */
     temVideo:function(){return propria().then(function(n){return n?true:parada().then(function(p){return !p;});});},
     /* endereço que está na nuvem parada: a página não deve mostrar (viraria quadro preto ou foto quebrada) */

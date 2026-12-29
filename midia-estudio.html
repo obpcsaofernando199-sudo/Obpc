@@ -358,8 +358,8 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
 
-<script src="nuvem.js?v=2"></script>
-<script src="envio-midia.js?v=2"></script>
+<script src="nuvem.js?v=3"></script>
+<script src="envio-midia.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -968,9 +968,9 @@ function confirmaLimite(nome,qtd){
 }
 var ultimaLimpeza=[];
 /* apaga do Cloudinary os arquivos que saíram do site (o Worker só apaga o que não está mais em uso) */
-function apagarCloud(rem){
+function apagarCloud(rem,pergunta){
   var urls=[];(rem||[]).forEach(function(x){if(x)[x.url,x.thumb].forEach(function(u){if(u)urls.push(u)})});
-  OBPCEnvio.apaga(urls);urls=urls.filter(function(u){return /res\.cloudinary\.com/.test(u)});
+  OBPCEnvio.apaga(urls,pergunta);urls=urls.filter(function(u){return /res\.cloudinary\.com/.test(u)});
   if(!urls.length||!CFG.apagar)return Promise.resolve();
   return fetch(CFG.apagar,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls:urls})}).catch(function(){});
 }
@@ -1282,9 +1282,9 @@ function limpaRastros(x){
   return allItens().then(function(l){
     var it=l.filter(function(i){return i.urlSite===x.url})[0],lista=[x];
     if(it&&it.capaUrl)lista.push({url:it.capaUrl});
-    apagaLink(it);apagarCloud(lista);
+    apagaLink(it);apagarCloud(lista,true);
     return marcaRemovidos([x]);
-  },function(){apagarCloud([x])});
+  },function(){apagarCloud([x],true)});
 }
 /* aba Minhas: o que a pessoa publicou no site, com botão para retirar (some do site e do Cloudinary) */
 function desenhaSite(){
@@ -1338,11 +1338,20 @@ function restaTxt(t){var m=Math.max(0,Math.round((t-Date.now())/60000));return m
 var limpando=false;
 /* tira do site (e manda apagar do Cloudinary) só o que tem "expira" vencido; o que não tem fica como está */
 function varrer(nome,agora){
-  var venc=[];
-  return fbEditar(nome,function(arr){
-    venc=arr.filter(function(x){return venceu(x,agora)});
-    return venc.length?arr.filter(function(x){return !venceu(x,agora)}):null;
-  }).then(function(r){if(!r)return 0;apagarCloud(venc);return venc.length});
+  var venc=[],fica={};
+  /* na nuvem nova o espaço é curto: primeiro apaga o arquivo, só depois tira da lista. Se este celular não tem a senha
+     ou a internet falhou, o item continua na lista (já escondido do site) para o próximo aparelho apagar */
+  return fbLer(nome).then(function(l){
+    return Promise.all(l.filter(function(x){return venceu(x,agora)&&(OBPCEnvio.minha(x.url)||OBPCEnvio.minha(x.thumb))}).map(function(x){
+      return OBPCEnvio.apaga([x.url,x.thumb]).then(function(ok){if(!ok)fica[x.url]=1});
+    }));
+  }).then(function(){
+    var sai=function(x){return venceu(x,agora)&&!fica[x.url]};
+    return fbEditar(nome,function(arr){
+      venc=arr.filter(sai);
+      return venc.length?arr.filter(function(x){return !sai(x)}):null;
+    });
+  }).then(function(r){if(!r)return 0;apagarCloud(venc.filter(function(x){return !OBPCEnvio.minha(x.url)}));return venc.length});
 }
 /* no celular: só apaga o que JÁ foi publicado e venceu; gravação ainda não publicada nunca é apagada sozinha */
 function limpaCelular(agora){
