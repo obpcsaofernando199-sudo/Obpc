@@ -5,7 +5,7 @@
    (tela apagada, vídeo bloqueado), o ouvinte continua na transmissão, que leva um fundo musical baixinho. */
 var OBPCYt=(function(){
   'use strict';
-  var ATRASO=6,api=null;
+  var ATRASO=6,api=null,DEDO=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches); /* celular: o aviso "Sem som?" fica à vista até o primeiro toque, porque lá o vídeo pode andar mudo sem a página saber */
   function id(t){
     t=String(t||'').trim();
     var m=t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})(?![\w-])/i);
@@ -38,7 +38,7 @@ var OBPCYt=(function(){
   var som=null,hora=null,S=null,o={ATRASO:ATRASO,id:id,abre:abre,tocador:tocador,tocando:false};
   o.liga=function(a,h){som=a;hora=h;};
   function fecha(){
-    var s=S;S=null;if(!s)return;clearInterval(s.bat);try{s.p.destroy();}catch(e){}s.cx.remove();
+    var s=S;S=null;if(!s)return;clearInterval(s.bat);document.removeEventListener('click',s.dedo,true);try{s.p.destroy();}catch(e){}s.cx.remove();
     if(o.tocando){o.tocando=false;som.muted=!!s.mudo;}
   }
   /* y = {id,t,dur,nome} ou null */
@@ -57,20 +57,26 @@ var OBPCYt=(function(){
     cx.querySelector('span').textContent=y.nome||'Louvor do YouTube';
     cx.querySelector('.yt-f').onclick=function(){o.fechou=k;fecha();};
     document.body.appendChild(cx);
-    function toca(){if(S!==s||s.foi)return;s.foi=Date.now();var pos=(hora()-quando)/1000;if(!som.muted)s.p.unMute();s.p.loadVideoById({videoId:y.id,startSeconds:pos>2?Math.floor(pos):0});}
-    /* o aparelho não deixou o vídeo começar com som: segue mudo, no tempo certo, e pede um toque. A transmissão continua soando */
-    function preso(){
-      if(S!==s||s.preso||s.soa||!s.foi)return;s.preso=Date.now();bt.hidden=false;cx.classList.add('toque');
-      if(s.p.getPlayerState()!==1){s.p.mute();s.p.playVideo();}
+    function toca(){if(S!==s||s.foi)return;s.foi=Date.now();var pos=(hora()-quando)/1000;s.p.mute();s.p.loadVideoById({videoId:y.id,startSeconds:pos>2?Math.floor(pos):0});if(DEDO)dica();} /* começa mudo, que todo celular aceita, e o som é ligado logo que anda: assim não dependemos do mudo próprio do YouTube, que a página não enxerga */
+    /* mostra o botão. barrou = o aparelho recusou o som: segue mudo, no tempo certo, até um toque. A transmissão continua soando.
+       Só tira o som quando o aparelho recusou mesmo: durante o comercial o YouTube também diz que o vídeo "não começou" (29/12/2026: ficava mudo depois do comercial) */
+    function dica(){if(s.tocou||s.preso)return;bt.textContent='Sem som? Toque aqui';bt.hidden=false;cx.classList.add('toque');}
+    function preso(barrou){
+      if(S!==s||s.soa||!s.foi)return;bt.textContent='Toque aqui para ouvir o louvor';
+      if(!s.preso){s.preso=Date.now();bt.hidden=false;cx.classList.add('toque');}
+      if(barrou&&!s.barrou){s.barrou=true;s.p.mute();s.p.playVideo();}
     }
-    bt.onclick=function(){
-      if(S!==s||!s.p)return;var falta=(hora()-quando)/1000-(s.p.getCurrentTime()||0);if(Math.abs(falta)>4)s.p.seekTo(Math.max(0,(hora()-quando)/1000),true);
-      s.p.unMute();s.p.setVolume(100);s.p.playVideo();
+    bt.onclick=solta;
+    function solta(){
+      if(S!==s||!s.p||!s.foi)return;s.barrou=false;s.tocou=true;s.ult=Date.now();if(s.mudo)s.mudo=false;if(!o.tocando)som.muted=false;var foi=s.p.getCurrentTime()||0,falta=(hora()-quando)/1000-foi;if(foi>.5&&Math.abs(falta)>45)s.p.seekTo(Math.max(0,(hora()-quando)/1000),true);
+      s.p.mute();s.p.unMute();s.p.setVolume(100);s.p.playVideo();if(s.soa){bt.hidden=true;cx.classList.remove('toque');}
       setTimeout(function(){if(S===s&&!s.soa)bt.textContent='Agora toque no vídeo';},1800); /* iPhone: o toque tem de ser no próprio vídeo */
-    };
+    }
+    /* um toque em qualquer lugar da página também solta o som */
+    s.dedo=function(e){if(!s.tocou&&(DEDO||s.preso)&&!cx.contains(e.target)&&!(e.target.closest&&e.target.closest('#radio-card button,#radio-card input')))solta();};document.addEventListener('click',s.dedo,true);
     tocador(cx.querySelector('.yt-v div'),y.id,{
       estado:function(n){if(S===s&&s.foi&&n===0)fecha();},
-      preso:function(){preso();},
+      preso:function(){preso(true);},
       erro:function(){if(S===s)fecha();}
     }).then(function(p){
       if(S!==s){try{p.destroy();}catch(e){}return;}
@@ -78,14 +84,17 @@ var OBPCYt=(function(){
       /* o som é sempre de um só: do vídeo quando ele toca à vista e com som, senão da transmissão */
       s.bat=setInterval(function(){
         if(!s.foi)return;
-        var anda=p.getPlayerState()===1&&!document.hidden,quieto=o.tocando?s.mudo:som.muted,sim=anda&&(quieto||!p.isMuted());
+        var est=p.getPlayerState(),anda=est===1&&!document.hidden,ja=Date.now(),quieto=o.tocando?s.mudo:som.muted,sim=anda&&(quieto||!p.isMuted());
         s.soa=sim;
+        /* o vídeo anda mudo sem ninguém ter pedido (acontece depois do comercial): liga o som sozinho. Se o aparelho não deixar, ele pausa: aí volta mudo e o botão pede o toque */
+        if(anda&&!sim&&!s.barrou&&(s.tenta||0)<4&&ja-(s.ult||0)>1500&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)){s.tenta=(s.tenta||0)+1;s.ult=ja;p.unMute();p.setVolume(100);}
+        else if(est===2&&s.ult&&ja-s.ult<1500)preso(true);
         if(sim){
-          if(!o.tocando){o.tocando=true;s.mudo=som.muted;s.preso=0;bt.hidden=true;cx.classList.remove('toque');}
+          if(!o.tocando){o.tocando=true;s.mudo=som.muted;s.preso=0;if(DEDO&&!s.tocou)dica();else{bt.hidden=true;cx.classList.remove('toque');}}
           som.muted=true;if(s.mudo){if(!p.isMuted())p.mute();}else p.setVolume(Math.round(som.volume*100));
         }else{
           if(o.tocando){o.tocando=false;som.muted=!!s.mudo;}
-          if(!document.hidden&&Date.now()-s.foi>3500&&p.getPlayerState()!==3)preso();
+          if(!document.hidden&&ja-s.foi>(anda?5000:9000)&&(anda||est!==3||ja-s.foi>20000))preso();
         }
       },400);
     }).catch(function(){if(S===s)fecha();});
