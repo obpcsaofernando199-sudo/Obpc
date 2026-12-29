@@ -1106,14 +1106,28 @@ Acesse a qualquer hora, do seu celular"></textarea>
   <h2>&#128251; R&#225;dio da igreja</h2>
   <p id="rad-nuvem" class="rdx-avn" role="status" hidden></p>
   <div class="rdx-mesa" id="rad-mesa">
-    <div class="pg-ent"><button class="btn bs" id="pg-abre" onclick="pgAbre(!document.getElementById('aba-rad').classList.contains('prog'))">Abrir o Programa ao vivo</button><time id="pg-hora" class="pg-so"></time></div>
-    <div class="pg-cab pg-so"><label><span>Nome do programa</span><input id="pg-nome" maxlength="60" placeholder="Ex.: Manh&#227; com Deus" onchange="pgMudaNome()"></label><label><span>Apresentador</span><input id="pg-quem" maxlength="40" placeholder="Ex.: Pastor S&#233;rgio" onchange="pgMudaNome()"></label></div>
+    <div class="pg-ent"><button class="btn bs" id="pg-abre" onclick="pgAbre(!document.getElementById('aba-rad').classList.contains('prog'))">Abrir a mesa de est&#250;dio</button><time id="pg-hora" class="pg-so"></time></div>
+    <div class="ms-md pg-so" role="group" aria-label="O que vai fazer"><button data-m="vivo" aria-pressed="true" onclick="msModo('vivo')"><b>Ao vivo</b><small>Sai na r&#225;dio</small></button><button data-m="gravar" aria-pressed="false" onclick="msModo('gravar')"><b>Gravar</b><small>N&#227;o vai ao ar</small></button></div>
+    <details class="ms pg-so" data-s="programa" open><summary><img src="icones/real/radio.webp" alt="" width="40" height="40" loading="lazy"><b>Programa</b><small id="pr-n"></small></summary>
+    <div class="pr-cx">
+      <div class="pg-cab"><label><span>Programa</span><select id="pr-qual" onchange="prEscolhe(this.value)"></select></label><label><span>Nome do programa</span><input id="pg-nome" maxlength="60" placeholder="Ex.: Manh&#227; com Deus" onchange="pgMudaNome()"></label><label><span>Apresentador</span><input id="pg-quem" maxlength="40" placeholder="Ex.: Pastor S&#233;rgio" onchange="pgMudaNome()"></label><label><span>Fundo do programa</span><select id="pr-fundo" onchange="_pg.fundo=this.value;pgGuarda()"><option value="">Sem fundo</option><option value="mensagem">Mensagem</option><option value="oracao">Ora&#231;&#227;o</option><option value="devocional">Devocional</option><option value="leitura">Leitura b&#237;blica</option><option value="patrocinio">Patroc&#237;nio</option></select></label></div>
+      <div class="pg-bt"><button class="btn bs" onclick="prGuarda()">Guardar programa</button><button class="btn bs" id="pr-exclui" onclick="prExclui()" hidden>Excluir programa</button></div>
+      <div class="pg-bt" id="pr-tem" hidden><button class="btn bs" id="pr-toca" onclick="prToca()">Tocar a vinheta do programa</button><button class="btn bs" id="pr-ouve" onclick="prOuve()">Ouvir aqui</button><button class="btn bs" onclick="_prTroca=true;prTela()">Trocar a vinheta</button><label class="ms-ck"><input type="checkbox" id="pr-auto" onchange="prAuto(this.checked)"><span>Tocar sozinha ao entrar no ar</span></label></div>
+      <div class="ms-pp" id="pr-faz" hidden><h4>Vinheta com o nome do programa</h4><label><span>O que a vinheta diz</span><textarea id="pr-txt" rows="3" maxlength="260"></textarea></label>
+        <div class="pg-bt" id="pr-loc"><label class="ms-vz"><span>Voz</span><select id="pr-voz"><option value="Charon">Homem</option><option value="Leda">Mulher</option></select></label><button class="btn bs" id="pr-cria" onclick="prLocutor()">Fazer com voz de locutor</button></div>
+        <div class="pg-bt" id="pr-pronta" hidden><button class="btn bs" id="pr-ouve2" onclick="prOuve()">Ouvir de novo</button><button class="btn bs" id="pr-gostei" onclick="prGostei()">Gostei, guardar</button></div>
+        <div class="pg-bt"><button class="btn bs" onclick="prMinhaVoz()">Gravar com a minha voz</button><button class="btn bs" id="pr-desiste" onclick="_prTroca=false;_prNovo=null;prTela()" hidden>Ficar com a que j&#225; tem</button></div>
+        <details id="pr-liga"><summary>Ligar a voz de locutor (gr&#225;tis)</summary><p>Cole a chave do Google, de um projeto sem cobran&#231;a. Ela fica guardada s&#243; neste navegador. S&#227;o no m&#225;ximo 8 vozes por dia.</p><input id="pr-chave" type="password" autocomplete="off" aria-label="Chave da voz de locutor"><button class="btn bs" onclick="prChave()">Ligar a voz</button></details></div>
+      <audio id="pr-som" preload="none"></audio>
+    </div>
+    </details>
     <div class="rdx-visor">
       <div class="rdx-v1"><span class="rdx-lamp"><b>TOCANDO</b></span><span id="rad-qual"></span><time id="rad-relogio"></time></div>
       <div id="rad-noar"></div>
       <div class="rdx-pos"><i id="rad-pos"></i></div>
       <div id="rad-prox"></div>
     </div>
+    <details class="ms" data-s="vinhetas" open><summary><img src="icones/real/sino.webp" alt="" width="40" height="40" loading="lazy"><b>Vinhetas e hora certa</b></summary>
     <div class="rdx-ja" role="group" aria-label="Comandos que valem na hora no site">
       <button class="btn bs" onclick="radHoraJa(false)">Hora certa</button>
       <button class="btn bs" onclick="radHoraJa(true)">Hora e tempo</button>
@@ -1121,22 +1135,40 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <label><span>Playlist no ar</span><select id="rad-so" onchange="radSo(this.value==='-1'?null:_radSoNomes[+this.value])"></select></label>
     </div>
     <div class="rdx-vin" role="group" aria-label="Vinhetas que saem na hora na r&#225;dio"><b>Vinhetas: um toque e sai na r&#225;dio</b><div id="rad-vin"></div></div>
+    </details>
     <div class="rdx-mic">
       <button class="rdx-red on" id="rad-fora" onclick="radSai()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span>FORA DO AR</span></button>
-      <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status"></div></div>
+      <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="gv-est" id="gv-est"></div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div class="ms-lv pg-so" id="ms-lv" aria-label="Altura da sua voz"><i>Baixo</i><i>Bom</i><i>Alto demais</i></div><div id="rad-vivo-st" class="rdx-st" role="status"></div></div>
       <button class="rdx-red" id="rad-vivo" onclick="radVivo()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span id="rad-vivo-t">NO AR</span></button>
+    </div>
+    <div class="gv-cx" id="gv-cx">
+      <div id="gv-lei" class="ms-pp" hidden><b></b><div class="pg-bt"><button class="btn bs" onclick="_gvPara=0;if(_gv)_gv.para=0;gvLe()">N&#227;o &#233; vinheta, gravar outra coisa</button></div></div>
+      <div class="gv-bt"><button class="gv-r" id="gv-grava" onclick="gvGrava()"><i></i><span>GRAVAR</span></button><button class="gv-p" id="gv-pausa" onclick="gvPausa()" hidden><i></i><span>PAUSAR</span></button><button class="gv-s" id="gv-para" onclick="gvPara()" hidden><i></i><span>PARAR</span></button></div>
+      <div class="ms-pp" id="gv-ed" hidden>
+        <canvas id="gv-onda" tabindex="0" role="slider" aria-label="Ponto da grava&#231;&#227;o" aria-valuemin="0"></canvas>
+        <div class="gv-tp"><span id="gv-ponto"></span><b id="gv-tam"></b></div>
+        <div class="pg-bt"><button class="btn bs" id="gv-ouve" onclick="gvOuve()">Ouvir</button><button class="btn bs" onclick="gvRefaz()">Refazer</button></div>
+        <h4>Cortar</h4><p>Toque no desenho para marcar o ponto (risco vermelho).</p>
+        <div class="pg-bt"><button class="btn bs" onclick="gvAntes()">Come&#231;ar neste ponto</button><button class="btn bs" onclick="gvDepois()">Terminar neste ponto</button><button class="btn bs" onclick="gvPontas()">Tirar o sil&#234;ncio das pontas</button><button class="btn bs" id="gv-volta" onclick="gvVolta()" hidden>Desfazer os cortes</button></div>
+        <label><span>T&#237;tulo</span><input id="gv-nome" maxlength="80" onchange="gvTitulo()"></label>
+        <div class="pg-bt"><button class="btn bs gv-ok" id="gv-guarda" onclick="gvGuarda()">Guardar em Minhas grava&#231;&#245;es</button></div>
+      </div><audio id="gv-som" preload="none"></audio>
     </div>
     <div class="pg-so pg-dica" id="pg-dica">Clique em NO AR para come&#231;ar. Os louvores j&#225; podem ser escolhidos antes.</div>
     <div class="pg-so pg-ja" id="pg-ja" hidden>
       <div class="pg-v"><b id="pg-toca"></b><span id="pg-falta"></span><i><i id="pg-anda"></i></i></div>
       <div class="pg-m"><button class="btn bs" id="pg-mic" onclick="pgMic()"><i></i><span>Microfone aberto</span></button><small id="pg-mic-d"></small><button class="btn bd" id="pg-para" onclick="pgPara()">Parar o som</button></div>
     </div>
-    <div class="pg-so pg-2">
-      <section class="pg-nt"><h4>Pedidos dos ouvintes <small id="pg-ped-n"></small></h4><div id="pg-ped"></div></section>
+    <details class="ms pg-so" data-s="roteiro" open><summary><img src="icones/real/lapis.webp" alt="" width="40" height="40" loading="lazy"><b>Roteiro</b><small>Leia em letra grande</small></summary>
+      <div class="ms-pp" id="rt-esc"><textarea id="pg-notas" rows="7" aria-label="Roteiro e anota&#231;&#245;es" placeholder="Escreva ou cole aqui o que vai falar: avisos, vers&#237;culos, nomes para orar. S&#243; voc&#234; v&#234;." oninput="pgMuda()"></textarea><div class="pg-bt"><button class="btn bs" onclick="rtLe(true)">Ler em letra grande</button></div></div>
+      <div id="rt-le" hidden><div id="rt-cx" tabindex="0"><div id="rt-txt"></div></div><div class="pg-bt"><button class="btn bs" id="rt-rola" onclick="rtRola()">Rolar sozinho</button><label class="ms-vz"><span>Velocidade</span><select id="rt-v" onchange="rtVel(this.value)"><option value="devagar">Devagar</option><option value="normal">Normal</option><option value="rapido">R&#225;pido</option></select></label><button class="btn bs" onclick="rtLetra(-1)" aria-label="Letra menor">A menor</button><button class="btn bs" onclick="rtLetra(1)" aria-label="Letra maior">A maior</button><button class="btn bs" onclick="rtComeco()">Voltar ao come&#231;o</button><button class="btn bs" onclick="rtLe(false)">Editar o texto</button></div></div>
+    </details>
+    <details class="ms pg-so" data-s="louvores" open><summary><img src="icones/real/harpa.webp" alt="" width="40" height="40" loading="lazy"><b>Louvores</b><small id="pg-fila-n"></small></summary>
+    <div class="pg-2">
       <section><h4>Procurar louvor</h4>
         <input id="pg-busca" type="search" placeholder="Nome do louvor ou do cantor" aria-label="Procurar um louvor nas playlists" oninput="pgProcura(this.value)">
         <div id="pg-achou"></div>
-        <div class="pg-ytb"><b>Do YouTube</b><button class="btn bs" onclick="pgYtBusca()">Procurar no YouTube</button>
+        <div class="pg-ytb ms-vivo"><b>Do YouTube</b><button class="btn bs" onclick="pgYtBusca()">Procurar no YouTube</button>
           <button class="btn bs" onclick="pgYtCola()">Colar o link</button>
           <div id="pg-yt-achou"></div><input id="pg-yt-link" placeholder="O link do v&#237;deo aparece aqui" aria-label="Link do v&#237;deo do YouTube" oninput="pgYtLink(this.value)">
           <div id="pg-yt" hidden><div id="pg-yt-v" class="pg-ytv"></div></div>
@@ -1148,24 +1180,32 @@ Acesse a qualquer hora, do seu celular"></textarea>
         </div></section>
       <section><h4>Pr&#243;ximos louvores</h4>
         <label class="pg-seg"><input type="checkbox" id="pg-seguida" onchange="pgMuda()"><span>Tocar um atr&#225;s do outro</span></label>
-        <div id="pg-fila"></div></section>
-      <section class="pg-nt"><h4>Minhas anota&#231;&#245;es</h4><textarea id="pg-notas" rows="4" aria-label="Minhas anota&#231;&#245;es" placeholder="Avisos, vers&#237;culos, nomes para orar. S&#243; voc&#234; v&#234;." oninput="pgMuda()"></textarea></section>
-    </div>
+        <div id="pg-fila"></div></section></div>
+    </details>
+    <details class="ms pg-so ms-vivo" data-s="pedidos" open><summary><img src="icones/real/email.webp" alt="" width="40" height="40" loading="lazy"><b>Pedidos dos ouvintes</b><small id="pg-ped-n"></small></summary>
+    <div class="pg-2"><section class="pg-nt"><div id="pg-ped"></div></section></div>
+    </details>
+    <div id="ms-grv" class="pg-so"></div>
     <div class="rdx-ouv" id="rad-ouv" role="group" aria-label="O que foi ao ar" hidden><b>O que foi ao ar</b>
       <div><select id="rad-ouv-qual" aria-label="Qual locu&#231;&#227;o" onchange="radOuvPara()"></select><button class="btn bs" id="rad-ouv-bt" onclick="radOuvToca()">Ouvir</button><button class="btn bs" id="rad-ouv-poe" onclick="radOuvPoe()">Guardar em Minhas grava&#231;&#245;es</button></div>
       <audio id="rad-ouv-som" controls hidden></audio>
     </div>
+    <details class="ms" data-s="fundo" open><summary><img src="icones/real/harpa.webp" alt="" width="40" height="40" loading="lazy"><b>Fundo musical e efeitos</b></summary>
     <div class="rdx-fun" role="group" aria-label="Fundo musical da locu&#231;&#227;o"><b>Fundo musical</b>
-      <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
+      <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="oracao" aria-pressed="false" onclick="radFundo('oracao')"><i></i>Ora&#231;&#227;o</button><button class="btn bs" data-f="devocional" aria-pressed="false" onclick="radFundo('devocional')"><i></i>Devocional</button><button class="btn bs" data-f="leitura" aria-pressed="false" onclick="radFundo('leitura')"><i></i>Leitura b&#237;blica</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
       <label class="rdx-fvol"><span>Volume do fundo</span><select id="rad-fvol" onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label>
       <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo e os louvores no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
     </div>
+      <div class="ms-ef pg-so" role="group" aria-label="Efeitos"><b>Efeitos</b><div><button class="btn bs" onclick="msEfeito('abertura')">Abertura</button><button class="btn bs" onclick="msEfeito('passagem')">Passagem</button><button class="btn bs" onclick="msEfeito('sino')">Sino</button><button class="btn bs" onclick="msEfeito('palmas')">Palmas</button><button class="btn bs" onclick="msEfeito('fim')">Encerramento</button></div></div>
+    </details>
+    <details class="ms" data-s="mic" open><summary><img src="icones/real/microfone.webp" alt="" width="40" height="40" loading="lazy"><b>Microfone</b><small id="ms-mic-n"></small></summary>
     <div class="rdx-ja rdx-aj">
       <label><span>Microfone</span><select id="rad-mic" onchange="radMicMuda()"></select></label>
       <label><span>Som da voz</span><select id="rad-filtro" onchange="radMicMuda()"><option value="radialista">Radialista</option><option value="natural">Natural</option></select></label>
       <button class="btn bs" id="rad-testa" onclick="radTesta()">Testar microfone</button><audio id="rad-teste-som" preload="none"></audio>
     </div>
     <p id="rad-mic-uso" class="rdx-uso" role="status"></p>
+    </details>
   </div>
   <div class="card">
     <h3 class="rdx-h">Enviar louvores, palavras, vinhetas e an&#250;ncios</h3>
@@ -4322,15 +4362,16 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=116">
+<link rel="stylesheet" href="radio-painel.css?v=117">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=6"></script>
 <script src="radio-propria.js?v=16"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=15"></script>
-<script src="radio-painel.js?v=31"></script>
+<script src="radio-aovivo.js?v=16"></script>
+<script src="radio-painel.js?v=32"></script>
 <script src="radio-youtube.js?v=2"></script>
-<script src="radio-programa.js?v=4"></script>
+<script src="radio-programa.js?v=5"></script>
+<script src="radio-mesa.js?v=1"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>
