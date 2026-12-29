@@ -1135,10 +1135,6 @@ Acesse a qualquer hora, do seu celular"></textarea>
     </div>
     <p id="rad-mic-uso" class="rdx-uso" role="status"></p>
   </div>
-  <div class="card" id="rad-pasta-grv">
-    <h3 class="rdx-h">Minhas grava&#231;&#245;es</h3>
-    <div id="rad-grvs"></div><audio id="rad-grv-som" preload="none"></audio>
-  </div>
   <div class="card">
     <h3 class="rdx-h">Enviar louvores, palavras, vinhetas e an&#250;ncios</h3>
     <div class="rad-bts rdx-so-pc" style="margin-bottom:.8rem"><button class="btn bs" id="rad-tudo-bt" style="font-size:1.15rem;padding:.9rem 1.4rem" onclick="document.getElementById('rad-tudo').click()">Enviar todas de uma vez</button></div>
@@ -1173,6 +1169,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
   </div>
   <div class="card">
     <h3 class="rdx-h">Playlists <small id="rad-total"></small></h3>
+    <div id="rad-falta" class="rdx-falta" hidden><span><b></b> As que faltam ficam sem som at&#233; serem enviadas de novo.</span><button class="btn bs rdx-so-pc" onclick="document.getElementById('rad-tudo').click()">Enviar todas de uma vez</button></div>
     <p class="rdx-nota">O bot&#227;o de tocar p&#245;e na r&#225;dio do site na hora. O painel fica mudo.</p>
     <div class="rad-bts rdx-nvb"><button class="btn bs" onclick="radNova(true)">Nova playlist</button></div>
     <div id="rad-nv" class="rdx-rev" style="display:none">
@@ -1182,7 +1179,10 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="rad-bts"><button class="btn bs" id="rad-nv-ok" onclick="radNvCria()">Criar playlist</button><button class="btn bs" onclick="radNvDoPc()">Escolher do computador</button><button class="btn bd" onclick="radNova(false)">Cancelar</button></div>
     </div>
     <input id="rad-busca" type="search" placeholder="Procurar um louvor" aria-label="Procurar um louvor" oninput="radProcura(this.value)">
+    <section class="rdx-lista rdx-grvp" id="rad-pasta-grv"><div class="rdx-cab"><button class="rdx-tit" id="rad-grv-tit" aria-expanded="false" onclick="radGrvAbre()"><b>Minhas grava&#231;&#245;es</b><small id="rad-grv-qt"></small></button><button class="btn bs bsm rdx-abre" id="rad-grv-ab" onclick="radGrvAbre()">Abrir a pasta</button></div>
+      <div id="rad-grvs" hidden></div><audio id="rad-grv-som" preload="none"></audio></section>
     <div id="lista-rad"></div>
+    <div id="rad-desfaz" class="rdx-desf" role="status" hidden><span></span><button class="btn bs">Desfazer</button></div>
   </div>
 </div>
 <!-- fica por cima de qualquer aba do painel enquanto o ao vivo estiver ligado -->
@@ -4270,13 +4270,13 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=112">
+<link rel="stylesheet" href="radio-painel.css?v=113">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=5"></script>
-<script src="radio-propria.js?v=15"></script>
+<script src="radio-propria.js?v=16"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=13"></script>
-<script src="radio-painel.js?v=29"></script>
+<script src="radio-painel.js?v=30"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
