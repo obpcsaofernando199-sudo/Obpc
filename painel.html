@@ -1132,15 +1132,19 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="pg-m"><button class="btn bs" id="pg-mic" onclick="pgMic()"><i></i><span>Microfone aberto</span></button><small id="pg-mic-d"></small><button class="btn bd" id="pg-para" onclick="pgPara()">Parar o som</button></div>
     </div>
     <div class="pg-so pg-2">
-      <section><h4>Pedido de louvor</h4>
+      <section class="pg-nt"><h4>Pedidos dos ouvintes <small id="pg-ped-n"></small></h4><div id="pg-ped"></div></section>
+      <section><h4>Procurar louvor</h4>
         <input id="pg-busca" type="search" placeholder="Nome do louvor ou do cantor" aria-label="Procurar um louvor nas playlists" oninput="pgProcura(this.value)">
         <div id="pg-achou"></div>
         <div class="pg-ytb"><b>Do YouTube</b><button class="btn bs" onclick="pgYtBusca()">Procurar no YouTube</button>
-          <input id="pg-yt-link" placeholder="Cole aqui o link do v&#237;deo" aria-label="Link do v&#237;deo do YouTube" oninput="pgYtLink(this.value)">
+          <button class="btn bs" onclick="pgYtCola()">Colar o link</button>
+          <div id="pg-yt-achou"></div><input id="pg-yt-link" placeholder="O link do v&#237;deo aparece aqui" aria-label="Link do v&#237;deo do YouTube" oninput="pgYtLink(this.value)">
           <div id="pg-yt" hidden><div id="pg-yt-v" class="pg-ytv"></div></div>
           <p id="pg-yt-st" role="status"></p>
           <div id="pg-yt-ok" hidden><div class="pg-cp"><label><span>Nome que aparece na r&#225;dio</span><input id="pg-yt-nome" maxlength="90"></label><label><span>Pedido de (se quiser)</span><input id="pg-yt-de" maxlength="40"></label></div>
             <div class="pg-bt"><button class="btn bs" id="pg-yt-ja" onclick="pgYtPoe(true)">Tocar agora</button><button class="btn bs" onclick="pgYtPoe()">P&#244;r nos pr&#243;ximos</button></div></div>
+          <div id="pg-fav"></div>
+          <details id="pg-yt-liga"><summary>Ligar a busca aqui dentro (gr&#225;tis)</summary><p>Cole a chave do Google. Ela fica guardada s&#243; neste navegador.</p><input id="pg-yt-chave" type="password" autocomplete="off" aria-label="Chave da busca do YouTube"><button class="btn bs" onclick="pgYtChave()">Ligar a busca</button></details>
         </div></section>
       <section><h4>Pr&#243;ximos louvores</h4>
         <label class="pg-seg"><input type="checkbox" id="pg-seguida" onchange="pgMuda()"><span>Tocar um atr&#225;s do outro</span></label>
@@ -4318,7 +4322,7 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=115">
+<link rel="stylesheet" href="radio-painel.css?v=116">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=6"></script>
 <script src="radio-propria.js?v=16"></script>
@@ -4326,7 +4330,7 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-aovivo.js?v=15"></script>
 <script src="radio-painel.js?v=31"></script>
 <script src="radio-youtube.js?v=2"></script>
-<script src="radio-programa.js?v=3"></script>
+<script src="radio-programa.js?v=4"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>

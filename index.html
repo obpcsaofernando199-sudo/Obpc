@@ -563,6 +563,13 @@ footer li a{display:inline-flex;align-items:center}
 #yt-radio .yt-t{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px;color:#fff1d6;font-weight:700;font-size:1.05rem}#yt-radio .yt-t span{min-width:0;overflow-wrap:anywhere}
 #yt-radio .yt-t button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#e9c27a;color:#2a1708;font:inherit;cursor:pointer}
 #yt-radio .yt-v{width:100%;aspect-ratio:16/9;min-height:200px;background:#000}#yt-radio iframe{display:block;width:100%;height:100%;border:0}
+/* pedir louvor */
+.ped-abre{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:52px;padding:0 1.2rem;border:0;border-radius:9px;background:linear-gradient(#ffe6ae,#e2ad4e);color:#2a1708;font:700 1.15rem var(--ftec,sans-serif);box-shadow:inset 0 1px 0 #fff6dd,0 0 0 2px #3a2208,0 4px 8px rgba(0,0,0,.45);cursor:pointer}.ped-abre svg{width:30px;height:30px}
+.janela-txt.ped{max-width:560px;margin:0 auto}.ped label{display:block;margin-bottom:.9rem;font-weight:700;font-size:1.05rem}
+.ped input{display:block;width:100%;box-sizing:border-box;min-height:50px;margin-top:.3rem;padding:0 .8rem;border:2px solid #8a6a3a;border-radius:8px;background:#fffdf6;color:#2a1708;font-size:1.1rem}
+#ped-ach{display:grid;gap:.4rem;margin:-.4rem 0 .9rem}#ped-ach:empty{display:none}#ped-ach button{min-height:46px;padding:.4rem .8rem;border:1px solid #8a6a3a;border-radius:8px;background:#fff3d6;color:#2a1708;font-size:1.02rem;text-align:left;cursor:pointer}
+#ped-st{min-height:1.4em;margin:0 0 .6rem;font-weight:700}#ped-st.ruim{color:#a3210f}
+.ped-b{display:flex;flex-wrap:wrap;gap:.8rem}.ped-b button{flex:1 1 150px;min-height:52px;border:0;border-radius:9px;background:linear-gradient(#ffe6ae,#e2ad4e);color:#2a1708;font-size:1.1rem;font-weight:700;box-shadow:0 0 0 2px #3a2208;cursor:pointer}.ped-b #ped-x{background:#efe3c8}
 </style>
 <style id="midia-charme">
 /* ── 23/11/2026: fotos inteiras, vídeo em moldura dourada e podcast que toca de verdade ── */
@@ -784,6 +791,7 @@ footer li a{display:inline-flex;align-items:center}
         </div>
         <div class="pl-celvol">Volume: use os botões do lado do celular</div><div class="pl-vol"><svg class="ic3d vol ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/volume.webp" width="24" height="24"/></svg><div class="pl-trilho"><input type="range" id="radio-vol" min="0" max="1" step="0.05" value="1" aria-label="Volume"><i aria-hidden="true"></i></div><b id="pl-vn">10</b></div>
         <button class="bt-sh" onclick="compartilhar('radio:ao-vivo')"><svg viewBox="0 0 24 24"><use href="#ic-sh"/></svg><span>Compartilhar</span></button>
+        <button type="button" class="ped-abre" onclick="OBPCPedidos.abre()"><svg viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/microfone.webp" width="24" height="24"/></svg>Pedir louvor</button>
       </div>
       <p class="pl-diag" id="pl-diag" hidden></p>
       <a class="pl-fora" hidden href="https://stream2.svrdedicado.org/8006/stream" target="_blank" rel="noopener">Não tocou? Toque aqui para ouvir em outra janela</a>
@@ -2279,7 +2287,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=10"></script>
+<script src="radio-casa.js?v=11"></script>
+<script src="radio-pedidos.js?v=1"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
 (function(){
