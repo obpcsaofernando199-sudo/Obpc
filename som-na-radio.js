@@ -1,5 +1,5 @@
 /* SOM DOS VÍDEOS NA RÁDIO (29/12/2026, pedido do Pastor): a Palavra do Pastor, o culto do Estúdio e o que vai para a TV também tocam na rádio.
-   Tira só o som do vídeo, no próprio aparelho, acerta o volume, põe a vinheta do culto na frente (no mesmo arquivo, para nunca se separarem)
+   Tira só o som do vídeo, no próprio aparelho, acerta o volume, põe a vinheta do culto na frente e a despedida no fim (no mesmo arquivo, para nunca se separarem)
    e guarda em MP3 leve na nuvem. O vídeo pode sair do site em 48 h: o som fica.
    Entra em radio_lista como gravação (aparece em "Minhas gravações" do painel): off:1 fora da programação, off:0 na programação.
    O campo "de" diz de onde veio, para nunca entrar duas vezes. As regras do que toca continuam em radio-propria.js.
@@ -8,6 +8,7 @@
   'use strict';
   var BANCO='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc/radio_lista.json';
   var VINHETAS=['radio-musicas/vinheta-culto-homem.mp3?v=1','radio-musicas/vinheta-culto-mulher.mp3?v=1'];
+  var SAIDAS=['radio-musicas/vinheta-culto-fim-homem.mp3?v=1','radio-musicas/vinheta-culto-fim-mulher.mp3?v=1'];
   var MAX={culto:600,palavra:2700}; /* segundos: mais que isso não cabe na memória do celular */
   var ALVO=.13,TETO=.8; /* volume da fala (perto de -16 LUFS, igual às vinhetas) e o pico máximo */
   function abre(buf,taxa){
@@ -71,8 +72,9 @@
     }
     if(!sons.length)return null;
     if(culto){
-      var r=await fetch(VINHETAS[Math.floor(Date.now()/864e5)%2]);if(!r.ok)throw new Error('a vinheta não abriu'); /* um dia voz de homem, outro de mulher */
-      sons.unshift(await abre(await r.arrayBuffer(),taxa));
+      var dia=Math.floor(Date.now()/864e5)%2,pega=async function(u){var r=await fetch(u);if(!r.ok)throw new Error('a vinheta não abriu');return abre(await r.arrayBuffer(),taxa);}; /* um dia voz de homem, outro de mulher */
+      bordas(sons[sons.length-1],taxa,0,3); /* o culto vai sumindo antes da despedida */
+      sons.unshift(await pega(VINHETAS[dia]));sons.push(await pega(SAIDAS[dia]));
     }
     var t=0;sons.forEach(function(x){t+=x.length;});
     var b=await mp3(sons,taxa,culto?64:48),dur=t/taxa;

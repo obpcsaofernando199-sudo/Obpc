@@ -2,10 +2,11 @@
    Ordem: tira o ronco grave, abaixa o ruído da sala entre as frases, acerta o volume sozinho,
    dá corpo, calor e brilho, amacia o S, segura os picos (compressor) e deixa na altura das músicas (limitador).
    O fundo musical entra depois de tratar a voz: baixa sozinho quando ele fala e volta nas pausas.
-   Usado por radio-aovivo.js. filtro = 'radialista' ou 'natural' (só ronco, volume e picos). */
+   Usado por radio-aovivo.js. filtro = 'radialista', 'natural' (só ronco, volume e picos)
+   ou 'culto' (como o natural, mas sem abaixar o som entre as frases: louvor não tem pausa e a igreja inteira precisa aparecer). */
 class Estudio{
   constructor(taxa,filtro){
-    this.t=taxa;this.radio=filtro!=='natural';
+    this.t=taxa;this.culto=filtro==='culto';this.radio=filtro!=='natural'&&!this.culto;
     var f=[this.filtroDe('grave',75,.7),this.filtroDe('grave',75,.7)];
     if(this.radio)f.push(this.filtroDe('sino',120,.8,4),this.filtroDe('sino',340,.9,-3.5),this.filtroDe('sino',1500,.8,2),this.filtroDe('sino',3400,.8,4.5),this.filtroDe('agudo',8500,.7,4));
     this.entrada=f.slice(0,2);this.tom=f.slice(2);
@@ -34,20 +35,20 @@ class Estudio{
     /* chão = ruído da sala: desce depressa e sobe devagar */
     var fecha=this.mudo||this.mv<.5; /* microfone fechado: não aprende com o som da sala */
     if(!fecha)this.chao=Math.max(2e-5,r<this.chao?this.chao+(r-this.chao)*Math.min(1,seg*8):this.chao*Math.pow(10,seg*2.5/20));
-    var fala=!fecha&&r>this.chao*2.8&&r>.0004; /* microfone de USB pode chegar bem baixo */
+    var fala=!fecha&&(this.culto?r>.0008:r>this.chao*2.8&&r>.0004); /* microfone de USB pode chegar bem baixo */
     if(fala){
       this.alto=this.alto?this.alto+(r*r-this.alto)*Math.min(1,seg/1.2):r*r;
       /* microfone fraco e sala quieta: pode aumentar até 40 vezes; com ruído na sala, no máximo 16 */
-      this.tf+=seg;var teto=Math.max(16,Math.min(40,.008/this.chao)),alvo=Math.min(teto,Math.max(.25,.09/Math.sqrt(this.alto))),v=alvo<this.ganho||this.tf<1.5?8:1.5; /* baixa rápido, sobe devagar; nas primeiras palavras acerta logo */
+      this.tf+=seg;var teto=this.culto?16:Math.max(16,Math.min(40,.008/this.chao)),alvo=Math.min(teto,Math.max(.25,.09/Math.sqrt(this.alto))),v=alvo<this.ganho||this.tf<1.5?8:this.culto?.35:1.5; /* baixa rápido, sobe devagar; nas primeiras palavras acerta logo */
       this.ganho+=(alvo-this.ganho)*Math.min(1,seg*v);
     }
     /* entre as frases o ruído cai até 12 dB, sem cortar o começo da palavra */
-    var abre=r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
+    var abre=this.culto||r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
     /* fundo: this.vol é o volume durante a fala (.35 deixa uns 13 dB abaixo da voz, aprovado pelo Pastor); nas pausas sobe, depois de 1 s */
     this.falou=fala?0:this.falou+seg;
     var f0=this.fundo,f1=this.fundo=f0+((this.falou<1?this.vol:Math.min(1.5,this.vol*3.57))-f0)*Math.min(1,seg*(this.falou<1?9:1.6));
     /* louvor: acerta a altura devagar; abaixa quando ele fala por cima; o fundo musical espera calado */
-    var mv0=this.mv,mv1=this.mv=mv0+((this.mudo?0:1)-mv0)*Math.min(1,seg*25),fv0=this.fv,fv1=this.fv=fv0+((this.toca?0:1)-fv0)*Math.min(1,seg*(this.toca?6:1.5)),l0=0,l1=0;
+    var mv0=this.mv,mv1=this.mv=mv0+((this.mudo?0:1)-mv0)*Math.min(1,seg*(this.mvel||25)),fv0=this.fv,fv1=this.fv=fv0+((this.toca?0:1)-fv0)*Math.min(1,seg*(this.toca?6:1.5)),l0=0,l1=0;
     if(l){
       for(s=0,i=0;i<n;i++)s+=l[i]*l[i];s/=n;if(s>1e-6){this.lr+=(s-this.lr)*Math.min(1,seg/3);this.la+=(Math.min(2,Math.max(.35,.15/Math.sqrt(this.lr)))-this.la)*Math.min(1,seg*.5);}
       var g0=this.lg,g1=this.lg=g0+((!fecha&&this.falou<1?.3:1)-g0)*Math.min(1,seg*(this.falou<1?9:1.6));l0=g0*this.la;l1=g1*this.la;

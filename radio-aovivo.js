@@ -18,8 +18,9 @@
 
   /* ---------- microfone ---------- */
   /* sem o filtro de ligação do navegador (eco e volume automático), que deixa a voz com som de telefone */
+  /* culto: também sem o corte de ruído, que engole o louvor e a igreja cantando */
   function abreMic(){
-    var q={echoCancellation:false,noiseSuppression:true,autoGainControl:false,channelCount:{ideal:1}};
+    var q={echoCancellation:false,noiseSuppression:ajuste.filtro!=='culto',autoGainControl:false,channelCount:{ideal:1}};
     if(!ajuste.mic)return navigator.mediaDevices.getUserMedia({audio:q});
     return navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:ajuste.mic}},q)}).catch(function(e){
       if(e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError'))return navigator.mediaDevices.getUserMedia({audio:q}); /* foi desplugado: usa o padrão */
@@ -72,8 +73,8 @@
     if(!m){x.a.pause();return;}
     m.no.port.postMessage({toca:false});x.g.gain.setTargetAtTime(0,m.ctx.currentTime,.12);setTimeout(function(){x.a.pause();x.a.removeAttribute('src');try{x.g.disconnect();}catch(e){}},700);
   }
-  /* fecha e abre o microfone sem sair do ar */
-  function mudo(sim){var m=F&&F.m;if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim});}}
+  /* fecha e abre o microfone sem sair do ar. devagar: o som vai sumindo, em uns 3 s (culto ao vivo) */
+  function mudo(sim,devagar){var m=F&&F.m;if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim,mvel:devagar?1.4:25});}}
 
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
   async function microfone(ctx,kbps,cb){
@@ -81,7 +82,7 @@
     m.para=function(){m.vivo=false;try{m.mic.getTracks().forEach(function(t){t.onended=null;t.stop();});}catch(e){}try{m.w.terminate();}catch(e){}try{ctx.close();}catch(e){}};
     try{
       m.mic=await abreMic();
-      await ctx.audioWorklet.addModule('radio-estudio.js?v=5'); /* voz de radialista */
+      await ctx.audioWorklet.addModule('radio-estudio.js?v=6'); /* voz de radialista */
       m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};

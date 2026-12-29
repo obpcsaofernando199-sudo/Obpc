@@ -87,6 +87,16 @@ box-shadow:0 5px 0 var(--e),0 14px 20px -10px rgba(0,0,0,.45);transition:transfo
 .tag.ok{background:#DDF3E4;color:var(--ok)}.tag.pend{background:#FFF0C7;color:#8A5A00}.tag.err{background:#FBE0DC;color:var(--erro)}
 .limpe-ok{margin:0;padding:10px 12px;border-radius:12px;background:#E8F5EE;border:1px solid #A9D9BE;color:var(--verde);font-weight:700;font-size:14px;line-height:1.4}
 
+/* culto ao vivo na rádio */
+.viv-abre{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;justify-content:flex-start}
+.viv-abre img{width:46px;height:46px;flex:none}.viv-abre b{display:block;font-size:19px;line-height:1.2}.viv-abre small{display:block;font-size:14px;font-weight:500;line-height:1.3;margin-top:2px}
+.viv-sinal{display:inline-block;min-width:200px;margin-bottom:10px;padding:9px 18px;border-radius:6px;font:800 21px/1.2 var(--sans);letter-spacing:.06em;background:#2a1608;color:#9a8468;box-shadow:inset 0 2px 7px #000,0 0 0 2px #c79a40}
+.viv-sinal.liga,.viv-sinal.vinheta,.viv-sinal.saindo{color:#ffc65c;text-shadow:0 0 9px rgba(255,170,50,.8)}
+.viv-sinal.ar{background:radial-gradient(circle at 50% 30%,#ff6a55,#c0150a 70%);color:#fff;text-shadow:0 1px 2px #600}
+.viv-bt{width:100%;min-height:84px;border:0;border-radius:12px;cursor:pointer;font:800 24px/1.2 var(--sans);letter-spacing:.03em;color:#fff;background:linear-gradient(#2fae5b,#0f6b33);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -5px 9px rgba(0,40,10,.5),0 0 0 3px #c79a40,0 8px 12px rgba(0,0,0,.5)}
+.viv-bt.para{background:linear-gradient(#ee4a37,#a30f06);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -5px 9px rgba(70,0,0,.5),0 0 0 3px #c79a40,0 8px 12px rgba(0,0,0,.5)}
+.viv-bt:active{transform:translateY(2px)}.viv-bt:disabled{filter:grayscale(.9) brightness(.8);cursor:not-allowed}
+
 /* gravação */
 .visor{position:relative;background:#000;border-radius:22px;overflow:hidden;aspect-ratio:9/12;max-height:46vh;width:100%;border:4px solid var(--ouro);box-shadow:0 14px 26px -12px rgba(0,0,0,.6)}
 .visor video{width:100%;height:100%;object-fit:cover;background:#000}
@@ -199,6 +209,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
     <div class="aviso cap amar" id="nuvem-parada" aria-live="polite" hidden>⚠️ A nuvem dos vídeos está parada. <b>Fotos</b> vão para o site normalmente. <b>Vídeos e áudios</b> ficam guardados neste celular e sobem sozinhos quando ela voltar.</div>
     <div class="aviso cap amar" id="nuvem-voltou" aria-live="polite" hidden>✅ A nuvem voltou. Há gravações guardadas neste celular.<button type="button" class="btn pri" id="b-nuvem-voltou" style="display:block;width:100%;margin-top:10px">Enviar agora</button></div>
     <div class="aviso cap" id="cap" aria-live="polite" hidden></div><!-- só aparece quando o site está quase cheio -->
+    <button class="btn pri viv-abre" id="b-vivo"><img src="icones/real/microfone.webp" alt="" aria-hidden="true"><span><b>Culto ao vivo na rádio</b><small>quem ouve a rádio escuta o culto na hora</small></span></button>
     <div class="grid4">
       <button class="big" data-ir="culto"><span class="i"><img src="icones/real/camera.webp" alt="" aria-hidden="true"></span><b>Culto</b><small>vídeo curto</small><span class="vai">Momentos do culto · TV</span></button>
       <button class="big" data-ir="foto"><span class="i"><img src="icones/real/fotos.webp" alt="" aria-hidden="true"></span><b>Fotos</b><small>do momento</small><span class="vai">Fotos · Galeria</span></button>
@@ -247,6 +258,23 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
     <p class="note" id="rec-dica" style="text-align:center;font-size:15px"></p>
     <div class="aviso">Deixe a tela ligada nesta página enquanto grava.</div>
     <label class="btn" id="nativo-wrap" hidden>Usar a câmera do celular<input type="file" id="f-nativo" accept="video/*" capture style="display:none"></label>
+  </div>
+
+  <!-- culto ao vivo na rádio (culto-ao-vivo.js) -->
+  <div id="tela-vivo" class="stack" hidden>
+    <div class="row" style="align-items:center">
+      <button class="btn" id="viv-voltar" style="flex:0 0 auto">← Voltar</button>
+      <h2 style="flex:1;margin:0">Culto ao vivo na rádio</h2>
+    </div>
+    <div class="audio">
+      <div class="viv-sinal fora" id="viv-sinal" role="status">FORA DO AR</div>
+      <div class="tempo" id="viv-t">00:00</div>
+      <div class="nivel" id="viv-nivel" aria-hidden="true"></div>
+    </div>
+    <button type="button" class="viv-bt" id="viv-bt" disabled>ENTRAR AO VIVO</button>
+    <button type="button" class="btn" id="viv-mais" hidden>Continuar mais 15 minutos</button>
+    <div class="aviso" id="viv-st" role="status">Conferindo…</div>
+    <p class="note">Primeiro toca a vinheta. Depois a rádio passa o som do culto. Ao parar, o som baixa e entra a despedida. Deixe o celular perto da caixa de som, com a tela acesa e nesta página.</p>
   </div>
 
   <!-- fotos -->
@@ -358,9 +386,9 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
 
-<script src="nuvem.js?v=5"></script>
+<script src="nuvem.js?v=6"></script>
 <script src="envio-midia.js?v=4"></script>
-<script src="som-na-radio.js?v=1"></script>
+<script src="som-na-radio.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -468,12 +496,14 @@ function desenhaQuem(){
   var bq=$('#b-quem');bq.hidden=!quem;
   if(quem)bq.innerHTML='<i>'+esc(quem.charAt(0))+'</i>Oi, '+esc(quem)+'! <small>trocar</small>';
 }
-$('#b-quem').onclick=function(){if(rec&&rec.estado!=='parado')return;trocando=true;aba('gravar');desenhaQuem()};
+$('#b-quem').onclick=function(){if(rec&&rec.estado!=='parado'||noArAgora())return;trocando=true;aba('gravar');desenhaQuem()};
 desenhaQuem();
 var telaAtual='inicio';
 
 /* ---------- abas ---------- */
 function aba(n){
+  if(noArAgora()&&n!=='gravar'){toast('O culto está no ar. Toque em PARAR antes de sair desta tela.');return}
+  if(telaAtual==='vivo'&&!noArAgora())tela('inicio');
   if(n!=='gravar'&&telaAtual==='rec'&&!(rec&&rec.estado!=='parado')){cancelaContagem();tentaMidia++;fechaCamera();tela('inicio')}
   ['gravar','minhas','instalar','pastor'].forEach(function(a){$('#aba-'+a).hidden=a!==n});
   $$('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.aba===n)});
@@ -485,7 +515,10 @@ $$('nav button').forEach(function(b){b.onclick=function(){if(rec&&rec.estado!=='
 /* ---------- navegação interna do Gravar ---------- */
 var modo='culto';
 var enviando=false; /* true enquanto algo está subindo para o site: a tela cheia cobre tudo e nada novo pode ser gravado */
-function tela(n){telaAtual=n;['inicio','rec','foto'].forEach(function(t){$('#tela-'+t).hidden=t!==n})}
+function tela(n){telaAtual=n;['inicio','rec','foto','vivo'].forEach(function(t){$('#tela-'+t).hidden=t!==n})}
+$('#b-vivo').onclick=function(){if(!quem){toast('Toque primeiro no seu nome.');$('#card-quem').hidden=false;$('#card-quem').scrollIntoView({block:'center',behavior:'smooth'});return}tela('vivo');window.scrollTo(0,0);OBPCCultoVivo.abre()};
+$('#viv-voltar').onclick=function(){tela('inicio')};
+function noArAgora(){return !!(window.OBPCCultoVivo&&OBPCCultoVivo.noAr())}
 $$('[data-ir]').forEach(function(b){b.onclick=function(){
   if(!quem){toast('Toque primeiro no seu nome.');$('#card-quem').hidden=false;$('#card-quem').scrollIntoView({block:'center',behavior:'smooth'});return}
   modo=b.dataset.ir;
@@ -1079,7 +1112,7 @@ function publicar(it,onp){
    Entra desligado: quem põe no ar é o Pastor, no painel. Se falhar, tenta de novo sozinho. Nunca pede senha. */
 var somIndo=false;
 function somDosCultos(){
-  if(somIndo||rec||enviando||!window.OBPCSomRadio||!OBPCEnvio.temSenha()||!navigator.onLine)return;
+  if(somIndo||rec||enviando||noArAgora()||!window.OBPCSomRadio||!OBPCEnvio.temSenha()||!navigator.onLine)return;
   somIndo=true;
   allItens().then(function(l){
     var it=l.filter(function(i){return i.som==='falta'&&i.blob&&i.siteOk})[0];if(!it)return false;
@@ -1409,6 +1442,10 @@ window.addEventListener('online',function(){atualizaCap();limpaSite()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaCap();limpaSite()}});
 })();
 </script>
+<script src="radio-musicas/lista.js?v=8"></script>
+<script src="radio-propria.js?v=16"></script>
+<script src="radio-aovivo.js?v=15"></script>
+<script src="culto-ao-vivo.js?v=1"></script>
 <script src="versao.js"></script>
 <script src="icones-linha.js?v=3" defer></script>
 <script src="painel-real.js?v=1" defer></script>
