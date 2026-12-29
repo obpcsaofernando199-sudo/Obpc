@@ -58,6 +58,7 @@ var RPROPRIA=(function(){
   }
   function da(){var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'){radioParar();radioMsg('Toque no ▶ para ouvir');}});}
   o.mando=function(){carrega().catch(function(){});};
+  o.louvores=function(){return lista.filter(function(x){return !x.off&&(x.tipo==='musica'||!x.tipo);});};
   o.vivo=function(){return ouvinte.vivo;};
   o.paga=function(){return cfg.paga===true;};
   o.conecta=function(){
