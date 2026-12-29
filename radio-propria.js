@@ -16,16 +16,16 @@
   /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
   /* 29/12/2026: a Cloudinary desativou a conta da igreja e nenhuma música de lá abre. Enquanto ela não responder, essas não entram na programação
      (e o painel deixa enviar de novo, para a nuvem nova). Se a conta voltar, elas voltam sozinhas. */
-  var semCld=false,vistoCld=0,CLD=/^https?:\/\/res\.cloudinary\.com\//;
+  var semCld=false,vistoCld=0,vendo=null,CLD=/^https?:\/\/res\.cloudinary\.com\//;
   function morta(u){return semCld&&CLD.test(u||'');}
   function confereNuvem(v){
+    if(vendo)return vendo; /* já está perguntando: quem chegou agora espera a mesma resposta */
     var l=lista(v).filter(function(x){return CLD.test(x.url);});
     if(!l.length||Date.now()-vistoCld<5*60000)return Promise.resolve(false);
     vistoCld=Date.now();var ab=new AbortController(),t=setTimeout(function(){ab.abort();},6000);
-    return fetch(l[0].url,{signal:ab.signal,cache:'no-store'}).then(function(r){
-      if(r.status!==401){ab.abort();return false;}
-      return r.text().then(function(x){return /is disabled/.test(x);});
-    }).catch(function(){vistoCld=0;return semCld;}).then(function(x){clearTimeout(t);var mudou=x!==semCld;semCld=x;return mudou;});
+    return vendo=fetch(l[0].url,{signal:ab.signal,cache:'no-store'}).then(function(r){
+      ab.abort();return r.status===401; /* conta desativada. O texto do erro às vezes vem vazio: não depender dele */
+    }).catch(function(){vistoCld=0;return semCld;}).then(function(x){vendo=null;clearTimeout(t);var mudou=x!==semCld;semCld=x;return mudou;});
   }
   function muda(x){return morta(x.url)||!x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
   /* só as playlists ligadas */
