@@ -62,6 +62,8 @@
   }
   function minha(u){return String(u||'').indexOf(URLN+'/')===0;}
   async function apaga(urls){urls=urls.filter(minha);if(!urls.length)return [];var s=await senha();return (await manda('apaga',{},JSON.stringify({urls:urls}),s)).resultado;}
-  var eu=g.OBPCNuvem={ligada:false,pronta:pronta,envia:envia,apaga:apaga,minha:minha};
+  var eu=g.OBPCNuvem={ligada:false,pronta:pronta,envia:envia,apaga:apaga,minha:minha,
+    /* confere a senha da equipe (pede, se este aparelho ainda não tem). Falha se a pessoa desistir */
+    entra:async function(){for(;;){if(await confere(await senha()))return true;guarda('');}}};
   pronta().then(function(x){var c=new URLSearchParams(location.search).get('nuvem');if(x&&c)cria(c);});
 })(window);
