@@ -1,3 +1,23 @@
+/* LIMPADOR DE RUÍDO: tira ventilador, rua e som da sala, inclusive por baixo da fala. Pedido do Pastor, 29/12/2026.
+   radio-ruido.wasm = RNNoise (Xiph.Org, licença BSD), do pacote @jitsi/rnnoise-wasm 0.2.1 (Apache 2.0). Roda neste aparelho, grátis.
+   Trabalha em quadros de 480 amostras; sai 960 amostras depois (uns 20 ms). forte: 0 = desligado, .95 = deixa só um fio do som da sala. */
+class Limpador{
+  constructor(bytes,forte){
+    var x,eu=this;this.x=x=new WebAssembly.Instance(new WebAssembly.Module(bytes),{a:{a:function(){return 0;},b:function(d,s,n){new Uint8Array(eu.x.c.buffer).copyWithin(d,s,s+n);}}}).exports;
+    x.d();this.s=x.f(0);this.p=x.g(1920);this.e=new Float32Array(480);this.a=new Float32Array(480);this.o=new Float32Array(480);this.i=0;this.forte=forte;this.f=forte;this.voz=0;
+  }
+  /* limpa no próprio lugar; ganho = quanto o estúdio está aumentando este microfone (o limpador precisa ouvir a voz em altura normal) */
+  passa(m,ganho){
+    for(var k=0;k<m.length;k++){
+      var v=m[k];m[k]=this.o[this.i];this.e[this.i++]=v;
+      if(this.i===480){
+        this.i=0;var g=Math.max(.5,Math.min(40,ganho))*32768,h=new Float32Array(this.x.c.buffer,this.p,480),j;for(j=0;j<480;j++)h[j]=this.e[j]*g;
+        this.voz=this.x.j(this.s,this.p,this.p);h=new Float32Array(this.x.c.buffer,this.p,480);
+        for(j=0;j<480;j++){this.f+=(this.forte-this.f)*.0005;this.o[j]=h[j]/g*this.f+this.a[j]*(1-this.f);this.a[j]=this.e[j];} /* o limpador devolve o quadro anterior: o som original espera junto */
+      }
+    }
+  }
+}
 /* VOZ DE RADIALISTA: trata o som do microfone enquanto fala ou grava (roda dentro do navegador, sem servidor).
    Ordem: tira o ronco grave, abaixa o ruído da sala entre as frases, acerta o volume sozinho,
    dá corpo, calor e brilho, amacia o S, segura os picos (compressor) e deixa na altura das músicas (limitador).
@@ -35,7 +55,8 @@ class Estudio{
     /* chão = ruído da sala: desce depressa e sobe devagar */
     var fecha=this.mudo||this.mv<.5; /* microfone fechado: não aprende com o som da sala */
     if(!fecha)this.chao=Math.max(2e-5,r<this.chao?this.chao+(r-this.chao)*Math.min(1,seg*8):this.chao*Math.pow(10,seg*2.5/20));
-    var fala=!fecha&&(this.culto?r>.0008:r>this.chao*2.8&&r>.0004); /* microfone de USB pode chegar bem baixo */
+    if(this.voz!==undefined)this.quieto=this.voz>.25?0:(this.quieto||0)+seg; /* o limpador diz se é gente falando: barulho sozinho não mexe no volume */
+    var fala=!fecha&&!(this.quieto>.4)&&(this.culto?r>.0008:r>this.chao*2.8&&r>.0004); /* microfone de USB pode chegar bem baixo */
     if(fala){
       this.alto=this.alto?this.alto+(r*r-this.alto)*Math.min(1,seg/1.2):r*r;
       /* microfone fraco e sala quieta: pode aumentar até 40 vezes; com ruído na sala, no máximo 16 */
@@ -86,7 +107,8 @@ class Estudio{
   }
 }
 if(typeof registerProcessor==='function')registerProcessor('voz',class extends AudioWorkletProcessor{
-  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;if(o.processorOptions.sep)f.sep=true;if(o.processorOptions.mudo){f.mudo=true;f.mv=0;}this.port.onmessage=function(e){for(var k in e.data)f[k]=e.data[k];};f.seco=new Float32Array(128);f.som=new Float32Array(128);this.b=new Float32Array(4608);this.v=new Float32Array(4608);this.f2=new Float32Array(4608);this.r=0;this.n=0;this.p=0;this.q=0;}
+  constructor(o){super();var f=this.f=new Estudio(sampleRate,o.processorOptions.filtro);f.vol=f.fundo=o.processorOptions.vol;if(o.processorOptions.sep)f.sep=true;if(o.processorOptions.mudo){f.mudo=true;f.mv=0;}var eu=this;this.port.onmessage=function(e){for(var k in e.data)if(k==='ruido'){if(eu.l)eu.l.forte=e.data[k];}else f[k]=e.data[k];};this.hp=[f.filtroDe('grave',75,.7),f.filtroDe('grave',75,.7)];if(o.processorOptions.limpa)try{this.l=new Limpador(o.processorOptions.limpa,o.processorOptions.ruido);}catch(x){this.port.postMessage({semLimpa:String(x)});}
+    f.seco=new Float32Array(128);f.som=new Float32Array(128);this.b=new Float32Array(4608);this.v=new Float32Array(4608);this.f2=new Float32Array(4608);this.r=0;this.n=0;this.p=0;this.q=0;}
   process(e,s){
     var c=e[0][0];if(!c)return true;
     var m=new Float32Array(c.length),k=e[0].length,i,j;for(j=0;j<k;j++)for(i=0;i<m.length;i++)m[i]+=e[0][j][i]/k;
@@ -95,7 +117,9 @@ if(typeof registerProcessor==='function')registerProcessor('voz',class extends A
     for(i=0;i<m.length;i++){var ab=Math.abs(m[i]);if(ab>this.p)this.p=ab;if(ab>=.985)this.q++;} /* como o microfone entrega, sem tratar; q = amostras no teto: já chegou estourado do computador */
     if(m.length!==this.f.seco.length){this.f.seco=new Float32Array(m.length);this.f.som=new Float32Array(m.length);}
     if(!this.n)this.sep=this.f.sep; /* só muda no começo de um pedaço */
-    this.f.trata(m,mu,lo);this.r+=this.f.r*this.f.r*m.length;if(mu&&lo)for(i=0;i<mu.length;i++)mu[i]+=lo[i];else mu=mu||lo;if(mu&&s[0])for(j=0;j<s[0].length;j++)s[0][j].set(mu);
+    for(i=0;i<m.length;i++){var hv=this.f.passa(this.hp,m[i]);this.r+=hv*hv;} /* força antes de limpar: é ela que mostra sala barulhenta e fone vazando */
+    if(this.l){this.l.passa(m,this.f.ganho);this.f.voz=this.l.forte?this.l.voz:undefined;if(!this.l.forte)this.f.quieto=0;}
+    this.f.trata(m,mu,lo);if(mu&&lo)for(i=0;i<mu.length;i++)mu[i]+=lo[i];else mu=mu||lo;if(mu&&s[0])for(j=0;j<s[0].length;j++)s[0][j].set(mu);
     for(i=0;i<m.length;i++){this.v[this.n]=this.f.sep?this.f.seco[i]:0;this.f2[this.n]=this.f.sep?this.f.som[i]:0;this.b[this.n++]=m[i];if(this.n===4608){this.port.postMessage({som:this.b.slice(),seco:this.sep?this.v.slice():null,fundo:this.sep?this.f2.slice():null,bruto:this.p,teto:this.q,forca:Math.sqrt(this.r/4608),ganho:this.f.ganho});this.n=0;this.p=0;this.r=0;this.q=0;}}
     return true;
   }
