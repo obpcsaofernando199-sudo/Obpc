@@ -16,7 +16,7 @@ function msTela(){
   pgE('pg-dica').textContent=g?'Clique em GRAVAR para começar. Nada vai para a rádio.':'Clique em NO AR para começar. Os louvores já podem ser escolhidos antes.';gvTela();
 }
 /* ---- partes que abrem e fecham: lembra como ele deixou ---- */
-var _msAb={fundo:1,programa:_pg.prog?0:1};try{Object.assign(_msAb,JSON.parse(radLembra('partes')||'{}'));}catch(e){}
+var _msAb={devocional:1,fundo:1,programa:_pg.prog?0:1};try{Object.assign(_msAb,JSON.parse(radLembra('partes')||'{}'));}catch(e){}
 function msPartes(sim){ /* sim = mesa aberta; no painel comum tudo aparece, sem os títulos */
   document.querySelectorAll('#rad-mesa details.ms').forEach(function(d){d.open=sim?!!_msAb[d.dataset.s]:true;});
   var p=pgE('rad-pasta-grv'),o=pgE('ms-grv');
@@ -34,7 +34,7 @@ function msEfeito(n){
 
 /* ---- gravar ----
    _gv = {blob, picos (altura do som a cada 4608 amostras, 4 quadros do MP3), taxa, a, b (corte, em picos), ts, nome} */
-var _gv=null,_gvEst='',_gvPara=0,_gvPos=0,GV_P=4608; /* _gvEst: '' | 'liga' | 'grava' | 'pausa' | 'fim' (acabando) */
+var _gvDv=0,_gv=null,_gvEst='',_gvPara=0,_gvPos=0,GV_P=4608; /* _gvEst: '' | 'liga' | 'grava' | 'pausa' | 'fim' (acabando) */
 function gvSeg(n){return _gv?n*GV_P/_gv.taxa:0;}
 function gvTela(){
   var e=_gvEst,on=e==='grava'||e==='pausa',tem=!!_gv&&!e;
@@ -51,11 +51,11 @@ function gvGrava(){
   if(_radTeste){showToast('Espere o teste do microfone acabar.');return;}
   gvCala();radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
   var antes=_gv,ult=0;_gvEst='liga';_dbEnvios++;gvTela();radSt('');prFundo();
-  function solta(){pgQuer(null);_dbEnvios--;radMicMostra('');radNivel(0);msVoz();radFundo('');pgSaiu();}
+  function solta(){dvSaiu();pgQuer(null);_dbEnvios--;radMicMostra('');radNivel(0);msVoz();radFundo('');pgSaiu();}
   OBPCAoVivo.gravar(function(s){
     if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
     if(s.fim){solta();gvAcabou(antes,s);return;}
-    if(_gvEst==='liga'){_gvEst='grava';gvTela();pgQuerVai();}
+    if(_gvEst==='liga'){_gvEst='grava';gvTela();if(!dvLigou())pgQuerVai();}
     pgBate();if(s.mic)radMicMostra(s.mic);
     pgE('rad-cron').textContent=radCron(s.seg+(antes?gvSeg(antes.b-antes.a):0));radNivel(s.pausada?0:s.nivel);msVoz(s.pausada?undefined:s.agora);
     if(s.seg>5&&(s.bruto||0)<.003&&!ult){ult=1;radSt('Não estou ouvindo a sua voz. Confira o microfone.');}else if(ult&&s.bruto>=.003){ult=0;radSt('');}
@@ -66,7 +66,8 @@ function gvPausa(){
 }
 function gvPara(){if(_gvEst!=='grava'&&_gvEst!=='pausa')return;_gvEst='fim';gvTela();OBPCAoVivo.pararGravacao();}
 async function gvAcabou(antes,s){
-  var n={blob:s.blob,picos:s.picos,taxa:s.taxa,a:0,b:s.picos.length,ts:Date.now(),nome:_gvPara&&prAcha(_gvPara)?'Vinheta '+prAcha(_gvPara).nome:gvNome(),para:_gvPara};
+  var n={blob:s.blob,picos:s.picos,taxa:s.taxa,a:0,b:s.picos.length,ts:Date.now(),dv:_gvDv,nome:_gvDv?dvNome():_gvPara&&prAcha(_gvPara)?'Vinheta '+prAcha(_gvPara).nome:gvNome(),para:_gvPara};
+  _gvDv=0;
   try{
     if(antes){
       if(s.taxa!==antes.taxa||!s.picos.length){if(s.picos.length)showToast('O microfone mudou: ficou só a gravação de antes.');n=antes;}
@@ -134,10 +135,10 @@ function gvOuve(){
 function gvRefaz(){if(!confirm('Apagar esta gravação e gravar de novo?'))return;gvCala();gvTiraAqui(_gv.ts);_gv=null;pgE('rad-cron').textContent='00:00';gvTela();gvGrava();}
 async function gvGuarda(){
   var bt=pgE('gv-guarda'),g=_gv;if(!g||bt.disabled)return;gvCala();gvTitulo();
-  var ts=await radGrvGuarda({ts:g.ts,blob:await gvCorta(g),nome:g.nome,tipo:g.para?'vinheta':'gravacao'},bt);bt.textContent='Guardar em Minhas gravações';
+  var ts=await radGrvGuarda({ts:g.ts,blob:await gvCorta(g),nome:g.nome,tipo:g.para?'vinheta':g.dv?'devocional':'gravacao'},bt);bt.textContent='Guardar em Minhas gravações';
   if(!ts)return;
   gvTiraAqui(g.ts);_gv=null;_gvPara=0;pgE('rad-cron').textContent='00:00';gvTela();
-  if(g.para)await prPoeVin(g.para,ts);else showToast('Guardada em Minhas gravações.');
+  if(g.para)await prPoeVin(g.para,ts);else if(!g.dv)showToast('Guardada em Minhas gravações.');
 }
 function gvTitulo(){_gv.nome=radLimpa(pgE('gv-nome').value)||gvNome();gvSalvaAqui();}
 

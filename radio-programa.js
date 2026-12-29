@@ -12,7 +12,7 @@ function pgAbre(sim){
 
 /* ---- o que o ouvinte lê ---- */
 var _pgResto=null; /* vídeo que acabou aqui: o ouvinte está uns segundos atrás e ainda vê o fim */
-function pgVisor(){return {p:_pg.nome,a:_pg.quem,m:_pgJa&&_pgJa.visor||'',yt:_pgJa&&_pgJa.yt||(_pgResto&&Date.now()<_pgResto.ate?_pgResto.yt:null)};}
+function pgVisor(){return _dv?{p:'Devocional',a:'Pastor Sérgio',m:'',yt:null}:{p:_pg.nome,a:_pg.quem,m:_pgJa&&_pgJa.visor||'',yt:_pgJa&&_pgJa.yt||(_pgResto&&Date.now()<_pgResto.ate?_pgResto.yt:null)};}
 var _pgFio=Promise.resolve();
 function pgAvisa(){
   _pgFio=_pgFio.then(function(){
@@ -39,6 +39,7 @@ function pgQuer(x,depois){
 function pgQuerSim(){pgE('pg-quer-ok').disabled=true;pgE('pg-quer-ok').textContent='Ligando o microfone…';if(msGravar())gvGrava();else radVivo();setTimeout(function(){if(_pgQuer&&!OBPCAoVivo.falando()&&_gvEst!=='liga'&&!OBPCAoVivo.gravando())pgQuer(null);},1500);}
 function pgQuerVai(){var q=_pgQuer;if(!q)return false;pgQuer(null);if(!pgToca(q.x))return false;if(q.depois)q.depois();return true;}
 function pgToca(x,depois){
+  if(_dv&&_dv.passo!=='fala'){showToast('Espere o devocional.');return false;}
   if(!OBPCAoVivo.aberto()&&!OBPCAoVivo.falando()&&!_gvEst&&x.url&&!(x.tipo==='youtube'&&msGravar())){pgQuer(x,depois);return false;}
   if(!OBPCAoVivo.aberto()){showToast(OBPCAoVivo.falando()||_gvEst==='liga'?'Espere o microfone abrir.':msGravar()?'Clique em GRAVAR primeiro.':'Clique em NO AR primeiro.');return false;}
   if(_gvEst==='pausa'){showToast('A gravação está em pausa.');return false;}
@@ -65,6 +66,7 @@ function pgFim(segue){
 function pgPara(){_pgResto=null;OBPCAoVivo.paraDeTocar();pgFim(false);}
 function pgSaiu(){_pgResto=null;pgSolta();pgTela();}
 function pgMic(){
+  if(_dv&&_dv.passo!=='fala')return;
   if(_pgJa&&_pgJa.x.tipo==='youtube')return pgPara(); /* no vídeo não dá para falar por cima: volta para a voz */
   OBPCAoVivo.mudo(!_pgMudo);pgBate();}
 
