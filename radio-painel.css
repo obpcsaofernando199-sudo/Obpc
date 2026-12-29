@@ -65,7 +65,7 @@
 /* ── playlists ── */
 #rad-busca{width:100%;margin-bottom:.9rem}
 .rdx-lista{margin-bottom:.7rem;border-radius:7px;background:#fffaf0;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(90,60,20,.55),0 3px 5px rgba(60,35,5,.35)}
-.rdx-cab{display:grid;grid-template-columns:auto minmax(0,1fr) 205px auto;gap:.8rem;align-items:center;padding:.6rem .8rem}
+.rdx-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto 205px auto;gap:.8rem;align-items:center;padding:.6rem .8rem}
 .rdx-lista.off .rdx-tit{opacity:.55}
 #aba-rad .rdx-ch{display:flex;align-items:center;gap:.5rem;min-width:5.2rem;min-height:44px;margin:0;font-weight:700;color:#1f6a24;cursor:pointer}
 #aba-rad .off .rdx-ch{color:#7a3a20}
@@ -171,3 +171,22 @@
 .rdx-gl{display:inline-flex!important;align-items:center;gap:.6rem}
 .rdx-gl i{width:15px;height:15px;border-radius:50%;background:#b3261a;box-shadow:0 0 0 2px #5a1a12}
 .rdx-gl[aria-pressed=true] i{background:#4fd048;box-shadow:0 0 0 2px #14721a,0 0 12px 4px rgba(80,230,80,.8)}
+
+/* pastas: abrir, tirar e pôr de volta */
+.rdx-cab .rdx-abre{grid-column:auto;white-space:nowrap}
+:is(.rdx-grvp,.rdx-tdas) .rdx-cab{grid-template-columns:minmax(0,1fr) auto}
+.rdx-grvp{box-shadow:inset 6px 0 0 #b98a34,inset 0 1px 0 #fff,0 0 0 1px rgba(90,60,20,.55),0 3px 5px rgba(60,35,5,.35)}
+#rad-grvs{padding:0 14px 14px;border-top:1px solid #dcc897}
+.rdx-tdas{margin-top:1.2rem;background:#f1e7d0}
+.rdx-som{display:block;font-weight:700;color:#1f6a24!important}.rdx-som.falta{color:#a3210f!important}
+#aba-rad .mudo .rdx-ch{color:#a3210f}
+.rdx-nm small{display:block;color:#5d4218}
+.pr-adm #aba-rad .rdx-tira{flex:none;margin:0;min-height:44px}
+.rdx-falta{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center;justify-content:space-between;margin:0 0 1rem;padding:.8rem 1rem;border:2px solid #a3210f;border-radius:8px;background:#fff4ec;color:#3a2508;font-size:1.08rem}
+.rdx-falta[hidden],.rdx-desf[hidden]{display:none}.rdx-falta b{color:#a3210f}.pr-adm #aba-rad .rdx-falta .btn{margin:0}
+.rdx-desf{position:fixed;left:50%;bottom:22px;z-index:90;transform:translateX(-50%);display:flex;gap:1rem;align-items:center;width:max-content;max-width:calc(100vw - 28px);box-sizing:border-box;padding:.7rem 1rem;border-radius:10px;background:#2a1708;color:#fff1d6;font-size:1.08rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.rdx-desf span{min-width:0;overflow-wrap:anywhere}.pr-adm #aba-rad .rdx-desf .btn{margin:0;flex:none}
+@media (max-width:760px){.rdx-cab .rdx-abre{grid-column:1/-1}.rdx-tira{margin-left:auto!important}}
+#aba-rad .rdx-ch{min-width:6.4rem}
+.rdx-it{box-sizing:border-box;padding:5px 4px;min-height:62px;contain-intrinsic-size:auto 51px}
+@media (max-width:760px){.rdx-it{content-visibility:visible}}
