@@ -56,10 +56,10 @@ function pgMic(){
 var _pgV=null,_pgVid='',_pgVOk=false,_pgFundo=null;
 function pgYtSt(t,ruim){var e=pgE('pg-yt-st');e.textContent=t;e.classList.toggle('ruim',!!ruim);}
 /* o tocador do painel: um só, serve para conferir o vídeo e para tocar */
-function pgYtTocador(){
+function pgYtTocador(id){
   if(_pgV)return _pgV;
   pgE('pg-yt-v').innerHTML='<div></div>';
-  return _pgV=OBPCYt.tocador(pgE('pg-yt-v').firstChild,'',{
+  return _pgV=OBPCYt.tocador(pgE('pg-yt-v').firstChild,id,{
     estado:function(n,p){
       var j=_pgJa&&_pgJa.x.tipo==='youtube'?_pgJa:null;
       if(!j){if(n===1){p.pauseVideo();}if(n===5||n===1||n===2)pgYtPronto(p);return;}
@@ -80,7 +80,7 @@ function pgYtLink(v){
   if(!id){pgYtSt('Isto não é um link do YouTube. No vídeo, clique em Compartilhar e depois em Copiar.',1);return;}
   if(_pgJa&&_pgJa.x.tipo==='youtube'){pgYtSt('Espere o vídeo que está no ar acabar.',1);return;}
   pgE('pg-yt').hidden=false;pgYtSt('Abrindo o vídeo');_pgVid=id;_pgVOk=false;
-  pgYtTocador().then(function(p){p.mute();p.cueVideoById(id);},function(){});
+  pgYtTocador(id).then(function(p){if(_pgVid!==id||_pgJa&&_pgJa.x.tipo==='youtube')return;p.mute();p.cueVideoById(id);},function(){});
 }
 function pgYtPronto(p){
   if(_pgVOk||!_pgVid)return;_pgVOk=true;var t='';try{t=p.getVideoData().title||'';}catch(e){}
@@ -95,7 +95,7 @@ function pgYtToca(ja){
   pgE('pg-yt').hidden=false;pgE('pg-yt-ok').hidden=true;pgYtSt('No ar para os ouvintes.');
   /* quem não consegue ver o vídeo (celular com a tela apagada) ouve o fundo musical em vez de silêncio */
   _pgFundo=OBPCAoVivo.ajuste.fundo;OBPCAoVivo.fone(false);OBPCAoVivo.fundo(_pgFundo||'mensagem').catch(function(){});
-  pgYtTocador().then(function(p){if(_pgJa!==ja)return;pgYtSom(p);p.loadVideoById(ja.x.vid);ja.p=p;setTimeout(function(){if(_pgJa===ja&&!ja.yt){showToast('O vídeo não começou.');pgFim(false);}},25000);},function(){if(_pgJa===ja)pgFim(false);});
+  pgYtTocador(ja.x.vid).then(function(p){if(_pgJa!==ja)return;pgYtSom(p);p.loadVideoById(ja.x.vid);ja.p=p;setTimeout(function(){if(_pgJa===ja&&!ja.yt){showToast('O vídeo não começou.');pgFim(false);}},25000);},function(){if(_pgJa===ja)pgFim(false);});
 }
 function pgYtFim(){
   if(_pgV)_pgV.then(function(p){if(!_pgJa||_pgJa.x.tipo!=='youtube')p.stopVideo();},function(){});
