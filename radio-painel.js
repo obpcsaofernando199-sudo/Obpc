@@ -538,7 +538,7 @@ function radVivo(){
       if(s.blob)radOuvGuarda(s.blob);
       return;
     }
-    radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);
+    radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);else if(s.seg>5&&(s.bruto||0)<.003)radSt('Não estou ouvindo a sua voz. Confira o microfone.',1);
   }).catch(function(e){solta();radSt(radMicErro(e,'Não deu para entrar: '));});
 }
 /* ---- ouvir depois o que foi ao ar: as 5 últimas locuções ficam só neste aparelho (não vão para a rádio nem para a nuvem) ---- */
@@ -574,6 +574,8 @@ function radFundo(nome){
   OBPCAoVivo.fundo(nome).catch(function(e){radFundo('');radSt('Sem fundo: '+e.message+'.',1);});
 }
 function radFone(sim){radLembra('fone',sim?'1':'0');OBPCAoVivo.fone(sim);}
+function radFundoVol(v){radLembra('fundovol',v);OBPCAoVivo.volume(v);}
+(function(){var v=radLembra('fundovol')||'baixo';document.getElementById('rad-fvol').value=v;OBPCAoVivo.volume(v);})();
 (function(){var e=document.getElementById('rad-fone');e.checked=radLembra('fone')!=='0';OBPCAoVivo.fone(e.checked);})();
 /* ---- microfone: escolher, reconhecer o que foi plugado, testar ---- */
 var _radMics=null;

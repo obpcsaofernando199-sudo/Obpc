@@ -8,7 +8,7 @@
   'use strict';
   var URLB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc_aovivo';
   var SEG=2,GUARDA=30,KBPS=80;
-  var ajuste={mic:'',filtro:'radialista',fundo:'',fone:true}; /* escolhidos no painel */
+  var ajuste={mic:'',filtro:'radialista',fundo:'',fone:true,vol:'baixo'}; /* escolhidos no painel */
   function ler(c){return fetch(URLB+'/'+c+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
   /* a transmissão que vale agora: {id,n,t,fim} ou null. Quem manda é o dono; painel com versão antiga não conhece o dono e fica sem efeito */
   function deId(id){return ler('a/'+id+'/i').then(function(i){return i&&{id:id,n:i.n||0,t:i.t,fim:i.fim};});}
@@ -47,6 +47,8 @@
   }
   function aberto(){return F&&F.m||G&&G.m||null;}
   function fundo(nome){ajuste.fundo=nome;var m=aberto();return m?poeFundo(m):Promise.resolve();}
+  var VOL={baixo:.13,medio:.23,alto:.38}; /* uns 20, 15 e 11 dB abaixo da voz */
+  function volume(v){ajuste.vol=VOL[v]?v:'baixo';var m=aberto();if(m)m.no.port.postMessage({vol:VOL[ajuste.vol]});}
   function fone(sim){ajuste.fone=sim;var m=aberto();if(m)m.fone.gain.value=sim?1:0;}
 
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
@@ -55,11 +57,11 @@
     m.para=function(){m.vivo=false;try{m.mic.getTracks().forEach(function(t){t.onended=null;t.stop();});}catch(e){}try{m.w.terminate();}catch(e){}try{ctx.close();}catch(e){}};
     try{
       m.mic=await abreMic();
-      await ctx.audioWorklet.addModule('radio-estudio.js?v=2'); /* voz de radialista */
+      await ctx.audioWorklet.addModule('radio-estudio.js?v=3'); /* voz de radialista */
       m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
-      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:2,processorOptions:{filtro:ajuste.filtro}});
+      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:2,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol]}});
       no.port.onmessage=function(e){if(!m.vivo||m.pausa)return;var x=e.data.som,p=0;for(var i=0;i<x.length;i+=8)p=Math.max(p,Math.abs(x[i]));m.nivel=p;m.bruto=Math.max(m.bruto||0,e.data.bruto);m.ganho=e.data.ganho;m.amostras=(m.amostras||0)+x.length;m.w.postMessage({e:x});};
       ctx.createMediaStreamSource(m.mic).connect(no);
       m.no=no;m.fone=ctx.createGain();m.fone.gain.value=ajuste.fone?1:0;no.connect(m.fone);m.fone.connect(ctx.destination);
@@ -118,7 +120,7 @@
       var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');},fundo:function(e){if(f.vivo)avisa({semFundo:e.message});}});
       if(!f.vivo)return m.para(); /* mandaram sair enquanto o microfone abria */
       f.m=m;f.ini=Date.now();
-      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,atraso:f.fila.length});},300);
+      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,bruto:m.bruto,atraso:f.fila.length});},300);
     }catch(e){try{ctx.close();}catch(x){}if(!f.vivo)return;fecha(f);insiste({dono:'fora'},function(){return !F;});throw e;}
   }
   /* vale o último painel em que clicaram: se o dono mudou, este se desliga */
@@ -251,5 +253,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,fundo:fundo,fone:fone,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={ajuste:ajuste,fundo:fundo,fone:fone,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
