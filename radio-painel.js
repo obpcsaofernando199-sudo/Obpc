@@ -536,7 +536,7 @@ window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPC
 /* visor: o que está tocando agora na programação */
 /* a nuvem antiga parou: avisa e deixa enviar de novo */
 function radNuvem(){OBPCRadio.confereNuvem(radLista()).then(function(mudou){if(mudou)rndRad();var n=OBPCRadio.semNuvem()?radLista().filter(OBPCRadio.muda).length:0,e=document.getElementById('rad-nuvem');e.hidden=!n;
-  if(n)e.textContent='A nuvem antiga foi desativada e '+n+' arquivos estão sem som. Quando a nuvem nova estiver ligada, envie as mesmas pastas de novo: cada música volta para o seu lugar.';});}
+  if(n)e.textContent='A nuvem antiga foi desativada e '+n+' arquivos estão sem som. A nuvem nova já está ligada: envie as mesmas pastas de novo, e cada música volta para o seu lugar.';});}
 radNuvem();setInterval(radNuvem,5000); /* a consulta de verdade é a cada 5 minutos */
 function radNoAr(l){
   var n=OBPCRadio.noAr(l||radLista(),radCfg(),radMando(),OBPCRadio.hora()),e=document.getElementById('rad-noar');if(!e)return;
