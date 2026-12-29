@@ -1,15 +1,15 @@
-/* O que já vem com a rádio, sem passar pelo painel. Só vinhetas faladas (26/12/2026, voz de computador; curta = relâmpago, 29/12/2026); louvores são só os que a igreja envia. */
+/* O que já vem com a rádio, sem passar pelo painel. Só vinhetas faladas (26/12/2026, voz de computador; curta = relâmpago, 29/12/2026); louvores são só os que a igreja envia. Na fala, nunca a sigla: sempre "Igreja O Brasil para Cristo, do Jardim São Fernando" */
 var OBPC_RADIO_BASE=[
-  {url:'radio-musicas/vinheta-radio-obpc-homem.mp3',nome:'Rádio OBPC, voz de homem',tipo:'vinheta',dur:12.49,ts:1,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/vinheta-radio-igreja-homem.mp3',nome:'Rádio da igreja, voz de homem',tipo:'vinheta',dur:10.71,ts:1,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-cultos-homem.mp3',nome:'Horário dos cultos, voz de homem',tipo:'vinheta',dur:17.11,ts:2,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-endereco-homem.mp3',nome:'Nosso endereço, voz de homem',tipo:'vinheta',dur:15.67,ts:3,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/vinheta-radio-obpc-mulher.mp3',nome:'Rádio OBPC, voz de mulher',tipo:'vinheta',dur:12.04,ts:4,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/vinheta-radio-igreja-mulher.mp3',nome:'Rádio da igreja, voz de mulher',tipo:'vinheta',dur:8.88,ts:4,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-cultos-mulher.mp3',nome:'Horário dos cultos, voz de mulher',tipo:'vinheta',dur:18.42,ts:5,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-endereco-mulher.mp3',nome:'Nosso endereço, voz de mulher',tipo:'vinheta',dur:17.82,ts:6,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/relampago-1-homem.mp3',nome:'Você ouve a Rádio OBPC, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:4.73,ts:7,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/relampago-1-mulher.mp3',nome:'Você ouve a Rádio OBPC, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:4.15,ts:8,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/relampago-2-homem.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:5.04,ts:9,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/relampago-2-mulher.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:5.2,ts:10,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-igreja-1-homem.mp3',nome:'Você ouve a rádio da igreja, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:6.01,ts:7,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-igreja-1-mulher.mp3',nome:'Você ouve a rádio da igreja, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:5.38,ts:8,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-igreja-2-homem.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:6.19,ts:9,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-igreja-2-mulher.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:6.69,ts:10,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/campanha-2027-homem.mp3',nome:'Campanha, horário e endereço, voz de homem',tipo:'vinheta',dur:24.82,ts:11,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/campanha-2027-mulher.mp3',nome:'Campanha, horário e endereço, voz de mulher',tipo:'vinheta',dur:23.54,ts:12,ok:1,lista:'Vinhetas prontas'}
 ];

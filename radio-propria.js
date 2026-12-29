@@ -36,9 +36,9 @@
     var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
     /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
     if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
-    var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas. As antigas dela não dizem o endereço: ficam só na tecla do painel */
+    var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas. As antigas dela (sem o endereço) e a antiga que fala a sigla ficam só na tecla do painel */
     var r=t.filter(function(x){
-      if(/^radio-musicas\/antigas\/.*campanha/.test(x.url)||acabou&&/^radio-musicas\/campanha-2027/.test(x.url))return false;
+      if(/^radio-musicas\/antigas\/.*(campanha|1-radio)/.test(x.url)||acabou&&/^radio-musicas\/campanha-2027/.test(x.url))return false;
       if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
