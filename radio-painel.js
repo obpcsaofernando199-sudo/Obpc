@@ -502,7 +502,7 @@ function radCorta(id){var m=Object.assign({},radMando()),t=OBPCRadio.hora();dele
 window.addEventListener('pagehide',function(){var id=OBPCAoVivo.qual();if(id)try{fetch(FB+'/radio_mando.json',{method:'PUT',body:JSON.stringify(radCorta(id)),keepalive:true});}catch(e){}});
 /* ---- FORA DO AR (esquerda, vermelho) e NO AR (direita, verde): fica aceso o que vale agora.
    Cada botão faz sempre a mesma coisa, então clicar duas vezes não muda nada. Pedido do Pastor, 26/12/2026 ---- */
-var _radFora='',_radOutro='',_radFala=null;
+var _radFora='',_radOutro='';
 function radLuzes(e){ /* 'fora' | 'liga' | 'vivo' */
   document.getElementById('rad-fora').classList.toggle('on',e==='fora');
   var v=document.getElementById('rad-vivo');v.classList.toggle('on',e==='vivo');v.classList.toggle('liga',e==='liga');
@@ -526,7 +526,7 @@ function radVivo(){
   if(OBPCAoVivo.falando())return;
   if(_radTeste){radSt('Espere o teste do microfone acabar.');return;}
   if(radCfg().paga){radSt('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
-  radDescarta();_radFala=null;document.getElementById('rad-fala').hidden=true;
+  radDescarta();radOuvPara();
   function solta(){_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');}
   _dbEnvios++;radLuzes('liga');radSt('Ligando o microfone');
   OBPCAoVivo.falar(function(s){
@@ -535,12 +535,38 @@ function radVivo(){
     if(s.fim){
       if(s.id){_radFora=s.id;DB.s('radio_mando',radCorta(s.id));}
       solta();radSt(s.motivo||'Fora do ar',!s.motivo);
-      if(s.blob){_radFala=s.blob;document.getElementById('rad-fala').hidden=false;}
+      if(s.blob)radOuvGuarda(s.blob);
       return;
     }
     radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);
   }).catch(function(e){solta();radSt(radMicErro(e,'Não deu para entrar: '));});
 }
+/* ---- ouvir depois o que foi ao ar: as 5 últimas locuções ficam só neste aparelho (não vão para a rádio nem para a nuvem) ---- */
+var _radLoc=[],RAD_LOC=5;
+function radLocBanco(f){return new Promise(function(ok,erro){
+  var r=indexedDB.open('obpc_locucoes',1);r.onupgradeneeded=function(){r.result.createObjectStore('l',{keyPath:'ts'});};r.onerror=function(){erro(r.error);};
+  r.onsuccess=function(){var t=r.result.transaction('l','readwrite'),q=f(t.objectStore('l'));t.oncomplete=function(){r.result.close();ok(q&&q.result);};t.onerror=t.onabort=function(){r.result.close();erro(t.error);};};
+});}
+function radOuvGuarda(blob){
+  if(blob.size<20000)return; /* menos de 2 segundos */
+  var x={ts:Date.now(),blob:blob};_radLoc.unshift(x);var fora=_radLoc.splice(RAD_LOC);radOuvLista();
+  radLocBanco(function(b){fora.forEach(function(y){b.delete(y.ts);});b.put(x);}).catch(function(e){console.warn('rádio: a locução fica só até fechar a página',e);});
+}
+function radOuvLista(){
+  document.getElementById('rad-ouv').hidden=!_radLoc.length;
+  document.getElementById('rad-ouv-qual').innerHTML=_radLoc.map(function(x,i){var d=new Date(x.ts);return '<option value="'+i+'">'+(i?'':'Última: ')+d.toLocaleDateString('pt-BR').slice(0,5)+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' ('+radTempo(x.blob.size/10000)+')</option>';}).join(''); /* 80 kbps = 10 mil bytes por segundo */
+  radOuvPara();
+}
+function radOuvPara(){var a=document.getElementById('rad-ouv-som');a.pause();a.hidden=true;if(a._u){URL.revokeObjectURL(a._u);a._u='';a.removeAttribute('src');}document.getElementById('rad-ouv-bt').textContent='Ouvir';}
+/* toca só aqui no painel */
+function radOuvToca(){
+  var a=document.getElementById('rad-ouv-som'),x=_radLoc[+document.getElementById('rad-ouv-qual').value];if(!x)return;
+  if(OBPCAoVivo.falando()){radSt('Saia do ar para ouvir.',1);return;}
+  if(!a.hidden){radOuvPara();return;}
+  a.src=a._u=URL.createObjectURL(x.blob);a.hidden=false;document.getElementById('rad-ouv-bt').textContent='Parar';a.play().catch(function(){});
+}
+function radOuvPoe(){var x=_radLoc[+document.getElementById('rad-ouv-qual').value];if(!x)return;radOuvPara();radDescarta();radOuve(x.blob,'Ao vivo');document.getElementById('rad-grv-cx').scrollIntoView({block:'nearest',behavior:'smooth'});}
+radLocBanco(function(b){return b.getAll();}).then(function(l){_radLoc=_radLoc.concat((l||[]).reverse()).slice(0,RAD_LOC);radOuvLista();}).catch(function(){});
 /* ---- fundo musical da locução: um toque liga, outro desliga; FORA DO AR sempre desliga ---- */
 function radFundo(nome){
   if(nome&&nome===OBPCAoVivo.ajuste.fundo)nome='';
