@@ -197,6 +197,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 
   <div id="tela-inicio" class="stack">
     <div class="aviso cap amar" id="nuvem-parada" aria-live="polite" hidden>⚠️ A nuvem dos vídeos está parada. <b>Fotos</b> vão para o site normalmente. <b>Vídeos e áudios</b> ficam guardados neste celular e sobem sozinhos quando ela voltar.</div>
+    <div class="aviso cap amar" id="nuvem-voltou" aria-live="polite" hidden>✅ A nuvem voltou. Há gravações guardadas neste celular.<button type="button" class="btn pri" id="b-nuvem-voltou" style="display:block;width:100%;margin-top:10px">Enviar agora</button></div>
     <div class="aviso cap" id="cap" aria-live="polite" hidden></div><!-- só aparece quando o site está quase cheio -->
     <div class="grid4">
       <button class="big" data-ir="culto"><span class="i"><img src="icones/real/camera.webp" alt="" aria-hidden="true"></span><b>Culto</b><small>vídeo curto</small><span class="vai">Momentos do culto · TV</span></button>
@@ -357,7 +358,8 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
 
-<script src="envio-midia.js?v=1"></script>
+<script src="nuvem.js?v=1"></script>
+<script src="envio-midia.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -418,14 +420,15 @@ function msgErro(e){return String((e&&e.message)||e||'erro desconhecido').slice(
 function explicaErro(e){
   if(e&&e.nuvem)return MSG_NUVEM;
   var m=msgErro(e);
-  if(/too large|Maximum is|file size/i.test(m))return 'o arquivo é maior do que o Cloudinary aceita (plano gratuito: 100 MB por vídeo).';
-  if(/sem rede|Failed to fetch|NetworkError|Load failed/i.test(m))return 'sem internet, ou internet muito fraca.';
+  if(/too large|Maximum is|file size/i.test(m))return 'o arquivo é maior do que a nuvem aceita.';
+  if(/senha da nuvem/i.test(m))return 'faltou a senha da nuvem. Peça ao Pastor e toque em Tentar de novo.';
+  if(/sem internet|a internet parou|sem rede|Failed to fetch|NetworkError|Load failed/i.test(m))return 'sem internet, ou internet muito fraca.';
   if(/(gravação|leitura) 40[13]/i.test(m))return 'o site recusou a gravação (regras do banco de dados). Avise quem cuida do site.';
   return m;
 }
 window.addEventListener('error',function(ev){logErr('js',ev.error||ev.message)});
 window.addEventListener('unhandledrejection',function(ev){logErr('promessa',ev.reason)});
-function ext(mime){mime=mime||'';if(/mp4/.test(mime))return /^audio/.test(mime)?'m4a':'mp4';if(/webm/.test(mime))return 'webm';if(/ogg/.test(mime))return 'ogg';if(/jpeg|jpg/.test(mime))return 'jpg';if(/png/.test(mime))return 'png';if(/quicktime/.test(mime))return 'mov';return 'bin'}
+function ext(mime){mime=mime||'';if(/mp4/.test(mime))return /^audio/.test(mime)?'m4a':'mp4';if(/webm/.test(mime))return /^audio/.test(mime)?'weba':'webm';if(/ogg/.test(mime))return 'ogg';if(/jpeg|jpg/.test(mime))return 'jpg';if(/png/.test(mime))return 'png';if(/quicktime/.test(mime))return 'mov';return 'bin'}
 
 /* ---------- banco local (IndexedDB) ---------- */
 var _db=null;
@@ -838,7 +841,7 @@ $('#env-btn').onclick=function(){
   }
   var jaNoSite=it.siteOk;
   /* arquivo maior que o limite do Cloudinary: avisa ANTES, em vez de falhar depois de minutos de envio */
-  if(it.blob&&!it.urlCloud&&it.blob.size>CFG.limiteMB*1e6&&!confirm('Este arquivo tem '+mb(it.blob.size)+'. O Cloudinary gratuito só aceita até '+CFG.limiteMB+' MB por vídeo, então o envio provavelmente vai falhar.\n\nEnviar mesmo assim?\n\n(Se cancelar, ele continua guardado no celular. Na aba Minhas, toque em “Salvar no celular” para pegar o arquivo.)')){envEstado('erro','Arquivo grande demais para o site. Ele continua guardado no celular.');return}
+  if(it.blob&&!it.urlCloud&&it.blob.size>CFG.limiteMB*1e6&&!confirm('Este arquivo tem '+mb(it.blob.size)+'. É um arquivo muito grande: o envio demora e pode falhar.\n\nEnviar mesmo assim?\n\n(Se cancelar, ele continua guardado no celular. Na aba Minhas, toque em “Salvar no celular” para pegar o arquivo.)')){envEstado('erro','Arquivo grande demais para o site. Ele continua guardado no celular.');return}
   enviando=true;envEstado('enviando','Verificando…');
   (jaNoSite?Promise.resolve(true):confirmaLimite(LISTA_DE(it),1)).then(function(vai){
     if(!vai){enviando=false;envEstado('erro','Envio cancelado. Continua guardado no celular.');return}
@@ -930,7 +933,12 @@ function desenhaCap(){
 function avisaNuvem(){
   return OBPCEnvio.temVideo().then(function(tem){
     $('#nuvem-parada').hidden=tem;
-    if(tem)mandaEsperando();
+    if(!tem)return;
+    /* nuvem nova sem a senha neste celular: não abre a pergunta sozinha, mostra um botão */
+    return OBPCEnvio.nova().then(function(nova){
+      if(!nova||OBPCEnvio.temSenha()){$('#nuvem-voltou').hidden=true;return mandaEsperando()}
+      return allItens().then(function(l){$('#nuvem-voltou').hidden=!l.some(function(i){return i.espera&&i.blob&&i.status!=='publicado'})});
+    });
   });
 }
 function mandaEsperando(){
@@ -945,6 +953,7 @@ function mandaEsperando(){
     })();
   });
 }
+$('#b-nuvem-voltou').onclick=function(){$('#nuvem-voltou').hidden=true;mandaEsperando()};
 function atualizaCap(){return capacidade().then(desenhaCap,function(){capEstado=null;desenhaCap()})}
 /* Antes de publicar: avisa se vai sobrar gente para fora do site. Resolve true (pode seguir) ou false (cancelou). */
 function confirmaLimite(nome,qtd){
@@ -960,7 +969,8 @@ function confirmaLimite(nome,qtd){
 var ultimaLimpeza=[];
 /* apaga do Cloudinary os arquivos que saíram do site (o Worker só apaga o que não está mais em uso) */
 function apagarCloud(rem){
-  var urls=(rem||[]).map(function(x){return x&&x.url}).filter(Boolean);
+  var urls=[];(rem||[]).forEach(function(x){if(x)[x.url,x.thumb].forEach(function(u){if(u)urls.push(u)})});
+  OBPCEnvio.apaga(urls);urls=urls.filter(function(u){return /res\.cloudinary\.com/.test(u)});
   if(!urls.length||!CFG.apagar)return Promise.resolve();
   return fetch(CFG.apagar,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls:urls})}).catch(function(){});
 }
@@ -1015,19 +1025,20 @@ function fbLista(nome,novo){
   });
 }
 function urlSite(it,u){
-  if(it.tipo==='foto')return u;
+  if(it.tipo==='foto'||!/res\.cloudinary\.com/.test(u))return u; /* a nuvem nova entrega o arquivo como foi gravado */
   if(it.audio)return u.replace('/upload/','/upload/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.mp3');
   if(/\.mp4(\?|$)/i.test(u))return u;
   return u.replace('/video/upload/','/video/upload/f_mp4,vc_h264/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.mp4');
 }
 function imgPrevia(it,u){
   if(it.tipo==='foto')return u.replace('/image/upload/','/image/upload/c_limit,w_1200,q_auto,f_jpg/');
-  if(it.audio)return it.capaUrl||CFG.site+'og-banner.png';
+  if(it.audio||!/res\.cloudinary\.com/.test(u))return it.capaUrl||CFG.site+'og-banner.png';
   return u.replace('/video/upload/','/video/upload/so_2,w_1200,q_auto/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg');
 }
 /* pede já à Cloudinary a versão leve do vídeo que o site usa no fundo (e a foto dele), para ela ficar pronta
    antes de a igreja abrir o site. Tem que ser a mesma receita de fundoLeve() e thumbVideo() do index.html. */
 function aquecerFundo(u){
+  if(!/res\.cloudinary\.com/.test(u))return;
   try{
     var base=u.replace(/\/video\/upload\/(?:[a-z]{1,3}_[^\/]*\/)*/,'/video/upload/');
     fetch(base.replace('/video/upload/','/video/upload/w_640,q_auto:low,ac_none,du_20,vc_h264/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.mp4'),{mode:'no-cors'}).catch(function(){});
@@ -1038,15 +1049,19 @@ function publicar(it,onp){
   return getItem(it.id).then(function(cur){
     it=cur||it;
     var passo=it.urlCloud&&!(it.blob&&OBPCEnvio.fora(it.urlCloud))?Promise.resolve({secure_url:it.urlCloud}):(onp(0,'Enviando… 0%'),enviaNuvem(it.blob,it,function(p){onp(p*0.9,'Enviando… '+Math.round(p*100)+'%')}).catch(function(e){if(e&&e.nuvem&&!it.espera){it.espera=true;return putItem(it).then(function(){throw e})}throw e}));
+    /* vídeo na nuvem nova: a capa sai do próprio celular e vai junto */
     return passo.then(function(j){
+      if(it.tipo==='foto'||it.audio||it.capaUrl||!OBPCEnvio.minha(j.secure_url)||!it.blob)return j;
+      return OBPCEnvio.enviaCapa(it.blob).then(function(c){if(c)it.capaUrl=c;return j});
+    }).then(function(j){
       it.urlCloud=j.secure_url;it.status='enviado';delete it.espera;return putItem(it).then(function(){
         onp(0.92,'Publicando no site…');
         var u=urlSite(it,it.urlCloud),_h=new Date(),dataISO=_h.getFullYear()+'-'+pad(_h.getMonth()+1)+'-'+pad(_h.getDate()); /* dia daqui: antes, depois das 21 h saía com a data de amanhã */
         if(!it.siteOk){it.expira=(CFG.validadeH&&!it.audio)?Date.now()+CFG.validadeH*36e5:0;it.vh=it.audio?0:(CFG.validadeH||0);} /* podcast/entrevista em áudio fica no site (só vídeo e foto somem sozinhos) */ /* hora em que some sozinho do site, da nuvem e do celular */
         var jaPub=it.siteOk?Promise.resolve():(it.tipo==='foto'
           ?fbLista('galeria',{url:u,tp:'img',tit:it.titulo,titulo:it.titulo,ts:Date.now(),data:dataISO,autor:it.quem||'',expira:it.expira||null,vh:it.vh||null})
-          :fbLista('videos',{url:u,titulo:it.titulo,tit:it.titulo,cat:it.tipo==='culto'?'Culto':it.tipo==='podcast'?'Podcast':'Entrevista',plat:'OBPC',desc:it.desc||'',entrevistado:it.ent||'',orig:it.audio?it.urlCloud:'',ts:Date.now(),data:dataISO,autor:it.quem||'',expira:it.expira||null,vh:it.vh||null}));
-        if(!it.audio&&it.tipo!=='foto'){try{fetch(u,{method:'HEAD',mode:'no-cors'}).catch(function(){});fetch(u.replace('/video/upload/','/video/upload/so_1,w_480,q_auto,f_jpg/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg'),{mode:'no-cors'}).catch(function(){});}catch(e){}} /* a nuvem já começa a preparar o vídeo e a capa para a TV */
+          :fbLista('videos',{url:u,titulo:it.titulo,tit:it.titulo,cat:it.tipo==='culto'?'Culto':it.tipo==='podcast'?'Podcast':'Entrevista',plat:'OBPC',desc:it.desc||'',entrevistado:it.ent||'',orig:it.audio?it.urlCloud:'',thumb:!it.audio&&it.capaUrl||null,ts:Date.now(),data:dataISO,autor:it.quem||'',expira:it.expira||null,vh:it.vh||null}));
+        if(!it.audio&&it.tipo!=='foto'&&/res\.cloudinary\.com/.test(u)){try{fetch(u,{method:'HEAD',mode:'no-cors'}).catch(function(){});fetch(u.replace('/video/upload/','/video/upload/so_1,w_480,q_auto,f_jpg/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg'),{mode:'no-cors'}).catch(function(){});}catch(e){}} /* a nuvem já começa a preparar o vídeo e a capa para a TV */
         return jaPub.then(function(){
           it.siteOk=true;it.status='publicado';it.urlSite=u;it.previa=imgPrevia(it,it.urlCloud);
           if(!it.audio&&it.tipo!=='foto')aquecerFundo(u);
@@ -1199,7 +1214,7 @@ function limpeCelular(){
   estadoLimpeza().then(function(e){
     var apagaLocal=false,temPub=e.pub.length||e.sobras.length;
     if(!temPub&&!e.loc.length)return toast('✅ Seu celular já está limpo.');
-    if(temPub&&!confirm('Limpar seu celular?\n\nFIQUE TRANQUILA: suas postagens NÃO saem do site.\n\nVai liberar '+mb(e.mbPub)+' ('+e.pub.length+' arquivo(s) que já estão no site).\n\nNADA sai do site nem do Cloudinary.'))return;
+    if(temPub&&!confirm('Limpar seu celular?\n\nFIQUE TRANQUILA: suas postagens NÃO saem do site.\n\nVai liberar '+mb(e.mbPub)+' ('+e.pub.length+' arquivo(s) que já estão no site).\n\nNADA sai do site.'))return;
     if(e.loc.length)apagaLocal=confirm('Atenção: '+e.loc.length+' gravação(ões) ('+mb(e.mbLoc)+') ainda NÃO foram para o site.\n\nQuer apagar estas também? Elas serão perdidas.\n\nOK = apagar também\nCancelar = manter guardadas');
     if(!temPub&&!apagaLocal)return;
     var jobs=e.pub.map(function(i){delete i.blob;return putItem(i)});
@@ -1241,7 +1256,7 @@ function pDesenha(){
     (Object.keys(por).map(function(a){return '<p class="note">• '+esc(a)+': '+por[a].v+' vídeo(s)/áudio(s) e '+por[a].f+' foto(s)</p>'}).join('')||'<p class="note">Nada publicado ainda.</p>');
   var l=pDados[pFiltro];
   $('#p-lista').innerHTML=l.length?l.map(function(x,i){
-    var th=pFiltro==='galeria'&&x.url?'<img src="'+esc(x.url.replace('/image/upload/','/image/upload/c_fill,w_160,h_160,q_auto,f_jpg/'))+'" alt="">':(/\.mp3(\?|$)/i.test(x.url||'')?'ÁUDIO':'VÍDEO');
+    var th=pFiltro==='galeria'&&x.url?'<img src="'+esc(x.url.replace('/image/upload/','/image/upload/c_fill,w_160,h_160,q_auto,f_jpg/'))+'" alt="">':(/\.(mp3|m4a|weba|ogg)(\?|$)/i.test(x.url||'')?'ÁUDIO':x.thumb?'<img src="'+esc(x.thumb)+'" alt="">':'VÍDEO');
     var info=[x.cat||'',x.autor||'',x.data||'',x.entrevistado?'com '+x.entrevistado:'',x.expira?'some '+restaTxt(fimDe(x)):''].filter(Boolean).join(' · ');
     return '<div class="card"><div class="item"><div class="mini-img">'+th+'</div><div style="min-width:0"><div class="t">'+esc(tituloItem(x))+'</div><div class="m">'+esc(info)+'</div></div></div><div class="acoes">'+(x.url?'<a class="btn" style="text-align:center;line-height:40px;text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Abrir</a>':'')+'<button class="btn perigo" data-i="'+i+'">Retirar do site</button></div></div>';
   }).join(''):'<div class="card"><p class="note">Nada publicado nesta lista.</p></div>';
@@ -1252,7 +1267,7 @@ function pRetirar(k,i){retirarSite(k,pDados[k][i],function(){pCarrega()})}
 function retirarSite(k,x,depois,sem){
   if(!x)return;
   if(!x.url){toast('Este item não tem link; retire pelo painel do site.');return}
-  if(!sem&&!confirm('Retirar do site?\n\n'+tituloItem(x)+'\n\nO arquivo também será apagado do Cloudinary. Não dá para desfazer.'))return;
+  if(!sem&&!confirm('Retirar do site?\n\n'+tituloItem(x)+'\n\nO arquivo também será apagado da nuvem. Não dá para desfazer.'))return;
   fbEditar(k,function(arr){return arr.filter(function(y){return y.url!==x.url})}).then(function(){
     var lr=limpaRastros(x);toast('Retirado do site.');atualizaCap();if(depois)Promise.resolve(lr).then(depois,depois);
   }).catch(function(e){logErr('retirar',e);toast('Não consegui retirar agora. Veja a internet e tente de novo.')});
@@ -1280,8 +1295,8 @@ function desenhaSite(){
     r[0].forEach(function(x){if(x&&mesmoNome(x.autor,quem))its.push({k:'videos',x:x})});
     r[1].forEach(function(x){if(x&&mesmoNome(x.autor,quem))its.push({k:'galeria',x:x})});
     if(!its.length){box.innerHTML='';return}
-    box.innerHTML='<div class="card"><h2>Minhas publicações no site</h2><p class="note">Se não gostar de alguma, toque em Retirar do site. Ela some do site e do Cloudinary.</p></div>'+its.map(function(o,i){
-      var x=o.x,th=o.k==='galeria'&&x.url?'<img src="'+esc(x.url.replace('/image/upload/','/image/upload/c_fill,w_160,h_160,q_auto,f_jpg/'))+'" alt="">':(/\.mp3(\?|$)/i.test(x.url||'')?'ÁUDIO':'VÍDEO');
+    box.innerHTML='<div class="card"><h2>Minhas publicações no site</h2><p class="note">Se não gostar de alguma, toque em Retirar do site. Ela some do site e da nuvem.</p></div>'+its.map(function(o,i){
+      var x=o.x,th=o.k==='galeria'&&x.url?'<img src="'+esc(x.url.replace('/image/upload/','/image/upload/c_fill,w_160,h_160,q_auto,f_jpg/'))+'" alt="">':(/\.(mp3|m4a|weba|ogg)(\?|$)/i.test(x.url||'')?'ÁUDIO':x.thumb?'<img src="'+esc(x.thumb)+'" alt="">':'VÍDEO');
       var info=[x.cat||'',x.data||'',x.expira?'some '+restaTxt(fimDe(x)):''].filter(Boolean).join(' · ');
       return '<div class="card"><div class="item"><div class="mini-img">'+th+'</div><div style="min-width:0"><div class="t">'+esc(tituloItem(x))+'</div><div class="m">'+esc(info)+'</div></div></div><div class="acoes"><button class="btn perigo" data-s="'+i+'">Retirar do site</button></div></div>';
     }).join('');

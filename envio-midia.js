@@ -17,7 +17,9 @@
     if(!perg)perg=fetch(AMOSTRA+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return muda(r.status===401||r.status===403);},function(){return est.parada;}).then(function(p){perg=null;return p;});
     return perg;
   }
-  function propria(){var n=window.OBPCNuvem;return n&&typeof n.envia==='function'&&n.ligada!==false?n:null;}
+  /* nuvem própria (nuvem.js): só vale quando já está no ar. O site público não carrega o nuvem.js, para nunca pedir senha a visitante */
+  function propria(){var n=window.OBPCNuvem;return n&&n.pronta?n.pronta().then(function(x){return x?n:null;},function(){return null;}):Promise.resolve(null);}
+  function temSenha(){try{return !!localStorage.getItem('obpc_nuvem_senha');}catch(e){return false;}}
   function foto(b){return /^image\//.test(b&&b.type||'');}
   function xhr(url,fd,prog,ms){return new Promise(function(ok,no){
     var x=new XMLHttpRequest();x.open('POST',url);x.timeout=ms||600000;
@@ -36,8 +38,13 @@
   function cloud(b,o){var fd=new FormData();fd.append('file',b,o.nome||'arquivo');fd.append('upload_preset','obpc_media');fd.append('folder',o.pasta||'obpc_sao_fernando');return xhr(API+(foto(b)?'image':'video')+'/upload',fd,o.prog);}
   /* arquivo → {secure_url}. o: {pasta, nome, prog(0..1), some: segundos até sumir (só fotos na reserva), cloud: envio próprio da página} */
   function envia(b,o){
-    o=o||{};var n=propria();
-    if(n)return n.envia(b,{pasta:o.pasta,nome:o.nome,prog:o.prog}).catch(function(e){if(foto(b))return imgbb(b,o);throw e;});
+    o=o||{};
+    return propria().then(function(n){
+      if(!n)return antiga(b,o);
+      return n.envia(b,{pasta:o.pasta,nome:o.nome,prog:function(p){if(o.prog)o.prog(p/100);}}).catch(function(e){if(foto(b))return imgbb(b,o);throw e;});
+    });
+  }
+  function antiga(b,o){
     return parada().then(function(p){
       if(p){if(foto(b))return imgbb(b,o);throw semNuvem();}
       return (o.cloud?o.cloud(b):cloud(b,o)).catch(function(e){
@@ -45,10 +52,29 @@
         if(foto(b))return imgbb(b,o);throw e;});
     });
   }
+  /* foto de capa tirada do próprio vídeo, no aparelho (a nuvem nova não faz capa). Se não der, devolve null e o vídeo vai sem capa */
+  function capa(b){
+    return new Promise(function(ok){
+      var v=document.createElement('video'),u=URL.createObjectURL(b),fim=false,t=setTimeout(function(){sai(null);},12000);
+      function sai(x){if(fim)return;fim=true;clearTimeout(t);URL.revokeObjectURL(u);v.removeAttribute('src');ok(x);}
+      function tira(){try{
+        var w=v.videoWidth,h=v.videoHeight;if(!w)return sai(null);var k=Math.min(1,960/Math.max(w,h)),c=document.createElement('canvas');
+        c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(sai,'image/jpeg',.82);
+      }catch(e){sai(null);}}
+      v.muted=true;v.playsInline=true;v.preload='auto';v.onerror=function(){sai(null);};
+      v.onloadeddata=function(){var d=v.duration;v.onseeked=tira;try{v.currentTime=isFinite(d)&&d<2?d/2:1;}catch(e){tira();}setTimeout(tira,4000);};
+      v.src=u;v.load();
+    });
+  }
+  function minha(u){return /^https:\/\/obpc-nuvem\.obpcsaofernando199\.workers\.dev\//.test(String(u||''));}
   window.OBPCEnvio={
-    envia:envia,parada:parada,
+    envia:envia,parada:parada,minha:minha,temSenha:temSenha,nova:function(){return propria().then(function(n){return !!n;});},
+    /* capa de um vídeo já enviado para a nuvem nova: devolve o endereço da foto ('' se não deu) */
+    enviaCapa:function(b,o){return capa(b).then(function(c){return c?envia(c,{pasta:(o&&o.pasta)||'obpc_midia/capas',nome:'capa.jpg',some:o&&o.some}).then(function(j){return j.secure_url;}):'';}).catch(function(){return '';});},
+    /* apaga da nuvem nova. Sem a senha neste aparelho não pergunta nada: o arquivo só fica guardado */
+    apaga:function(urls){urls=(urls||[]).filter(minha);if(!urls.length||!temSenha()||!window.OBPCNuvem)return Promise.resolve();return window.OBPCNuvem.apaga(urls).catch(function(){});},
     /* há onde guardar vídeo e áudio agora? */
-    temVideo:function(){return propria()?Promise.resolve(true):parada().then(function(p){return !p;});},
+    temVideo:function(){return propria().then(function(n){return n?true:parada().then(function(p){return !p;});});},
     /* endereço que está na nuvem parada: a página não deve mostrar (viraria quadro preto ou foto quebrada) */
     fora:function(u){return est.parada&&typeof u==='string'&&u.indexOf('res.cloudinary.com/'+CONTA+'/')>-1;},
     /* troca pelo arquivo do próprio site, quando existe cópia */
