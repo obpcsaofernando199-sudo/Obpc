@@ -91,7 +91,8 @@ function pgYtTocador(id){
     preso:function(){pgYtSt('Clique no vídeo para ele tocar.',1);}
   }).catch(function(e){_pgV=null;pgE('pg-yt').hidden=true;pgYtSt(e.message,1);throw e;});
 }
-function pgYtSom(p){if(OBPCAoVivo.ajuste.fone){p.unMute();p.setVolume(Math.max(5,Math.round(OBPCAoVivo.ajuste.foneVol*100)));}else p.mute();}
+/* som do vídeo aqui no painel: cheio, porque o microfone está fechado e nada vaza. Lê a escolha guardada: durante o vídeo o fone do fundo fica desligado de propósito */
+function pgYtSom(p){if(radLembra('fone')!=='0'){p.unMute();p.setVolume(100);}else p.mute();}
 function pgYtLink(v){
   var id=OBPCYt.id(v);pgE('pg-yt-ok').hidden=true;
   if(!v.trim()){pgYtSt('');return;}
