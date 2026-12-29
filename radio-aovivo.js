@@ -8,7 +8,7 @@
   'use strict';
   var URLB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc_aovivo';
   var SEG=2,GUARDA=30,KBPS=80;
-  var ajuste={mic:'',filtro:'radialista',fundo:'',fone:true,foneVol:.22,vol:'medio',mudo:false}; /* escolhidos no painel */
+  var ajuste={mic:'',filtro:'radialista',fundo:'',fone:true,foneVol:.22,ruido:null,vol:'medio',mudo:false}; /* escolhidos no painel */
   function ler(c){return fetch(URLB+'/'+c+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
   /* a transmissão que vale agora: {id,n,t,fim} ou null. Quem manda é o dono; painel com versão antiga não conhece o dono e fica sem efeito */
   function deId(id){return ler('a/'+id+'/i').then(function(i){return i&&{id:id,n:i.n||0,t:i.t,fim:i.fim};});}
@@ -113,18 +113,24 @@
   /* fecha e abre o microfone sem sair do ar. devagar: o som vai sumindo, em uns 3 s (culto ao vivo) */
   function mudo(sim,devagar){var m=aberto();if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim,mvel:devagar?1.4:25});}}
 
+  /* limpador de ruído (radio-estudio.js): 0 desligado, .7 pouco, .95 normal. No culto fica sempre desligado: ele comeria o louvor. Se o arquivo não abrir, segue sem ele */
+  var _limpa=null;
+  function limpa_(){return ajuste.filtro==='culto'?Promise.resolve(null):_limpa||(_limpa=fetch('radio-ruido.wasm?v=1').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).catch(function(){_limpa=null;return null;}));}
+  function ruido(v){ajuste.ruido=v;var m=aberto();if(m)m.no.port.postMessage({ruido:v});}
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
   async function microfone(ctx,kbps,cb,sepre){ /* sepre: guarda também a voz e o fundo em separado, do começo ao fim */
     var m={ctx:ctx,fNome:'',nivel:0,vivo:true,taxa:ctx.sampleRate};
     m.para=function(){m.vivo=false;try{m.mic.getTracks().forEach(function(t){t.onended=null;t.stop();});}catch(e){}try{m.w.terminate();}catch(e){}if(m.sep)m.sep.w.forEach(function(w){w.terminate();});fechaSom(ctx);};
     try{
+      var lp=ajuste.ruido===null?null:limpa_(); /* só o painel da rádio liga (ruido 0, .7 ou .95) */
       m.mic=await abreMic();
-      await ctx.audioWorklet.addModule('radio-estudio.js?v=8'); /* voz de radialista */
+      await ctx.audioWorklet.addModule('radio-estudio.js?v=9'); /* voz de radialista */
       m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
-      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:3,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol],mudo:ajuste.mudo,sep:sepre}});if(sepre){m.sepre=true;abreSep(m);}m.mudo=ajuste.mudo;
-      no.port.onmessage=function(e){var i;if(!m.vivo||m.pausa==='sim')return;var x=e.data.som,p=0,k=x.length,S=m.sep&&e.data.seco,L=S?[x,S,e.data.fundo]:[x];
+      var lb=lp?await lp:null;
+      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:3,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol],mudo:ajuste.mudo,sep:sepre,limpa:lb,ruido:ajuste.ruido}});if(sepre){m.sepre=true;abreSep(m);}m.mudo=ajuste.mudo;
+      no.port.onmessage=function(e){var i;if(e.data.semLimpa){console.warn('rádio: sem limpador',e.data.semLimpa);return;}if(!m.vivo||m.pausa==='sim')return;var x=e.data.som,p=0,k=x.length,S=m.sep&&e.data.seco,L=S?[x,S,e.data.fundo]:[x];
         if(m.pausa==='vai'){L.forEach(function(x){for(i=0;i<k;i++)x[i]*=1-i/k;});m.pausa='sim';}else if(m.pausa==='volta'){L.forEach(function(x){for(i=0;i<k;i++)x[i]*=i/k;});m.pausa='';}
         if(S){if(m.sep.ini<0)m.sep.ini=m.picos?m.picos.length:0;m.sep.w[0].postMessage({e:S});m.sep.w[1].postMessage({e:e.data.fundo});}else if(m.sep&&m.sep.ini>=0)m.sep.vai=false;
         if(m.med)m.med.push([e.data.forca,e.data.bruto,e.data.teto]);
@@ -332,5 +338,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={gravado:gravado,toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,efeito:efeito,pausar:pausar,aberto:function(){return !!(F?F.m:G&&G.mesa&&G.m);},gravandoMesa:function(){return !!(G&&G.mesa);},ajuste:ajuste,fundo:fundo,fone:fone,foneVol:foneVol,separa:separa,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={gravado:gravado,toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,efeito:efeito,pausar:pausar,aberto:function(){return !!(F?F.m:G&&G.mesa&&G.m);},gravandoMesa:function(){return !!(G&&G.mesa);},ajuste:ajuste,fundo:fundo,ruido:ruido,fone:fone,foneVol:foneVol,separa:separa,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);

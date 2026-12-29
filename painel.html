@@ -1225,6 +1225,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <div class="rdx-ja rdx-aj">
       <label><span>Microfone</span><select id="rad-mic" onchange="radMicMuda()"></select></label>
       <label><span>Som da voz</span><select id="rad-filtro" onchange="radMicMuda()"><option value="radialista">Radialista</option><option value="natural">Natural</option></select></label>
+      <label><span>Limpar o ru&#237;do da sala</span><select id="rad-ruido" onchange="radRuido(this.value)"><option value=".95">Sim</option><option value=".7">Um pouco</option><option value="0">N&#227;o</option></select></label>
       <button class="btn bs" id="rad-testa" onclick="radTesta()">Testar microfone</button><audio id="rad-teste-som" preload="none"></audio>
     </div>
     <p id="rad-mic-uso" class="rdx-uso" role="status"></p>
@@ -4405,8 +4406,8 @@ window.addEventListener('hashchange',vai);})();
 <script src="equipe-libera.js?v=1"></script>
 <script src="radio-propria.js?v=17"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=18"></script>
-<script src="radio-painel.js?v=35"></script>
+<script src="radio-aovivo.js?v=19"></script>
+<script src="radio-painel.js?v=36"></script>
 <script src="radio-youtube.js?v=4"></script>
 <script src="radio-programa.js?v=8"></script>
 <script src="radio-mesa.js?v=4"></script>

@@ -650,6 +650,7 @@ function radMicPoe(s,l,q,tr){
   s.value=q;OBPCAoVivo.ajuste.mic=q;
   if(!_radMicUso)radMicMostra();
 }
+function radRuido(v){radLembra('ruido',v);OBPCAoVivo.ruido(+v);}
 /* trocar o da rádio por outro só com o sim dele, e só até fechar o painel */
 var _radMicOutro=false;
 function radMicMuda(){
@@ -664,6 +665,7 @@ function radMicMuda(){
 }
 (function(){
   var f=radLembra('filtro')||'radialista';document.getElementById('rad-filtro').value=f;OBPCAoVivo.ajuste.filtro=f;
+  var r=radLembra('ruido')||'.95';document.getElementById('rad-ruido').value=r;OBPCAoVivo.ruido(+r);
   radMics().catch(function(){});try{navigator.mediaDevices.addEventListener('devicechange',function(){radMics().catch(function(){});});}catch(e){}
 })();
 /* grava uns segundos e toca só aqui no painel, para ele se ouvir. Nada vai para a rádio */
