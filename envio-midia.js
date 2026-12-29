@@ -41,7 +41,7 @@
     o=o||{};
     return propria().then(function(n){
       if(!n)return antiga(b,o);
-      return n.envia(b,{pasta:o.pasta,nome:o.nome,prog:function(p){if(o.prog)o.prog(p/100);}}).catch(function(e){if(foto(b))return imgbb(b,o);throw e;});
+      return n.envia(b,{pasta:o.pasta,nome:o.nome,prog:function(p){if(o.prog)o.prog(p);}}).catch(function(e){if(foto(b))return imgbb(b,o);throw e;});
     });
   }
   function antiga(b,o){

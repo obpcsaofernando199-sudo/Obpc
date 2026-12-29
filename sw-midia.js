@@ -9,7 +9,7 @@ var ARQUIVOS = [
   './icone-midia-512.png',
   './paginas-real.css?v=1',
   './estudio-real.css?v=1',
-  './nuvem.js?v=1',
+  './nuvem.js?v=2',
   './envio-midia.js?v=2',
   './fotos-real/nogueira.webp',
   './fotos-real/parede-m.webp',
