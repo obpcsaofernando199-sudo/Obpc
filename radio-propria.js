@@ -14,19 +14,33 @@
   /* músicas que já vêm com a rádio (radio-musicas/lista.js) e as do painel */
   function tudo(v){return lista(g.OBPC_RADIO_BASE).concat(lista(v));}
   /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
-  function muda(x){return !x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
+  /* 29/12/2026: a Cloudinary desativou a conta da igreja e nenhuma música de lá abre. Enquanto ela não responder, essas não entram na programação
+     (e o painel deixa enviar de novo, para a nuvem nova). Se a conta voltar, elas voltam sozinhas. */
+  var semCld=false,vistoCld=0,CLD=/^https?:\/\/res\.cloudinary\.com\//;
+  function morta(u){return semCld&&CLD.test(u||'');}
+  function confereNuvem(v){
+    var l=lista(v).filter(function(x){return CLD.test(x.url);});
+    if(!l.length||Date.now()-vistoCld<5*60000)return Promise.resolve(false);
+    vistoCld=Date.now();var ab=new AbortController(),t=setTimeout(function(){ab.abort();},6000);
+    return fetch(l[0].url,{signal:ab.signal,cache:'no-store'}).then(function(r){
+      if(r.status!==401){ab.abort();return false;}
+      return r.text().then(function(x){return /is disabled/.test(x);});
+    }).catch(function(){vistoCld=0;return semCld;}).then(function(x){clearTimeout(t);var mudou=x!==semCld;semCld=x;return mudou;});
+  }
+  function muda(x){return morta(x.url)||!x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
   /* só as playlists ligadas */
   function ativas(v,cfg){
     var f=[].concat((cfg&&cfg.fora)||[]),ja={};
     var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
     /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
     if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
-    return t.filter(function(x){
+    var r=t.filter(function(x){
       if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
       return ja[k]?false:ja[k]=true;
     });
+    return semCld&&r.every(extra)?[]:r; /* só sobraram vinhetas: não ficam repetindo */
   }
   /* embaralha sempre igual para o mesmo número (assim todos os aparelhos ficam iguais) */
   function mistura(l,semente){
@@ -117,18 +131,18 @@
     return m.volta+Math.max(0,t-m.fim);
   }
   function noAr(v,cfg,m,t){
-    if(m&&m.item&&t<m.fim)return {item:m.item,pos:Math.max(0,t-m.t)/1000,fixo:m.id,prox:(agora(v,junta(cfg,m),ponto(m,m.fim))||{}).item};
+    if(m&&m.item&&t<m.fim&&!morta(m.item.url))return {item:m.item,pos:Math.max(0,t-m.t)/1000,fixo:m.id,prox:(agora(v,junta(cfg,m),ponto(m,m.fim))||{}).item};
     return agora(v,junta(cfg,m),ponto(m,t));
   }
   /* o que vem depois de n */
   function depois(v,cfg,m,t,n){
     if(n&&n.fixo)return noAr(v,cfg,m,m&&n.fixo===m.id?Math.max(t,m.fim):t);
-    if(m&&m.item&&t<m.fim)return noAr(v,cfg,m,t);
+    if(m&&m.item&&t<m.fim&&!morta(m.item.url))return noAr(v,cfg,m,t);
     return seguinte(v,junta(cfg,m),ponto(m,t),n);
   }
   /* hora certa do servidor: aparelho com relógio errado também acompanha a programação */
   var dif=0;
   function hora(){return Date.now()+dif;}
   function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
-  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,tudo:tudo,muda:muda,agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
+  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,tudo:tudo,muda:muda,confereNuvem:confereNuvem,semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);
