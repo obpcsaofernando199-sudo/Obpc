@@ -24,7 +24,7 @@ var OBPCYt=(function(){
   /* troca o elemento por um tocador; ev = {pronto(p), estado(n,p), erro(texto,codigo)} */
   function tocador(el,vid,ev,vars){
     return abre().then(function(YT){return new Promise(function(ok){
-      var p=new YT.Player(el,{width:'100%',height:'100%',videoId:vid||undefined,playerVars:Object.assign({playsinline:1,rel:0,origin:location.origin},vars),events:{
+      var p=new YT.Player(el,{width:'100%',height:'100%',videoId:vid,playerVars:Object.assign({playsinline:1,rel:0,origin:location.origin},vars),events:{
         onReady:function(){ok(p);if(ev.pronto)ev.pronto(p);},
         onStateChange:function(e){if(ev.estado)ev.estado(e.data,p);},
         onAutoplayBlocked:function(){if(ev.preso)ev.preso();},
