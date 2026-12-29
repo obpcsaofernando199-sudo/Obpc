@@ -190,3 +190,39 @@
 #aba-rad .rdx-ch{min-width:6.4rem}
 .rdx-it{box-sizing:border-box;padding:5px 4px;min-height:62px;contain-intrinsic-size:auto 51px}
 @media (max-width:760px){.rdx-it{content-visibility:visible}}
+
+/* ── Programa ao vivo: a mesa do apresentador ── */
+#aba-rad:not(.prog) .pg-so{display:none!important}
+#aba-rad.prog>.card,#aba-rad.prog>.rdx-avn,#aba-rad.prog :is(.rdx-visor,.rdx-ouv,#rad-so,.rdx-ja:not(.rdx-aj) label),#aba-rad.prog .rdx-ja button[onclick^="radPula"]{display:none!important}
+#aba-rad.prog .rdx-mesa{display:flex;flex-direction:column}
+#aba-rad.prog :is(.rdx-ja,.rdx-vin){order:2}#aba-rad.prog .rdx-fun{order:1}#aba-rad.prog .rdx-aj,#aba-rad.prog #rad-mic-uso{order:3}
+.pg-ent{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between;margin-bottom:16px}
+.pr-adm #aba-rad .pg-ent .btn{margin:0;min-height:52px;font-size:1.12rem}
+#pg-hora{padding:.35rem .9rem;border-radius:7px;background:#0d0a05;color:#ffb53c;font:2.1rem "Share Tech Mono",monospace;box-shadow:inset 0 2px 6px #000,0 0 0 2px #8a6426}
+#aba-rad .pg-cab{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+#aba-rad .pg-cab label{margin:0;color:#fff1d6;font-weight:700;text-shadow:0 2px 2px #000}#aba-rad .pg-cab span{display:block;margin-bottom:.3rem}
+#aba-rad .pg-cab input{width:100%;margin:0;min-height:50px;font-size:1.15rem;font-weight:700}
+.pg-dica{margin-top:18px;color:#fff1d6;font-size:1.1rem;font-weight:700;text-align:center;text-shadow:0 2px 2px #000}
+.pg-ja{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,auto);gap:18px;align-items:center;margin-top:18px}
+.pg-ja[hidden]{display:none}
+.pg-v{padding:14px 16px;border-radius:8px;background:#0d0a05;color:#ffb53c;box-shadow:inset 0 2px 8px #000,0 0 0 2px #8a6426}
+.pg-v b{display:block;font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}.pg-v span{display:block;min-height:1.5em;margin:.25rem 0 .5rem;font:1.15rem "Share Tech Mono",monospace}
+.pg-v>i{display:block;height:8px;border-radius:4px;background:#3a2a10}.pg-v>i i{display:block;height:100%;width:0;border-radius:4px;background:#ffb53c}
+.pg-m{display:grid;gap:.5rem}.pg-m small{color:#fff1d6;font-size:1rem;font-weight:600;text-shadow:0 1px 2px #000;max-width:270px}
+.pr-adm #aba-rad .pg-m .btn{margin:0;min-height:54px;display:flex;align-items:center;justify-content:center;gap:.7rem}.pr-adm #aba-rad .pg-m .btn[hidden]{display:none}
+#pg-mic i{width:16px;height:16px;border-radius:50%;background:#4fd048;box-shadow:0 0 0 2px #14721a,0 0 12px 4px rgba(80,230,80,.8)}
+#pg-mic.fechado i{background:#b3261a;box-shadow:0 0 0 2px #5a1a12}
+.pg-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:18px}
+.pg-2 section{padding:14px 16px;border-radius:9px;background:#fffaf0;color:#2a1a08;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(90,60,20,.55),0 3px 5px rgba(0,0,0,.35)}
+.pg-2 h4{margin:0 0 .6rem;font-size:1.2rem;color:#3a2508}.pg-nt{grid-column:1/-1}
+#aba-rad .pg-2 :is(input:not([type=checkbox]),textarea){width:100%;margin:0;box-sizing:border-box}
+#aba-rad .pg-seg{display:flex;gap:.6rem;align-items:center;min-height:44px;margin:0;font-weight:700;color:#3a2508;cursor:pointer}#aba-rad .pg-seg input{width:26px;height:26px;margin:0;flex:none;accent-color:#2b7d2a}
+#pg-achou{max-height:430px;overflow:auto}
+.pg-ac{display:flex;flex-wrap:wrap;gap:.5rem .6rem;align-items:center;padding:.7rem 2px;border-bottom:1px solid #eadcb8}
+.pg-ac>span{flex:1 1 100%;font-weight:700;overflow-wrap:anywhere}.pg-ac small{display:block;font-weight:500;color:#5d4218}.pg-ac.sem>span{color:#7a6a50;flex:1 1 60%}
+.pr-adm #aba-rad :is(.pg-ac,.pg-bt) .btn{margin:0;min-height:46px}
+.pg-it{padding:.7rem 0;border-bottom:1px solid #eadcb8}
+#aba-rad .pg-cp{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:.6rem}#aba-rad .pg-cp label{margin:0;color:#5d4218;font-size:.95rem;font-weight:700}
+.pg-bt{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.6rem}
+@media (max-width:760px){.pg-2,.pg-ja,#aba-rad .pg-cab,#aba-rad .pg-cp{grid-template-columns:minmax(0,1fr)}.pg-m small{max-width:none}}
+#rad-mesa{scroll-margin-top:90px}

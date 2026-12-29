@@ -1106,6 +1106,8 @@ Acesse a qualquer hora, do seu celular"></textarea>
   <h2>&#128251; R&#225;dio da igreja</h2>
   <p id="rad-nuvem" class="rdx-avn" role="status" hidden></p>
   <div class="rdx-mesa" id="rad-mesa">
+    <div class="pg-ent"><button class="btn bs" id="pg-abre" onclick="pgAbre(!document.getElementById('aba-rad').classList.contains('prog'))">Abrir o Programa ao vivo</button><time id="pg-hora" class="pg-so"></time></div>
+    <div class="pg-cab pg-so"><label><span>Nome do programa</span><input id="pg-nome" maxlength="60" placeholder="Ex.: Manh&#227; com Deus" onchange="pgMudaNome()"></label><label><span>Apresentador</span><input id="pg-quem" maxlength="40" placeholder="Ex.: Pastor S&#233;rgio" onchange="pgMudaNome()"></label></div>
     <div class="rdx-visor">
       <div class="rdx-v1"><span class="rdx-lamp"><b>TOCANDO</b></span><span id="rad-qual"></span><time id="rad-relogio"></time></div>
       <div id="rad-noar"></div>
@@ -1124,6 +1126,20 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="rdx-med"><div id="rad-cron" class="rdx-cron">00:00</div><div class="rdx-vu" id="rad-nivel" aria-hidden="true"></div><div id="rad-vivo-st" class="rdx-st" role="status"></div></div>
       <button class="rdx-red" id="rad-vivo" onclick="radVivo()"><i class="rdx-cap"><img src="icones/real/microfone.webp" alt="" width="64" height="64"></i><span id="rad-vivo-t">NO AR</span></button>
     </div>
+    <div class="pg-so pg-dica" id="pg-dica">Clique em NO AR para come&#231;ar. Os louvores j&#225; podem ser escolhidos antes.</div>
+    <div class="pg-so pg-ja" id="pg-ja" hidden>
+      <div class="pg-v"><b id="pg-toca"></b><span id="pg-falta"></span><i><i id="pg-anda"></i></i></div>
+      <div class="pg-m"><button class="btn bs" id="pg-mic" onclick="pgMic()"><i></i><span>Microfone aberto</span></button><small id="pg-mic-d"></small><button class="btn bd" id="pg-para" onclick="pgPara()">Parar o som</button></div>
+    </div>
+    <div class="pg-so pg-2">
+      <section><h4>Pedido de louvor</h4>
+        <input id="pg-busca" type="search" placeholder="Nome do louvor ou do cantor" aria-label="Procurar um louvor nas playlists" oninput="pgProcura(this.value)">
+        <div id="pg-achou"></div></section>
+      <section><h4>Pr&#243;ximos louvores</h4>
+        <label class="pg-seg"><input type="checkbox" id="pg-seguida" onchange="pgMuda()"><span>Tocar um atr&#225;s do outro</span></label>
+        <div id="pg-fila"></div></section>
+      <section class="pg-nt"><h4>Minhas anota&#231;&#245;es</h4><textarea id="pg-notas" rows="4" aria-label="Minhas anota&#231;&#245;es" placeholder="Avisos, vers&#237;culos, nomes para orar. S&#243; voc&#234; v&#234;." oninput="pgMuda()"></textarea></section>
+    </div>
     <div class="rdx-ouv" id="rad-ouv" role="group" aria-label="O que foi ao ar" hidden><b>O que foi ao ar</b>
       <div><select id="rad-ouv-qual" aria-label="Qual locu&#231;&#227;o" onchange="radOuvPara()"></select><button class="btn bs" id="rad-ouv-bt" onclick="radOuvToca()">Ouvir</button><button class="btn bs" id="rad-ouv-poe" onclick="radOuvPoe()">Guardar em Minhas grava&#231;&#245;es</button></div>
       <audio id="rad-ouv-som" controls hidden></audio>
@@ -1131,7 +1147,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <div class="rdx-fun" role="group" aria-label="Fundo musical da locu&#231;&#227;o"><b>Fundo musical</b>
       <div><button class="btn bs" data-f="mensagem" aria-pressed="false" onclick="radFundo('mensagem')"><i></i>Mensagem</button><button class="btn bs" data-f="patrocinio" aria-pressed="false" onclick="radFundo('patrocinio')"><i></i>Patroc&#237;nio</button>
       <label class="rdx-fvol"><span>Volume do fundo</span><select id="rad-fvol" onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label>
-      <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
+      <label><input type="checkbox" id="rad-fone" onchange="radFone(this.checked)"><span>Ouvir o fundo e os louvores no meu fone<small>S&#243; com fone de ouvido, para n&#227;o dar eco</small></span></label></div>
     </div>
     <div class="rdx-ja rdx-aj">
       <label><span>Microfone</span><select id="rad-mic" onchange="radMicMuda()"></select></label>
@@ -4295,13 +4311,14 @@ window.addEventListener('hashchange',vai);})();
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
-<link rel="stylesheet" href="radio-painel.css?v=113">
+<link rel="stylesheet" href="radio-painel.css?v=114">
 <script src="radio-musicas/lista.js?v=8"></script>
 <script src="nuvem.js?v=5"></script>
 <script src="radio-propria.js?v=16"></script>
 <script src="radio-voz.js?v=1"></script>
-<script src="radio-aovivo.js?v=13"></script>
-<script src="radio-painel.js?v=30"></script>
+<script src="radio-aovivo.js?v=14"></script>
+<script src="radio-painel.js?v=31"></script>
+<script src="radio-programa.js?v=1"></script>
 <script src="som-na-radio.js?v=1"></script>
 <script src="versao.js" defer></script>
 </body>

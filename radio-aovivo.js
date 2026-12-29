@@ -51,17 +51,41 @@
   function volume(v){ajuste.vol=VOL[v]?v:'medio';var m=aberto();if(m)m.no.port.postMessage({vol:VOL[ajuste.vol]});}
   function fone(sim){ajuste.fone=sim;var m=aberto();if(m)m.fone.gain.value=sim?1:0;}
 
+  /* ---------- louvor, vinheta ou hora certa no meio do programa ----------
+     Entra na própria transmissão: quem ouve não troca de som. cb({pos,dur}) enquanto toca; cb({fim,erro}) quando acaba.
+     No painel só sai no fone (a mesma caixa do fundo). */
+  var T=null;
+  function toca(url,cb){
+    var m=F&&F.m;if(!m)return false;
+    paraDeTocar();
+    var a=new Audio(),x=T={a:a,cb:cb};a.crossOrigin='anonymous';a.src=url;
+    m.ctx.createMediaElementSource(a).connect(x.g=m.ctx.createGain());x.g.connect(m.no,0,2);m.no.port.postMessage({toca:true});
+    function fim(erro){if(T!==x)return;paraDeTocar();cb({fim:true,erro:erro});}
+    a.onended=function(){fim();};a.onerror=function(){fim('não abriu');};
+    x.bat=setInterval(function(){cb({pos:a.currentTime,dur:a.duration||0});},300);
+    a.play().catch(function(e){if(e&&e.name!=='AbortError')fim('não abriu');});
+    return true;
+  }
+  /* para com uma descida curta, sem avisar o cb */
+  function paraDeTocar(){
+    var x=T;if(!x)return;T=null;clearInterval(x.bat);var m=F&&F.m;
+    if(!m){x.a.pause();return;}
+    m.no.port.postMessage({toca:false});x.g.gain.setTargetAtTime(0,m.ctx.currentTime,.12);setTimeout(function(){x.a.pause();x.a.removeAttribute('src');try{x.g.disconnect();}catch(e){}},700);
+  }
+  /* fecha e abre o microfone sem sair do ar */
+  function mudo(sim){var m=F&&F.m;if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim});}}
+
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
   async function microfone(ctx,kbps,cb){
     var m={ctx:ctx,fNome:'',nivel:0,vivo:true,taxa:ctx.sampleRate};
     m.para=function(){m.vivo=false;try{m.mic.getTracks().forEach(function(t){t.onended=null;t.stop();});}catch(e){}try{m.w.terminate();}catch(e){}try{ctx.close();}catch(e){}};
     try{
       m.mic=await abreMic();
-      await ctx.audioWorklet.addModule('radio-estudio.js?v=4'); /* voz de radialista */
+      await ctx.audioWorklet.addModule('radio-estudio.js?v=5'); /* voz de radialista */
       m.w=new Worker('radio-mp3-worker.js?v=3');
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
-      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:2,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol]}});
+      var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:3,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol]}});
       no.port.onmessage=function(e){if(!m.vivo||m.pausa)return;var x=e.data.som,p=0;for(var i=0;i<x.length;i+=8)p=Math.max(p,Math.abs(x[i]));m.nivel=p;m.bruto=Math.max(m.bruto||0,e.data.bruto);m.ganho=e.data.ganho;m.amostras=(m.amostras||0)+x.length;m.w.postMessage({e:x});};
       ctx.createMediaStreamSource(m.mic).connect(no);
       m.nome=m.mic.getAudioTracks()[0].label;m.no=no;m.fone=ctx.createGain();m.fone.gain.value=ajuste.fone?1:0;no.connect(m.fone);m.fone.connect(ctx.destination);
@@ -120,7 +144,7 @@
       var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');},fundo:function(e){if(f.vivo)avisa({semFundo:e.message});}});
       if(!f.vivo)return m.para(); /* mandaram sair enquanto o microfone abria */
       f.m=m;f.ini=Date.now();
-      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,mic:m.nome,bruto:m.bruto,atraso:f.fila.length});},300);
+      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,mic:m.nome,mudo:!!m.mudo,bruto:m.bruto,atraso:f.fila.length});},300);
     }catch(e){try{ctx.close();}catch(x){}if(!f.vivo)return;fecha(f);insiste({dono:'fora'},function(){return !F;});throw e;}
   }
   /* vale o último painel em que clicaram: se o dono mudou, este se desliga */
@@ -152,7 +176,7 @@
     }
     f.enviando=false;
   }
-  function fecha(f){f.vivo=false;clearInterval(f.bat);f.solta();if(f.m)f.m.para();f.ctl.abort();if(F===f)F=null;}
+  function fecha(f){f.vivo=false;if(F===f){var x=T;if(x){T=null;clearInterval(x.bat);x.a.pause();}}clearInterval(f.bat);f.solta();if(f.m)f.m.para();f.ctl.abort();if(F===f)F=null;}
   function acabou(f){var o={dono:'fora','info/fim':true};o['a/'+f.id]=null;return o;}
   /* fechou a aba: avisa quem ouve na mesma hora (a página já está saindo, por isso keepalive) */
   g.addEventListener('pagehide',function(){var f=F;if(!f)return;fecha(f);try{fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(acabou(f)),keepalive:true});}catch(e){}});
@@ -253,5 +277,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={ajuste:ajuste,fundo:fundo,fone:fone,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,aberto:function(){return !!(F&&F.m);},ajuste:ajuste,fundo:fundo,fone:fone,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
