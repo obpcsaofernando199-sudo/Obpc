@@ -196,6 +196,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
   </div>
 
   <div id="tela-inicio" class="stack">
+    <div class="aviso cap amar" id="nuvem-parada" aria-live="polite" hidden>⚠️ A nuvem dos vídeos está parada. <b>Fotos</b> vão para o site normalmente. <b>Vídeos e áudios</b> ficam guardados neste celular e sobem sozinhos quando ela voltar.</div>
     <div class="aviso cap" id="cap" aria-live="polite" hidden></div><!-- só aparece quando o site está quase cheio -->
     <div class="grid4">
       <button class="big" data-ir="culto"><span class="i"><img src="icones/real/camera.webp" alt="" aria-hidden="true"></span><b>Culto</b><small>vídeo curto</small><span class="vai">Momentos do culto · TV</span></button>
@@ -356,6 +357,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 <div class="conta" id="conta" hidden></div>
 <div class="toast" id="toast"></div>
 
+<script src="envio-midia.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -411,8 +413,10 @@ function logErr(onde,e){
     localStorage.setItem('midia_log',JSON.stringify(l.slice(-40)));
   }catch(x){}
 }
+var MSG_NUVEM='a nuvem dos vídeos da igreja está parada. A gravação está guardada neste celular e vai para o site sozinha quando a nuvem voltar. Não apague.';
 function msgErro(e){return String((e&&e.message)||e||'erro desconhecido').slice(0,200)}
 function explicaErro(e){
+  if(e&&e.nuvem)return MSG_NUVEM;
   var m=msgErro(e);
   if(/too large|Maximum is|file size/i.test(m))return 'o arquivo é maior do que o Cloudinary aceita (plano gratuito: 100 MB por vídeo).';
   if(/sem rede|Failed to fetch|NetworkError|Load failed/i.test(m))return 'sem internet, ou internet muito fraca.';
@@ -848,7 +852,8 @@ $('#env-btn').onclick=function(){
     });
   }).catch(function(e){
     enviando=false;logErr('publicar',e);
-    envEstado('erro','Não deu para enviar: '+explicaErro(e)+' Confira a internet e tente de novo.');
+    envEstado('erro',e&&e.nuvem?'Ainda não foi para o site: '+explicaErro(e):'Não deu para enviar: '+explicaErro(e)+' Confira a internet e tente de novo.');
+    if(e&&e.nuvem)$('#env-txt').textContent='Guardado neste celular';
   });
 };
 
@@ -871,6 +876,11 @@ function xhrEnvia(url,fd,headers,onp){
     x.onload=function(){var j=null;try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300&&j)ok(j);else no(new Error((j&&j.error&&j.error.message)||('HTTP '+x.status)))};
     x.onerror=function(){no(new Error('sem rede'))};x.ontimeout=x.onerror;x.send(fd);
   });
+}
+/* escolhe para onde vai (envio-midia.js): nuvem da igreja; foto tem reserva; vídeo sem nuvem fica guardado no celular */
+function enviaNuvem(blob,it,onp){
+  return OBPCEnvio.envia(blob,{pasta:'obpc_midia/'+(it.tipo||'geral'),nome:(it.id||'midia')+'.'+ext(blob.type),prog:onp,
+    some:it.tipo==='foto'&&CFG.validadeH?(CFG.validadeH+2)*3600:0,cloud:function(b){return cloudinary(b,it,onp)}});
 }
 function cloudinary(blob,it,onp){
   var recurso=/^image\//.test(blob.type)?'image':'video';
@@ -915,6 +925,25 @@ function desenhaCap(){
   $('#cap').innerHTML=cheio.length?'⛔ Site cheio de '+cheio.join(' e ')+'. Ao publicar, a postagem mais antiga sai sozinha.':
     quase.length?'⚠️ Quase cheio: '+quase.join(' e ')+'. Depois, a postagem mais antiga sai sozinha.':'';
   $('#cap').hidden=!(cheio.length||quase.length);
+}
+/* nuvem parada: avisa antes de gravar. Quando ela volta, manda sozinho o que ficou esperando */
+function avisaNuvem(){
+  return OBPCEnvio.temVideo().then(function(tem){
+    $('#nuvem-parada').hidden=tem;
+    if(tem)mandaEsperando();
+  });
+}
+function mandaEsperando(){
+  if(enviando||(rec&&rec.estado!=='parado')||!$('#f-envio').hidden||telaAtual!=='inicio')return;
+  allItens().then(function(l){
+    var fila=l.filter(function(i){return i.espera&&i.blob&&i.status!=='publicado'}).reverse(),n=0;
+    if(!fila.length||enviando)return;
+    enviando=true;toast('A nuvem voltou: enviando '+fila.length+' gravação(ões) guardada(s)…',6000);
+    (function prox(){
+      if(!fila.length){enviando=false;if(n)toast('✅ '+n+' gravação(ões) guardada(s) já estão no site.',6000);cont();if(!$('#aba-minhas').hidden)desenhaLista();return}
+      publicar(fila.shift(),function(){}).then(function(){n++;prox()},function(e){logErr('fila',e);fila=[];prox()});
+    })();
+  });
 }
 function atualizaCap(){return capacidade().then(desenhaCap,function(){capEstado=null;desenhaCap()})}
 /* Antes de publicar: avisa se vai sobrar gente para fora do site. Resolve true (pode seguir) ou false (cancelou). */
@@ -1008,9 +1037,9 @@ function aquecerFundo(u){
 function publicar(it,onp){
   return getItem(it.id).then(function(cur){
     it=cur||it;
-    var passo=it.urlCloud?Promise.resolve({secure_url:it.urlCloud}):(onp(0,'Enviando… 0%'),cloudinary(it.blob,it,function(p){onp(p*0.9,'Enviando… '+Math.round(p*100)+'%')}));
+    var passo=it.urlCloud&&!(it.blob&&OBPCEnvio.fora(it.urlCloud))?Promise.resolve({secure_url:it.urlCloud}):(onp(0,'Enviando… 0%'),enviaNuvem(it.blob,it,function(p){onp(p*0.9,'Enviando… '+Math.round(p*100)+'%')}).catch(function(e){if(e&&e.nuvem&&!it.espera){it.espera=true;return putItem(it).then(function(){throw e})}throw e}));
     return passo.then(function(j){
-      it.urlCloud=j.secure_url;it.status='enviado';return putItem(it).then(function(){
+      it.urlCloud=j.secure_url;it.status='enviado';delete it.espera;return putItem(it).then(function(){
         onp(0.92,'Publicando no site…');
         var u=urlSite(it,it.urlCloud),_h=new Date(),dataISO=_h.getFullYear()+'-'+pad(_h.getMonth()+1)+'-'+pad(_h.getDate()); /* dia daqui: antes, depois das 21 h saía com a data de amanhã */
         if(!it.siteOk){it.expira=(CFG.validadeH&&!it.audio)?Date.now()+CFG.validadeH*36e5:0;it.vh=it.audio?0:(CFG.validadeH||0);} /* podcast/entrevista em áudio fica no site (só vídeo e foto somem sozinhos) */ /* hora em que some sozinho do site, da nuvem e do celular */
@@ -1080,7 +1109,7 @@ function semCapa(it){return !it.previa||it.previa.indexOf('og-banner')>-1}
 function garantePrevia(it){
   if(!it.audio||!semCapa(it))return Promise.resolve(it);
   return new Promise(function(ok){cartaoAudioCanvas(it.titulo,TIPOS[it.tipo]||'Podcast',it.tipo==='entrevista'?it.ent:'').toBlob(ok,'image/jpeg',.88)})
-    .then(function(b){return cloudinary(b,{id:'capa-'+it.id,tipo:'capas'},function(){})})
+    .then(function(b){return enviaNuvem(b,{id:'capa-'+it.id,tipo:'capas'},function(){})})
     .then(function(j){it.capaUrl=j.secure_url.replace('/image/upload/','/image/upload/c_limit,w_1200,q_auto,f_jpg/');it.previa=it.capaUrl;it.link='';return it},function(){return it});
 }
 
@@ -1103,7 +1132,7 @@ function desenhaLista(){
     var box=$('#lista');
     if(!l.length){box.innerHTML='<div class="card"><p class="note">Nada gravado ainda neste celular.</p></div>';return}
     box.innerHTML=l.map(function(it){
-      var st=it.removido?'<span class="tag err">Saiu do site (limite)</span>':it.status==='publicado'?'<span class="tag ok">No site</span>':it.status==='enviado'?'<span class="tag pend">Enviado, falta publicar</span>':'<span class="tag pend">Só no celular</span>';
+      var st=it.removido?'<span class="tag err">Saiu do site (limite)</span>':it.status==='publicado'?'<span class="tag ok">No site</span>':it.status==='enviado'?'<span class="tag pend">Enviado, falta publicar</span>':(it.espera?'<span class="tag pend">Esperando a nuvem voltar</span>':'<span class="tag pend">Só no celular</span>');
       var th=it.tipo==='foto'&&it.blob?(function(){var u=URL.createObjectURL(it.blob);urlsTmp.push(u);return '<img src="'+u+'" alt="">'})():(it.previa&&!semCapa(it)?'<img src="'+esc(it.previa)+'" alt="">':(it.audio?'ÁUDIO':'VÍDEO'));
       var info=[TIPOS[it.tipo]||'Foto',it.dur?fmt(it.dur):'',mb(it.tam||0),it.quem||'',new Date(it.criado).toLocaleDateString('pt-BR')].filter(Boolean).join(' · ');
       var ex=(it.expira&&it.status==='publicado'&&!it.removido)?'<span class="tag">Some '+restaTxt(fimDe(it))+'</span>':'';
@@ -1327,8 +1356,8 @@ function limpaSite(){
 })();
 
 (function(){var a=$('#b-ver-site');if(a&&CFG.site)a.href=CFG.site})();
-cont();recupera();atualizaCap();limpaSite();setTimeout(desenhaLimpeza,1500);
-setInterval(limpaSite,10*60*1000);
+cont();recupera();atualizaCap();avisaNuvem();limpaSite();setTimeout(desenhaLimpeza,1500);
+setInterval(limpaSite,10*60*1000);setInterval(avisaNuvem,6*60*1000);
 window.addEventListener('online',function(){atualizaCap();limpaSite()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaCap();limpaSite()}});
 })();

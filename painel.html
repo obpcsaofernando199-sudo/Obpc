@@ -1337,6 +1337,7 @@ window.addEventListener('unhandledrejection',function(ev){
   }catch(e){}
 });
 </script>
+<script src="envio-midia.js?v=1"></script>
 <script>
 function redesCarregar(){var r=DB.g('redes')||{};var d={yt:'https://www.youtube.com/@obpcjardimsaofernando4538',fb:'https://www.facebook.com/profile.php?id=61561313550152',ig:'https://www.instagram.com/obpc.saofernando/'};['yt','fb','ig'].forEach(function(k){var el=document.getElementById('rd-'+k);if(el)el.value=r[k]||d[k];});var v=document.getElementById('rd-ytv');if(v)v.value=r.yt_video||'';}
 function redesSalvar(){var ant=DB.g('redes')||{},r={};if(ant.yt_canal)r.yt_canal=ant.yt_canal;['yt','fb','ig'].forEach(function(k){r[k]=(document.getElementById('rd-'+k).value||'').trim();});var yv=(document.getElementById('rd-ytv').value||'').trim();if(yv&&!/(youtube\.com|youtu\.be)\/|^UC[A-Za-z0-9_-]{22}$/i.test(yv)){showToast('⚠️ O link do vídeo do YouTube não parece certo.');return;}if(yv)r.yt_video=yv;if(r.yt&&!/youtube\.com|youtu\.be/i.test(r.yt)){showToast('⚠️ O link do YouTube não parece certo.');return;}if(r.fb&&!/facebook\.com|fb\.com/i.test(r.fb)){showToast('⚠️ O link do Facebook não parece certo.');return;}DB.s('redes',r);showToast('⏳ Salvando e conferindo no servidor...');
@@ -1490,9 +1491,16 @@ function _enviarPedacoXHR(url,chunk,filename,headers,timeoutMs){return new Promi
 async function upCloudChunked(file,onProgress,onStatus){var total=file.size;var totalPedacos=Math.ceil(total/CLD_CHUNK);var uploadId='obpc-'+Date.now()+'-'+Math.random().toString(36).slice(2);var start=0;var last=null;var pedacoAtual=0;while(start<total){pedacoAtual++;var end=Math.min(start+CLD_CHUNK,total);var chunk=file.slice(start,end);var sucesso=false;var ultimoErro=null;for(var tent=1;tent<=CLD_CHUNK_TENTATIVAS&&!sucesso;tent++){if(onStatus)onStatus('pedaço '+pedacoAtual+'/'+totalPedacos+' · tentativa '+tent+'/'+CLD_CHUNK_TENTATIVAS);var resultado=await _enviarPedacoXHR('https://api.cloudinary.com/v1_1/dm0egn0ks/video/upload',chunk,file.name,{'X-Unique-Upload-Id':uploadId,'Content-Range':'bytes '+start+'-'+(end-1)+'/'+total},180000);if(!resultado.ok){ultimoErro={status:resultado.status,msg:resultado.msg};if(tent<CLD_CHUNK_TENTATIVAS)await _esperarMs(1500*tent);continue;}last=resultado.data;sucesso=true;}if(!sucesso){window._cloudErrLog.push({nm:file.name,sz:file.size,status:ultimoErro?ultimoErro.status:0,msg:ultimoErro?ultimoErro.msg:'falha desconhecida'});if(onStatus)onStatus('❌ '+(ultimoErro?ultimoErro.msg:'falha desconhecida'));return null;}if(onProgress)onProgress(Math.round(end/total*100));start=end;}return last&&last.secure_url?last.secure_url:null;}
 
 async function upCloud(file,onProgress,onStatus){_dbEnvios++;try{return await _upCloud(file,onProgress,onStatus);}finally{_dbEnvios--;}}
-async function _upCloud(file,onProgress,onStatus){if(file.size>35*1024*1024){return upCloudChunked(file,onProgress,onStatus);}return upCloudDirect(file,onProgress);}
+/* a nuvem é escolhida no envio-midia.js; nuvem parada: avisa na hora, sem gastar internet mandando o vídeo inteiro */
+var MSG_NUVEM='A nuvem dos vídeos da igreja está parada. Fotos sobem normalmente; vídeos e músicas só quando ela voltar.';
+async function _upCloud(file,onProgress,onStatus){
+  if(window.OBPCNuvem&&OBPCNuvem.ligada!==false||!(await OBPCEnvio.temVideo())){
+    try{return (await OBPCEnvio.envia(file,{pasta:'obpc_sao_fernando',nome:file.name,prog:function(p){if(onProgress)onProgress(Math.round(p*100));}})).secure_url;}
+    catch(e){window._cloudErrLog.push({nm:file.name,sz:file.size,status:0,msg:e.nuvem?MSG_NUVEM:e.message});return null;}
+  }
+  if(file.size>35*1024*1024){return upCloudChunked(file,onProgress,onStatus);}return upCloudDirect(file,onProgress);}
 async function upCloudImg(file,onProgress){_dbEnvios++;try{return await _upCloudImg(file,onProgress);}finally{_dbEnvios--;}}
-async function _upCloudImg(file,onProgress){return new Promise(function(res){var xhr=new XMLHttpRequest();var fd=new FormData();fd.append('file',file);fd.append('upload_preset','obpc_media');fd.append('folder','obpc_sao_fernando');xhr.open('POST','https://api.cloudinary.com/v1_1/dm0egn0ks/image/upload');xhr.timeout=120000;xhr.upload.onprogress=function(e){if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100));};xhr.onload=function(){try{var d=JSON.parse(xhr.responseText);if(d.secure_url){res(d.secure_url);}else{res(null);}}catch(e){res(null);}};xhr.onerror=function(){res(null);};xhr.ontimeout=function(){res(null);};xhr.send(fd);});}
+async function _upCloudImg(file,onProgress){try{return (await OBPCEnvio.envia(file,{pasta:'obpc_sao_fernando',nome:file.name||'foto.jpg',prog:function(p){if(onProgress)onProgress(Math.round(p*100));}})).secure_url;}catch(e){return null;}}
 function _wcSuportaCompactar(){return !!(window.MediaRecorder&&document.createElement('canvas').captureStream&&(document.createElement('video').captureStream||document.createElement('video').mozCaptureStream));}
 async function comprimirVideoArquivo(file,onStatus){
   if(!_wcSuportaCompactar())return null;
@@ -3980,10 +3988,7 @@ function galfEscolheu(inp){
   document.getElementById('galf-env').disabled=!GALF.arqs.length;
 }
 async function galfEnviarUma(arq,cat,leg){
-  var fd=new FormData();fd.append('file',arq);fd.append('upload_preset','obpc_media');fd.append('folder','obpc_sao_fernando/galeria');
-  var r=await fetch('https://api.cloudinary.com/v1_1/dm0egn0ks/image/upload',{method:'POST',body:fd});
-  if(!r.ok)throw new Error('cloudinary');
-  var d=await r.json();
+  var d=await OBPCEnvio.envia(arq,{pasta:'obpc_sao_fernando/galeria',nome:arq.name});
   var w=await fetch(FB+'/galeria_fotos.json',{method:'POST',body:JSON.stringify({url:d.secure_url,legenda:leg,categoria:cat,timestamp:Date.now()})});
   if(!w.ok)throw new Error('firebase');
 }

@@ -172,6 +172,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <main id="home"><a class="faixa-urg hide" id="urg" href="#"></a><div class="chips" id="chips"></div><div class="grid" id="grid"></div><div class="empty hide" id="empty">Nenhum vídeo por aqui ainda.</div></main>
 <main id="watch" class="watch hide"></main>
 <div id="msg" role="status" aria-live="polite"></div>
+<script src="envio-midia.js?v=1"></script>
 <script>
 const FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc/',SITE='https://obpcsaofernando199-sudo.github.io/Obpc/',DIAS=45;
 const $=i=>document.getElementById(i);
@@ -224,7 +225,7 @@ function normP(p,i){
 /* Postagens do Estúdio de Mídia (Firebase: videos e galeria) */
 function lista(d){return !d||typeof d!=='object'?[]:Array.isArray(d)?d.filter(Boolean):Object.keys(d).map(k=>d[k]).filter(Boolean);}
 /* mídias de um culto/palavra: aceita lista ou objeto do Firebase, ignora o que só existe no aparelho de quem gravou */
-function mids(x){return lista(x).map(m=>typeof m==='string'?{src:m}:m).filter(m=>{const s=m&&(m.src||m.url)||'';return typeof s==='string'&&/^(https?:|data:)/.test(s)&&!FORA.test(s);}).map(m=>{const s=m.src||m.url,y=ytId(s);return y?{k:'y',id:y,src:s}:{k:(m.tp==='video'||/\/video\/upload\/|\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(s))?'v':'i',src:s};});}
+function mids(x){return lista(x).map(m=>typeof m==='string'?{src:m}:m).filter(m=>{const s=m&&(m.src||m.url)||'';return typeof s==='string'&&/^(https?:|data:)/.test(s)&&!FORA.test(s)&&!OBPCEnvio.fora(s);}).map(m=>{const s=m.src||m.url,y=ytId(s);return y?{k:'y',id:y,src:s}:{k:(m.tp==='video'||/\/video\/upload\/|\.(mp4|webm|mov|m4v|mp3|m4a)(\?|$)/i.test(s))?'v':'i',src:s};});}
 function seguro(f,l){const o=[];l.forEach((x,i)=>{try{o.push(f(x,i));}catch(e){console.warn('item ignorado',e);}});return o;}
 function hid(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function tsDe(x,i){if(x.ts)return x.ts;const t=x.data?Date.parse(x.data+'T12:00'):0;return (isNaN(t)?0:t)-i*1000;}
@@ -232,7 +233,7 @@ function normE(){
   const out=[],gr={},agora=Date.now(),vivo=x=>!(x&&x.expira&&(x.vh?x.expira:x.expira+864e5)<=agora); /* 48 h no ar: as antigas (sem vh) eram de 24 h e ganham mais 24 h */
   /* os mais novos primeiro (o Firebase entrega na ordem de chegada; antes o corte de 12 deixava o vídeo novo de fora) */
   const novos=l=>l.map((x,i)=>({x:x,i:i,q:x.ts||x.timestamp||(x.data?Date.parse(x.data+'T12:00'):0)||0})).sort((a,b)=>(b.q-a.q)||(b.i-a.i)).map(o=>o.x);
-  novos(RV.filter(vivo)).slice(0,40).forEach((x,i)=>{if(!x.url||/^(idb:|blob:|mem:)/.test(x.url)||FORA.test(x.url))return;
+  novos(RV.filter(vivo)).slice(0,40).forEach((x,i)=>{if(!x.url||/^(idb:|blob:|mem:)/.test(x.url)||FORA.test(x.url)||OBPCEnvio.fora(x.url))return;
     const y=ytId(x.url);
     out.push({id:'e'+hid(x.url),ts:tsDe(x,i),t:x.titulo||x.tit||'Vídeo OBPC',d:x.data||'',r:[x.desc||x.dsc,x.entrevistado?'Entrevistado: '+x.entrevistado:''].filter(Boolean).join('\n'),a:x.autor||'',m:[y?{k:'y',id:y,src:x.url}:{k:'v',src:x.url}]});});
   /* as fotos do Estúdio vão para a Galeria de fotos (site e galeria.html); a TV fica só com vídeos e áudios */
@@ -265,6 +266,10 @@ function set(){
   const p=seguro(normP,lista(RP).filter(x=>typeof x==='object')).map(soVideo).filter(v=>v.m.length||(v.u&&v.r));
   let e=[];try{e=normE().map(soVideo).filter(v=>v.m.length);}catch(er){console.warn(er);}
   ITEMS=c.concat(p).concat(e).filter(v=>{if(vis[v.id])return false;vis[v.id]=1;return true;});
+  /* sem vídeo nenhum (as gravações saem em 48 h), passa a campanha, que fica no próprio site: a TV nunca abre vazia */
+  if(!ITEMS.some(v=>v.m.length)){const b=SITE+'fotos-real/campanha-2027',q=Date.parse('2026-12-24T12:00');ITEMS.push(
+    {id:'camp1',ts:q+1,t:'12 dias de Clamor para 12 meses de Bênçãos',d:'2026-12-24',r:'De 6 a 17 de janeiro de 2027. 2027, o ano da perseverança.',m:[{k:'v',src:b+'-com-som.mp4',capa:b+'.jpg'}]},
+    {id:'camp2',ts:q,t:'12 dias de Clamor: o tema de cada dia',d:'2026-12-24',r:'Os 12 temas da campanha.',m:[{k:'v',src:b+'-nomes.mp4',capa:b+'-nomes.jpg'}]});}
   ITEMS.sort((a,b)=>(b.u?1:0)-(a.u?1:0)||b.ts-a.ts);
   render();
 }
@@ -301,7 +306,7 @@ function thumb(v){
   const m=v.m[0]||{k:'t'},th=document.createElement('div');th.className='th';
   if(m.k==='t')th.innerHTML='<div class="txt0"><small>🎤 Palavra do Pastor</small><b>'+esc(v.t)+'</b></div>';
   else if(m.k==='y')th.innerHTML='<img loading="lazy" src="https://i.ytimg.com/vi/'+m.id+'/mqdefault.jpg" alt="">';
-  else if(m.k==='v'){const pj=poster(m.src);th.innerHTML='<div class="ph0">'+(isAud(m.src)?'🎙️':'▶')+'</div>'+(pj?'<img loading="lazy" src="'+esc(pj)+'" alt="" onerror="this.remove()">':'');}
+  else if(m.k==='v'){const pj=m.capa||poster(m.src);th.innerHTML='<div class="ph0">'+(isAud(m.src)?'🎙️':'▶')+'</div>'+(pj?'<img loading="lazy" src="'+esc(pj)+'" alt="" onerror="this.remove()">':'');}
   else th.innerHTML='<img loading="lazy" src="'+esc(m.src)+'" alt="">';
   const n=v.m.length,p=PROG[v.id],pc=pct(v),b=document.createElement('span');
   b.className='bd'+(temVideo(v)?' v':'');
@@ -430,7 +435,7 @@ function play(v,i){
   [].forEach.call($('ph').children,(n,j)=>n.classList.toggle('on',j===i));
   if(m.k==='y')p.innerHTML='<iframe src="https://www.youtube.com/embed/'+m.id+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
   else if(m.k==='v'){
-    const pj=poster(m.src);
+    const pj=m.capa||poster(m.src);
     p.innerHTML='<video controls autoplay playsinline preload="auto"'+(isAud(m.src)?' class="aud"':'')+(pj?' poster="'+esc(pj)+'"':'')+' src="'+esc(m.src)+'"></video>';
     const vd=p.querySelector('video');
     vd.addEventListener('loadedmetadata',()=>{
@@ -495,6 +500,7 @@ document.addEventListener('keydown',ev=>{
   if(m&&m.k==='i'&&CUR.m.length>1){const n=CUR.m.length;if(ev.key==='ArrowRight')play(CUR,(CURI+1)%n);if(ev.key==='ArrowLeft')play(CUR,(CURI-1+n)%n);}
 });
 $('th').onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme==='dark',n=d?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('tvob_theme',n);}catch(e){}};
+OBPCEnvio.quandoMudar(()=>set());
 try{render();}catch(e){console.warn(e);}
 carregar();
 setInterval(()=>carregar(true),30000);
