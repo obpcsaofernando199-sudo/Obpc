@@ -66,8 +66,9 @@ var RPROPRIA=(function(){
   o.mostra=function(){
     if(ouvinte.vivo)return radioMsg('Ao vivo: Pastor na rádio');
     if(!atual)return;
-    radioMsg('♪ '+(atual.item.nome||NOME));
-    try{navigator.mediaSession.metadata=new MediaMetadata({title:atual.item.nome||NOME,artist:NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
+    var nm=String(atual.item.nome||NOME).replace(/(\s*\(\d+\)|\s*-\s*c[oó]pia)+\s*$/i,'')||NOME; /* sem o "Copia" do nome do arquivo */
+    radioMsg('♪ '+nm);
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:nm,artist:NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   };
   o.desliga=function(){ouvinte.desliga();atual=null;veste();};
   /* sem o banco (internet ruim ou bloqueio), toca os hinos que já vêm com o site */

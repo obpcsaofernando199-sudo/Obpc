@@ -646,6 +646,13 @@ footer li a{display:inline-flex;align-items:center}
 .rtv-som[hidden]{display:none!important}
 .aniv-hoje-bts{display:flex;justify-content:center;margin-top:.4rem}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
+/* aviso de quem chega pelo link da rádio */
+#radio-porta{position:fixed;inset:0;z-index:99999;width:100%;border:0;margin:0;padding:24px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-family:inherit;color:#fff1d6;background:linear-gradient(rgba(20,9,2,.35),rgba(20,9,2,.72)),url(fotos-real/parede-m.webp) center/cover #2a1507}
+#radio-porta img{width:min(46vw,190px);height:auto;filter:drop-shadow(0 14px 14px rgba(0,0,0,.6))}
+#radio-porta b{font-size:clamp(1.4rem,6vw,2.1rem);line-height:1.2;text-shadow:0 2px 3px #000}
+#radio-porta span{font-size:clamp(1.35rem,6vw,1.9rem);font-weight:800;color:#2b1802;padding:20px 30px;border-radius:14px;border:3px solid #2a1604;background:linear-gradient(#fff0c9,#f0bf5c 55%,#b9801f);box-shadow:inset 0 2px 2px rgba(255,255,255,.8),0 6px 0 #5c3a08,0 14px 22px rgba(0,0,0,.55)}
+#radio-porta small{font-size:1.1rem;font-weight:600;text-shadow:0 1px 2px #000}
+#radio-porta:active span{transform:translateY(4px);box-shadow:inset 0 2px 2px rgba(255,255,255,.8),0 2px 0 #5c3a08}
 </style>
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=4">
@@ -1189,7 +1196,7 @@ function radioFalhou(){if(!radioOn||RPROPRIA.vivo())return;clearTimeout(_rT);rad
 function radioParar(){clearTimeout(_rT);radioRedeParar();RPROPRIA.desliga();videosVoltam();radioUI(false);radio.pause();radio.removeAttribute('src');radio.load();radioMsg('Louvores e Palavra de Deus o dia todo');}
 radio.addEventListener('playing',function(){if(!radioOn)return;clearTimeout(_rT);_rErr=0;if(!_rDireto)radioRedeParar();radioLuz(true);if(_cel){videosQuietos();setTimeout(videosQuietos,1500);}if(!RPROPRIA.paga())return RPROPRIA.mostra();radioMsg('Louvores e Palavra de Deus o dia todo');radioFaixa();});
 /* com a rádio ligada (ou um vídeo/podcast tocando) a página não se atualiza sozinha: isso cortava o som */
-window.obpcOcupado=function(){if(radioOn)return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
+window.obpcOcupado=function(){if(radioOn||document.getElementById('radio-porta'))return true;return [].some.call(document.querySelectorAll('audio,video'),function(m){return m!==radio&&!m.paused&&!m.muted&&!m.ended;})||!!(_pod&&_pod.a&&!_pod.a.paused);};
 /* só desliga se o som já estiver saindo; se ainda está ligando ou travou, o toque tenta ligar de novo */
 function radioAlternar(){if(radioOn&&(document.getElementById('radio-card').classList.contains('tocando')||Date.now()-_rIni<2500))radioParar();else radioTocar();}
 /* celular/navegador pausou por fora (ligação, fone, tela de bloqueio): o player mostra que parou e um toque liga de novo */
@@ -1203,6 +1210,25 @@ radio.addEventListener('ended',function(){if(RPROPRIA.paga()&&!RPROPRIA.vivo())r
 (function(){var ult=-1,par=0;setInterval(function(){if(!radioOn||!document.getElementById('radio-card').classList.contains('tocando')){ult=-1;par=0;return;}if(radio.currentTime===ult){if(++par>=3){par=0;ult=-1;radioFalhou();}}else{ult=radio.currentTime;par=0;}},4000);})();
 /* com o player da rádio na tela, a barra de baixo e o WhatsApp saem da frente das teclas */
 (function(){var c=document.getElementById('radio-card');if(c&&'IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){document.body.classList.toggle('na-radio',e.isIntersecting);});},{rootMargin:'-20% 0px -12% 0px'}).observe(c);})();
+/* ── quem chega pelo link da rádio (radio/ ou ?s=radio) já entra com ela ligada ──
+   O celular só deixa sair som depois de um toque: aí aparece um aviso de tela cheia, e tocar em qualquer lugar liga. */
+var SILENCIO='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+['playing','pause','error','ended'].forEach(function(t){radio.addEventListener(t,function(e){if(radio.src===SILENCIO)e.stopImmediatePropagation();},true);});
+function radioEntra(){
+  if(radioOn)return;
+  var t=new Audio(SILENCIO),p=t.play();
+  if(!p||!p.then)return radioPorta();
+  p.then(function(){if(!radioOn)radioTocar();},function(){if(!radioOn)radioPorta();});
+}
+function radioPorta(){
+  if(document.getElementById('radio-porta'))return;
+  var b=document.createElement('button');b.id='radio-porta';b.type='button';
+  b.innerHTML='<img src="icones/real/radio.webp" alt="" width="150" height="150"><b>Rádio OBPC Jd. São Fernando</b><span>Toque para ouvir a rádio</span><small>Louvores e Palavra de Deus, 24 horas</small>';
+  function sai(){document.removeEventListener('keydown',esc2);b.remove();document.body.style.overflow='';}
+  function esc2(e){if(e.key==='Escape')sai();}
+  b.onclick=function(){sai();radio.src=SILENCIO;var p=radio.play();if(p&&p.catch)p.catch(function(){});radioTocar();}; /* o silêncio usa o toque: no iPhone libera o som mesmo se a lista ainda estiver chegando */
+  document.addEventListener('keydown',esc2);document.body.appendChild(b);document.body.style.overflow='hidden';b.focus({preventScroll:true});
+}
 var _faixaT=null;
 function radioFaixa(){
   clearTimeout(_faixaT);if(!RPROPRIA.paga())return;
@@ -1968,13 +1994,14 @@ function preparar(o){
     r.semMontagem=!!foto&&x.da!=='card';
     return paraBlob(c);})
   .then(function(b){r.blob=b;
-    if(r.semMontagem)return leve(foto);
+    if(r.semMontagem)return leve(foto);if(o.s==='radio')return SITE+'og-radio.jpg';
     if(cache[assin]&&!OBPCEnvio.fora(cache[assin]))return cache[assin];
     return subirImg(b).then(function(u){cache[assin]=u;gravarJ('obpc_sh_img',cache);return u;},function(){return foto?leve(foto):SITE+'og-site.jpg';});})
   .then(function(img){r.img=leve(img);return gravarLink(o,r.img);})
   .then(function(l){r.link=l;return r;});
 }
 function gravarLink(o,img){
+  if(o.s==='radio')return Promise.resolve(SITE+'radio/'); /* link curto e fixo, com imagem própria (og-radio.jpg) */
   var rec={s:o.s,id:String(o.id)};
   if(o.t)rec.t=String(o.t).slice(0,120);
   var d=o.d||'';if(!d){var inf=linhaInfo(o);d=inf.join(' · ');}
@@ -2040,7 +2067,7 @@ function shRede(rede){
 var SEC_DE={podcast:'podcast',momentos:'momentos',hoje:'cultos',destaque:'destaque-sec',bculto:'bculto-sec',banner:'destaque-sec',agenda:'agenda',radio:'radio',tv:'tv',video:'tv',videos:'tv',campanha:'campanhas',campanhas:'campanhas',avisos:'avisos',aviso:'avisos',eventos:'eventos',evento:'eventos',palavra:'palavra',palavras:'palavra',sermao:'sermoes-sec',info:'informativos-sec',foto:'fotos',galeria:'fotos',aniv:'aniv-sec',lider:'lideranca-sec',cultos:'cultos',culto:'cultos',versiculo:'versiculo',site:''};
 var _dl=(function(){try{var p=new URLSearchParams(location.search);var s=p.get('s');if(!s)return null;return {s:s,id:p.get('id')||'',n:0};}catch(e){return null;}})();
 var _pulsa=null;
-if(_dl){try{history.scrollRestoration='manual';}catch(e){}}
+if(_dl){try{history.scrollRestoration='manual';}catch(e){}if(_dl.s==='radio')radioEntra();}
 function marcarPulsa(){if(!_pulsa)return;if(Date.now()>_pulsa.ate){_pulsa=null;return;}var e=document.querySelector('[data-sh="'+_pulsa.k+'"]');if(e)e.classList.add('pulsa');}
 /* leva quem tocou no link compartilhado até o card certo e faz ele piscar.
    1ª vez: já com o que está guardado no celular (não espera a internet); depois confere com os dados novos.
@@ -2245,7 +2272,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=6"></script>
+<script src="radio-casa.js?v=7"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */
 (function(){
