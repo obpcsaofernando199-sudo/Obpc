@@ -235,7 +235,7 @@ textarea{resize:vertical;min-height:80px;line-height:1.6;}
   <div style="display:flex;align-items:center;gap:.7rem">
     <span data-versao hidden style="font-size:.72rem;font-weight:700;color:#F2C14E;border:1px solid rgba(242,193,78,.45);padding:3px 9px;border-radius:20px"></span>
     <span id="hhor" style="font-size:.72rem;background:var(--azul2);padding:3px 9px;border-radius:20px"></span>
-    <a href="index.html" class="h-site">&#127968; Ver o site</a>
+    <a href="index.html" class="h-site" onclick="return voltaSite()">&#127968; Ver o site</a>
   </div>
 </header>
 <div class="layout">
@@ -4337,6 +4337,14 @@ input[type=file]{padding:.55rem;cursor:pointer}input[type=file]::file-selector-b
 </style>
 <script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
+<script>
+/* painel aberto pela logo do site: "Ver o site" volta para aquela aba, onde a rádio continua tocando, em vez de abrir outro site */
+function voltaSite(){
+  try{var o=window.opener;if(!o||o.closed||!/\/(index\.html)?$/.test(o.location.pathname))return true;
+    if(window.OBPCAoVivo&&OBPCAoVivo.aberto()){window.open('index.html','_blank');return false;} /* no ar ou gravando: o painel não pode fechar */
+    window.close();return false;}catch(e){return true;}
+}
+</script>
 <div id="ver-site" role="status" aria-live="polite"><span><small>Publicado no site</small><b id="vs-t"></b></span><a id="vs-a" href="index.html" target="_blank" rel="noopener">Ver no site ›</a><button type="button" onclick="this.parentNode.classList.remove('on')" aria-label="Fechar">✕</button></div>
 <script>
 /* ===== Ligação painel → site (2026-11-23) =====

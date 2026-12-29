@@ -1078,7 +1078,7 @@ var AGORA=Date.now();
 (function(){var lg=document.getElementById('logo'),n=0,t=0;if(!lg)return;lg.style.touchAction='manipulation';lg.style.cursor='pointer';
   lg.addEventListener(window.PointerEvent?'pointerdown':'click',function(){var a=Date.now(),d=a-t;if(d<150)return;n=(d<2000)?n+1:1;t=a;
     lg.classList.remove('toque');void lg.offsetWidth;lg.classList.add('toque');
-    if(n>=3){n=0;location.href='painel.html';}});})();
+    if(n>=3){n=0;if(window.PointerEvent)window.addEventListener('pointerup',abrePainel,{once:true});else abrePainel();} /* ao soltar o dedo: antes disso o celular não deixa abrir outra aba */});})();
 
 /* ── utilidades ── */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1171,6 +1171,13 @@ function radioLuz(t){document.getElementById('radio-card').classList.toggle('toc
 function radioUI(t){radioOn=t;if(t){if(!_plP)_plS=0;_plP=false;}else{_plS=0;}if(!t)radioLuz(false);document.getElementById('radio-rot').textContent=t?'Desligar':'Ligar';document.getElementById('radio-play').setAttribute('aria-label',t?'Desligar a rádio':'Tocar a rádio');document.getElementById('radio-play').textContent=t?'❚❚':'▶';document.getElementById('mini').classList.toggle('on',t);document.body.classList.toggle('com-mini',t);document.getElementById('mini-bt').textContent=t?'❚❚':'▶';plUI();}
 /* um som de cada vez entre as abas: o painel da rádio cala o site, e o site cala o painel */
 var _somAba=null;try{_somAba=new BroadcastChannel('obpc-som');_somAba.onmessage=function(e){if(e.data==='painel')soUmSom();};}catch(e){}
+/* o painel abre em outra aba, para a rádio seguir tocando nesta (pedido do Pastor, 29/12/2026). Se já estiver aberto, só mostra: não recarrega, para não derrubar quem está no ar */
+function abrePainel(){
+  var w=null;try{w=window.open('','obpc-painel');}catch(e){}
+  if(!w){location.href='painel.html';return;} /* o aparelho não deixou abrir outra aba */
+  try{if(!/painel\.html/.test(w.location.pathname))w.location.href=new URL('painel.html',location.href).href;}catch(e){w.location.href=new URL('painel.html',location.href).href;}
+  w.focus();
+}
 function radioTocar(){clearTimeout(_rVT);_rInt=0;if(_somAba)_somAba.postMessage('site');try{if(_pod.a&&!_pod.a.paused)_pod.a.pause();}catch(e){}_rErr=0;_rIni=Date.now();if(_cel)videosQuietos();if(radio.volume<.05){radio.volume=1;document.getElementById('radio-vol').value=1;}radio.muted=false;radioLuz(false);radioMsg('Ligando a rádio…');radioUI(true);radioConecta();try{if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:'Rádio OBPC Jd. São Fernando',artist:'OBPC Jd. São Fernando',artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}}
 /* 24/12/2026: no celular do Pastor a rádio ficava em "Ligando…". Agora são dois caminhos:
    1) o tocador comum do navegador, com mais tempo para conectar;
