@@ -14,7 +14,7 @@
   function senha(){
     if(guarda())return Promise.resolve(guarda());
     return pedindo||(pedindo=new Promise(function(ok,erro){
-      var d=document.createElement('dialog');d.style.cssText='max-width:min(420px,92vw);padding:22px;border:3px solid #b58430;border-radius:10px;background:#fff6dc;color:#2b1802;font:600 1.1rem/1.4 inherit';
+      var d=document.createElement('dialog');d.style.cssText='margin:auto;max-width:min(420px,92vw);padding:22px;border:3px solid #b58430;border-radius:10px;background:#fff6dc;color:#2b1802;font:600 1.1rem/1.4 inherit';
       d.innerHTML='<form method="dialog"><label for="nv-s">Senha da nuvem</label><input id="nv-s" type="password" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;margin:.5rem 0;padding:.7rem;font-size:1.1rem"><div id="nv-e" role="alert" style="min-height:1.4em;color:#8f1006"></div><button value="ok" style="padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700">Entrar</button> <button type="button" style="padding:.7rem 1rem;font-size:1.05rem">Cancelar</button></form>';
       document.body.appendChild(d);
       var i=d.querySelector('input'),e=d.querySelector('#nv-e');
@@ -27,7 +27,7 @@
   }
   /* painel.html?nuvem=CODIGO : ele escolhe a senha, uma vez só */
   function cria(cod){
-    var d=document.createElement('dialog');d.style.cssText='max-width:min(420px,92vw);padding:22px;border:3px solid #b58430;border-radius:10px;background:#fff6dc;color:#2b1802;font:600 1.1rem/1.4 inherit';
+    var d=document.createElement('dialog');d.style.cssText='margin:auto;max-width:min(420px,92vw);padding:22px;border:3px solid #b58430;border-radius:10px;background:#fff6dc;color:#2b1802;font:600 1.1rem/1.4 inherit';
     d.innerHTML='<form method="dialog"><label for="nv-c">Escolha a senha da nuvem</label><p style="font-weight:400;margin:.4rem 0">Ela serve para enviar músicas e vídeos. Anote num papel.</p><input id="nv-c" type="text" autocomplete="off" autocapitalize="off" style="display:block;width:100%;box-sizing:border-box;margin:.5rem 0;padding:.7rem;font-size:1.1rem"><div id="nv-m" role="alert" style="min-height:1.4em;color:#8f1006"></div><button style="padding:.7rem 1.4rem;font-size:1.05rem;font-weight:700">Guardar senha</button></form>';
     document.body.appendChild(d);var m=d.querySelector('#nv-m');
     d.querySelector('form').onsubmit=function(ev){ev.preventDefault();var s=d.querySelector('input').value.trim();

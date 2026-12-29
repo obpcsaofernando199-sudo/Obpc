@@ -1,6 +1,6 @@
 /* Service worker do Estúdio de Mídia — só guarda o "esqueleto" do app.
    Nunca guarda Cloudinary, Firebase ou Workers (uploads e dados vão sempre direto). */
-var VERSAO = 'midia-v14';
+var VERSAO = 'midia-v15';
 var ARQUIVOS = [
   './midia-estudio.html',
   './manifest-midia.json',
@@ -9,7 +9,7 @@ var ARQUIVOS = [
   './icone-midia-512.png',
   './paginas-real.css?v=1',
   './estudio-real.css?v=1',
-  './nuvem.js?v=4',
+  './nuvem.js?v=5',
   './envio-midia.js?v=3',
   './fotos-real/nogueira.webp',
   './fotos-real/parede-m.webp',
