@@ -158,3 +158,16 @@
 .pr-adm #aba-rad .rdx-ouv .btn{margin:0;min-height:50px}
 .rdx-ouv audio{display:block;width:100%;margin-top:.8rem}.rdx-ouv audio[hidden]{display:none}
 #aba-rad .rdx-fvol select{min-height:50px;margin:0;width:auto}
+
+.rdx-uso{margin:.8rem 0 0;color:#fff1d6;font-weight:700;font-size:1.05rem;text-shadow:0 2px 2px #000}.rdx-uso.ruim{color:#ffd23e}
+/* Minhas gravações */
+.rdx-gv{padding:16px;margin-top:12px;border-radius:9px;border:2px solid #c9ae74;background:#fffaf0}
+.rdx-gv.on{border-color:#2b7d2a;box-shadow:inset 6px 0 0 #2b7d2a}
+#aba-rad .rdx-gt{display:block;margin:0}#aba-rad .rdx-gt span{display:block;font-weight:700;color:#5d4218;margin-bottom:.2rem}
+#aba-rad .rdx-gt input{width:100%;margin:0;font-size:1.15rem;font-weight:700}
+.rdx-gv small{display:block;margin:.5rem 0 .7rem;color:#5d4218;font-size:1rem}
+.rdx-gb{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+.pr-adm #aba-rad .rdx-gb .btn{margin:0;min-height:50px}#aba-rad .rdx-gb select{width:auto;min-height:50px;margin:0}
+.rdx-gl{display:inline-flex!important;align-items:center;gap:.6rem}
+.rdx-gl i{width:15px;height:15px;border-radius:50%;background:#b3261a;box-shadow:0 0 0 2px #5a1a12}
+.rdx-gl[aria-pressed=true] i{background:#4fd048;box-shadow:0 0 0 2px #14721a,0 0 12px 4px rgba(80,230,80,.8)}

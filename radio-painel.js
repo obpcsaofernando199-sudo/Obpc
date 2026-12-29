@@ -372,11 +372,11 @@ function rndRadCom(l){
   radOpcao('rad-mist',k.mist?1:0);radOpcao('rad-cada',k.vinheta);radOpcao('rad-anuncio',k.anuncio);radOpcao('rad-palavra',k.palavra);radOpcao('rad-hora',k.hora);radOpcao('rad-tempo',k.tempo);radOpcao('rad-paga',cfg.paga?1:0);
   document.getElementById('rad-qual').textContent=cfg.paga?'O site está tocando a rádio paga':'';
   document.getElementById('rad-total').textContent=t.length?t.length+(t.length>1?' arquivos':' arquivo')+' · '+radTempo(total)+' · '+radMb(mb)+' na nuvem':'Nenhuma música ainda';
-  radNoAr(l);
+  radNoAr(l);radGrvTela(l);l=l.filter(function(x){return !OBPCRadio.grava(x);});
   var at=document.activeElement;if(at&&c.contains(at)&&at.tagName==='INPUT'&&at.type!=='checkbox')return; /* está digitando um nome: não refaz a lista embaixo do cursor */
   var fora=[].concat(cfg.fora||[]),q=radSemAcento(_radBusca).trim();prontas=radProntas();_radPl=radListas(l);
   prontas.forEach(function(x){if(_radPl.indexOf(x.lista)<0)_radPl.push(x.lista);});
-  radSoTela(l);radVinTela(l);
+  radSoTela(l);radVinTela(radLista());
   c.innerHTML=_radPl.map(function(n,i){
     var it=l.filter(function(x){return (x.lista||'')===n;}),pr=!it.length,s=0,tipos={},ach=q?it.filter(function(x){return radSemAcento(x.nome+' '+n).indexOf(q)>=0;}):it;
     if(pr){it=prontas.filter(function(x){return x.lista===n;});ach=it.filter(function(x){return !q||radSemAcento(x.nome+' '+n).indexOf(q)>=0;});}
@@ -498,7 +498,14 @@ function radCron(s){s=Math.floor(s);return ('0'+Math.floor(s/60)).slice(-2)+':'+
 var _radStT;function radSt(t,curto){var e=document.getElementById('rad-vivo-st');e.textContent=t;clearTimeout(_radStT);if(curto)_radStT=setTimeout(function(){e.textContent='';},3000);}
 function radMicErro(e,q){return e&&e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e tente de novo.':e&&e.name==='NotFoundError'?'Não achei microfone neste aparelho. Ligue um microfone e tente de novo.':q+(e&&e.message||'erro')+'.';}
 /* comando de sair: quem ouve para na hora, sem esperar o som que já tinha chegado */
-function radCorta(id){var m=Object.assign({},radMando()),t=OBPCRadio.hora();delete m.vivo;return Object.assign(m,{em:t,id:'s'+t.toString(36),corta:id},m.volta?{}:{t:t,fim:t});}
+/* se ele chegou a falar, entra uma vinheta relâmpago e depois a programação volta sozinha (pedido do Pastor, 29/12/2026) */
+var _radUltRel='';
+function radCorta(id){
+  var m=Object.assign({},radMando()),t=OBPCRadio.hora(),falou=m.vivo===id,v=falou?radProntas().filter(function(x){return x.curta&&!OBPCRadio.muda(x)&&x.url!==_radUltRel;}):[];delete m.vivo;
+  Object.assign(m,{em:t,id:'s'+t.toString(36),corta:id},m.volta?{}:{t:t,fim:t});
+  if(v.length){v=v[Math.floor(Math.random()*v.length)];_radUltRel=v.url;Object.assign(m,{volta:radPonto(t,radMando()),t:t,fim:t+Math.round(v.dur*1000),item:{url:v.url,nome:v.nome,tipo:'vinheta',dur:v.dur}});}
+  return m;
+}
 window.addEventListener('pagehide',function(){var id=OBPCAoVivo.qual();if(id)try{fetch(FB+'/radio_mando.json',{method:'PUT',body:JSON.stringify(radCorta(id)),keepalive:true});}catch(e){}});
 /* ---- FORA DO AR (esquerda, vermelho) e NO AR (direita, verde): fica aceso o que vale agora.
    Cada botão faz sempre a mesma coisa, então clicar duas vezes não muda nada. Pedido do Pastor, 26/12/2026 ---- */
@@ -526,8 +533,8 @@ function radVivo(){
   if(OBPCAoVivo.falando())return;
   if(_radTeste){radSt('Espere o teste do microfone acabar.');return;}
   if(radCfg().paga){radSt('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
-  radDescarta();radOuvPara();
-  function solta(){_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');}
+  radOuvPara();if(_radGrvOuve){radGrvPara();rndRad();}
+  function solta(){_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');radMicMostra('');}
   _dbEnvios++;radLuzes('liga');radSt('Ligando o microfone');
   OBPCAoVivo.falar(function(s){
     if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
@@ -538,7 +545,7 @@ function radVivo(){
       if(s.blob)radOuvGuarda(s.blob);
       return;
     }
-    radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);else if(s.seg>5&&(s.bruto||0)<.003)radSt('Não estou ouvindo a sua voz. Confira o microfone.',1);
+    if(s.mic)radMicMostra(s.mic);radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);else if(s.seg>5&&(s.bruto||0)<.003)radSt('Não estou ouvindo a sua voz. Confira o microfone.',1);
   }).catch(function(e){solta();radSt(radMicErro(e,'Não deu para entrar: '));});
 }
 /* ---- ouvir depois o que foi ao ar: as 5 últimas locuções ficam só neste aparelho (não vão para a rádio nem para a nuvem) ---- */
@@ -557,7 +564,7 @@ function radOuvLista(){
   document.getElementById('rad-ouv-qual').innerHTML=_radLoc.map(function(x,i){var d=new Date(x.ts);return '<option value="'+i+'">'+(i?'':'Última: ')+d.toLocaleDateString('pt-BR').slice(0,5)+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' ('+radTempo(x.blob.size/10000)+')</option>';}).join(''); /* 80 kbps = 10 mil bytes por segundo */
   radOuvPara();
 }
-function radOuvPara(){var a=document.getElementById('rad-ouv-som');a.pause();a.hidden=true;if(a._u){URL.revokeObjectURL(a._u);a._u='';a.removeAttribute('src');}document.getElementById('rad-ouv-bt').textContent='Ouvir';}
+function radOuvPara(){var a=document.getElementById('rad-ouv-som');a.pause();a.hidden=true;if(a._u){URL.revokeObjectURL(a._u);a._u='';a.removeAttribute('src');}document.getElementById('rad-ouv-bt').textContent='Ouvir';var x=_radLoc[+document.getElementById('rad-ouv-qual').value],b=document.getElementById('rad-ouv-poe');if(!b.disabled)b.textContent=x&&x.foi?'Já está na pasta':'Guardar em Minhas gravações';}
 /* toca só aqui no painel */
 function radOuvToca(){
   var a=document.getElementById('rad-ouv-som'),x=_radLoc[+document.getElementById('rad-ouv-qual').value];if(!x)return;
@@ -565,7 +572,6 @@ function radOuvToca(){
   if(!a.hidden){radOuvPara();return;}
   a.src=a._u=URL.createObjectURL(x.blob);a.hidden=false;document.getElementById('rad-ouv-bt').textContent='Parar';a.play().catch(function(){});
 }
-function radOuvPoe(){var x=_radLoc[+document.getElementById('rad-ouv-qual').value];if(!x)return;radOuvPara();radDescarta();radOuve(x.blob,'Ao vivo');document.getElementById('rad-grv-cx').scrollIntoView({block:'nearest',behavior:'smooth'});}
 radLocBanco(function(b){return b.getAll();}).then(function(l){_radLoc=_radLoc.concat((l||[]).reverse()).slice(0,RAD_LOC);radOuvLista();}).catch(function(){});
 /* ---- fundo musical da locução: um toque liga, outro desliga; FORA DO AR sempre desliga ---- */
 function radFundo(nome){
@@ -574,11 +580,18 @@ function radFundo(nome){
   OBPCAoVivo.fundo(nome).catch(function(e){radFundo('');radSt('Sem fundo: '+e.message+'.',1);});
 }
 function radFone(sim){radLembra('fone',sim?'1':'0');OBPCAoVivo.fone(sim);}
-function radFundoVol(v){radLembra('fundovol',v);OBPCAoVivo.volume(v);}
-(function(){var v=radLembra('fundovol')||'baixo';document.getElementById('rad-fvol').value=v;OBPCAoVivo.volume(v);})();
+function radFundoVol(v){radLembra('fundovol2',v);OBPCAoVivo.volume(v);}
+(function(){var v=radLembra('fundovol2')||'medio';document.getElementById('rad-fvol').value=v;OBPCAoVivo.volume(v);})();
 (function(){var e=document.getElementById('rad-fone');e.checked=radLembra('fone')!=='0';OBPCAoVivo.fone(e.checked);})();
 /* ---- microfone: escolher, reconhecer o que foi plugado, testar ---- */
-var _radMics=null;
+var _radMics=null,_radMicUso='',_radMicFalta='';
+/* diz com todas as letras qual microfone vale */
+function radMicMostra(uso){
+  if(uso!==undefined)_radMicUso=radMicNome(uso||'');
+  var s=document.getElementById('rad-mic'),o=s.options[s.selectedIndex],e=document.getElementById('rad-mic-uso'),n=_radMicUso||(s.value&&o?o.text:''),t=_radMicFalta&&_radMicFalta!==n?'O microfone "'+_radMicFalta+'" não está ligado no computador. ':'';
+  t+=n?(_radMicUso?'Microfone em uso: ':'Microfone escolhido: ')+n:'Escolha o seu microfone na lista: o painel lembra dele.';
+  e.classList.toggle('ruim',!!_radMicFalta&&_radMicFalta!==n);if(e.textContent!==t)e.textContent=t;
+}
 function radLembra(k,v){try{if(v===undefined)return localStorage.getItem('obpcrad_'+k)||'';localStorage.setItem('obpcrad_'+k,v);}catch(e){}return '';}
 function radMicNome(t){return t.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i,'');}
 async function radMics(){
@@ -589,14 +602,16 @@ async function radMics(){
     if(novo){radLembra('mic',novo.deviceId);showToast('Microfone novo: '+radMicNome(novo.label)+'. Clique em Testar.');}
   }
   if(l.length&&l[0].label)_radMics=l.map(function(d){return d.deviceId;});
-  var q=radLembra('mic');if(!l.some(function(d){return d.deviceId===q;}))q='';
+  var q=radLembra('mic'),quer=radLembra('micnome');_radMicFalta='';
+  if(!l.some(function(d){return d.deviceId===q;})){var mesmo=quer&&l.find(function(d){return radMicNome(d.label)===quer;});if(!mesmo&&quer&&l.length&&l[0].label)_radMicFalta=quer;q=mesmo?mesmo.deviceId:'';if(mesmo)radLembra('mic',q);} /* o navegador trocou o código do mesmo microfone: vale o nome */
   if(!q){var pref=l.find(function(d){return /r[áa]dio/i.test(d.label);})||l.find(function(d){return /usb/i.test(d.label);});if(pref&&radLembra('mic')!=='padrao')q=pref.deviceId;} /* sem escolha feita: o "MICROFONE DA RÁDIO" ou outro de USB vem antes do embutido */
   s.innerHTML='<option value="">O padrão do aparelho</option>'+l.filter(function(d){return d.label;}).map(function(d){return '<option value="'+radEsc(d.deviceId)+'">'+radEsc(radMicNome(d.label))+'</option>';}).join('');
   s.value=q;OBPCAoVivo.ajuste.mic=q;
+  if(!_radMicUso)radMicMostra();
 }
 function radMicMuda(){
   var m=document.getElementById('rad-mic').value,f=document.getElementById('rad-filtro').value;
-  radLembra('mic',m||'padrao');radLembra('filtro',f);OBPCAoVivo.ajuste.mic=m;OBPCAoVivo.ajuste.filtro=f;
+  radLembra('mic',m||'padrao');radLembra('filtro',f);var o=document.getElementById('rad-mic');radLembra('micnome',m?o.options[o.selectedIndex].text:'');_radMicFalta='';radMicMostra('');OBPCAoVivo.ajuste.mic=m;OBPCAoVivo.ajuste.filtro=f;
 }
 (function(){
   var f=radLembra('filtro')||'radialista';document.getElementById('rad-filtro').value=f;OBPCAoVivo.ajuste.filtro=f;
@@ -607,7 +622,7 @@ var _radTeste=false;
 function radTesta(){
   if(OBPCAoVivo.gravando()||OBPCAoVivo.falando()||_radTeste)return;
   var a=document.getElementById('rad-teste-som'),bt=document.getElementById('rad-testa'),ult={},seg=7;a.pause();
-  function solta(t){_radTeste=false;_dbEnvios--;bt.disabled=false;radMesa('');radSt(t);}
+  function solta(t){radMicMostra('');_radTeste=false;_dbEnvios--;bt.disabled=false;radMesa('');radSt(t);}
   _radTeste=true;_dbEnvios++;bt.disabled=true;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.gravar(function(s){
     if(s.semFundo){radFundo('');return;}
@@ -618,35 +633,67 @@ function radTesta(){
       if(a._u)URL.revokeObjectURL(a._u);a.src=a._u=URL.createObjectURL(s.blob);a.play().catch(function(){});
       return;
     }
-    ult=s;radNivel(s.nivel);document.getElementById('rad-cron').textContent=radCron(Math.max(0,seg-s.seg));radSt('Fale normalmente, a um palmo do microfone. Ninguém está ouvindo.');
+    ult=s;if(s.mic)radMicMostra(s.mic);radNivel(s.nivel);document.getElementById('rad-cron').textContent=radCron(Math.max(0,seg-s.seg));radSt('Fale normalmente, a um palmo do microfone. Ninguém está ouvindo.');
     if(s.seg>=seg)OBPCAoVivo.pararGravacao();
   }).then(function(){return radMics();}).catch(function(e){solta(radMicErro(e,'Não deu para testar: '));});
 }
-/* ---- gravar a voz e guardar ---- */
-var _radGrv=null,_radGuardando=false;
-function radOuve(blob,nome){
-  var u=URL.createObjectURL(blob),d=new Date();_radGrv={blob:blob,url:u};
-  document.getElementById('rad-grv-nome').value=nome+' '+d.toLocaleDateString('pt-BR').slice(0,5)+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');
-  document.getElementById('rad-grv-som').src=u;var b=document.getElementById('rad-grv-baixa');b.href=u;b.download=document.getElementById('rad-grv-nome').value.replace(/[\/]/g,'-')+'.mp3';
-  document.getElementById('rad-grv-cx').style.display='block';
+/* ---- Minhas gravações: o que ele falou. Fica guardado fora da programação; cada uma tem o seu liga e desliga ---- */
+var _radGrvNova=0;
+function radOuvPoe(){
+  var x=_radLoc[+document.getElementById('rad-ouv-qual').value],bt=document.getElementById('rad-ouv-poe');if(!x||bt.disabled)return;
+  if(x.foi){radGrvVai(x.foi);return;}
+  radOuvPara();return radGrvGuarda(x,bt);
 }
-function radDescarta(){if(!_radGrv)return;var a=document.getElementById('rad-grv-som');a.pause();a.removeAttribute('src');URL.revokeObjectURL(_radGrv.url);_radGrv=null;document.getElementById('rad-grv-cx').style.display='none';}
-async function radGuarda(ja){
-  if(!_radGrv||_radGuardando)return;
-  var nome=document.getElementById('rad-grv-nome').value.trim()||'Gravação',tipo=document.getElementById('rad-grv-tipo').value,bt=document.getElementById('rad-grv-ok'),bt2=document.getElementById('rad-grv-ja'),st=document.getElementById('rad-vivo-st');
-  _radGuardando=true;_dbEnvios++;bt.disabled=bt2.disabled=true;
+async function radGrvGuarda(x,bt){
+  var d=new Date(x.ts),nome='Mensagem '+d.toLocaleDateString('pt-BR').slice(0,5)+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');
+  _dbEnvios++;bt.disabled=true;
   try{
-    if(_radGrv.blob.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB; toque em Baixar para não perder');
-    var j=await radEnvia(_radGrv.blob,nome+'.mp3',function(p){st.textContent='Guardando '+p+'% (não feche esta página)';});
-    var dur=+j.duration||await radDuracao(_radGrv.blob);if(!dur)throw new Error('não consegui ler a duração');
-    var l=radLista(),novo={ok:1,url:j.secure_url,nome:nome,tipo:tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||_radGrv.blob.size)/10485.76)/100,ts:Date.now()};l.push(novo);
-    if(!await DB.s('radio_lista',l))throw new Error('não salvou na lista');
-    radDescarta();st.textContent='Guardada. Já faz parte da programação da rádio.';
-    if(ja===true&&await radPoe({url:novo.url,nome:nome,tipo:tipo,dur:novo.dur},'No ar agora.',true))st.textContent='No ar agora no site. Também ficou guardada na rádio.';
-  }catch(e){st.textContent='Não guardou: '+(e&&e.message||'erro')+'. A gravação continua aqui, tente de novo.';}
-  _radGuardando=false;_dbEnvios--;bt.disabled=bt2.disabled=false;rndRad();
+    if(x.blob.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB');
+    var j=await radEnvia(x.blob,nome+'.mp3',function(p){bt.textContent='Guardando '+p+'%';});
+    var dur=+j.duration||await radDuracao(x.blob);if(!dur)throw new Error('não consegui ler a duração');
+    var l=radLista(),novo={ok:1,grav:1,off:1,url:j.secure_url,nome:nome,tipo:'gravacao',dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||x.blob.size)/10485.76)/100,ts:Date.now()};l.push(novo);
+    if(!await DB.s('radio_lista',l))throw new Error('a internet não respondeu');
+    x.foi=novo.ts;radLocBanco(function(b){b.put(x);}).catch(function(){});
+    rndRad();radGrvVai(novo.ts);
+  }catch(e){showToast('Não guardou: '+(e&&e.message||'erro')+'. A gravação continua aqui, tente de novo.');}
+  _dbEnvios--;bt.disabled=false;radOuvPara();
 }
-window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_radGrv||_rs){e.preventDefault();e.returnValue='';}});
+/* mostra a gravação na pasta, já com o título pronto para trocar */
+function radGrvVai(ts){
+  var e=document.querySelector('#rad-grvs [data-g="'+ts+'"]');if(!e){showToast('Ela não está mais na pasta.');return;}
+  e.scrollIntoView({block:'center',behavior:'smooth'});var i=e.querySelector('input');i.focus({preventScroll:true});i.select();
+}
+function radGrvTela(l){
+  var c=document.getElementById('rad-grvs'),at=document.activeElement;if(at&&c.contains(at)&&at.tagName==='INPUT')return; /* está digitando o título */
+  var g=l.filter(OBPCRadio.grava).sort(function(a,b){return b.ts-a.ts;}),som=document.getElementById('rad-grv-som');
+  if(_radGrvOuve&&!g.some(function(x){return x.ts===_radGrvOuve;}))radGrvPara();
+  var html=g.map(function(x){
+    var d=new Date(x.ts),on=!x.off,mudo=OBPCRadio.muda(x);
+    return '<div class="rdx-gv'+(on?' on':'')+'" data-g="'+x.ts+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label>'+
+      '<small>'+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · '+radTempo(x.dur)+'</small>'+
+      '<div class="rdx-gb">'+(mudo?'<b class="rdx-mudo">Sem som</b>':'<button class="btn bs" data-o onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+
+      '<button class="btn bs rdx-gl" aria-pressed="'+on+'" onclick="radGrvLiga('+x.ts+','+!on+')"><i></i>'+(on?'Na programação':'Fora da programação')+'</button><button class="btn bs" onclick="radToca('+x.ts+')">Tocar na rádio agora</button>')+
+      '<select aria-label="Toca como" onchange="radTipo('+x.ts+',this.value)">'+[['gravacao','Mensagem'],['anuncio','Anúncio'],['vinheta','Vinheta']].map(function(t){return '<option value="'+t[0]+'"'+(t[0]===x.tipo?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</select>'+
+      '<button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
+  }).join('')||'<p class="rdx-nada">Ainda não há gravações. Depois de falar no ar, toque em "Guardar em Minhas gravações".</p>';
+  if(c.dataset.h!==html){c.dataset.h=html;c.innerHTML=html;}
+}
+var _radGrvOuve=0;
+function radGrvPara(){var a=document.getElementById('rad-grv-som');a.pause();a.removeAttribute('src');_radGrvOuve=0;}
+/* toca só aqui no painel */
+function radGrvOuvir(ts){
+  var a=document.getElementById('rad-grv-som'),o=radAcha(ts),era=_radGrvOuve;radGrvPara();radOuvPara();
+  if(o&&era!==ts){if(OBPCAoVivo.falando())showToast('Saia do ar para ouvir.');else{_radGrvOuve=ts;a.src=o.x.url;a.play().catch(function(){});}}
+  radGrvTela(radLista());
+}
+document.getElementById('rad-grv-som').addEventListener('ended',function(){radGrvPara();radGrvTela(radLista());});
+/* título vazio não vale; o nome novo aparece no visor da rádio */
+function radGrvNome(ts,n){var o=radAcha(ts);if(!o)return;n=radLimpa(n);if(!n||n===o.x.nome){setTimeout(function(){document.getElementById('rad-grvs').dataset.h='';radGrvTela(radLista());},0);return;}radNome(ts,n);showToast('Título guardado.');}
+async function radGrvLiga(ts,sim){
+  var o=radAcha(ts);if(!o)return;o.x.off=sim?0:1;
+  if(await radGrava(o.l))showToast(sim?'Entrou na programação. Toca entre os louvores.':'Saiu da programação.');
+}
+window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_rs){e.preventDefault();e.returnValue='';}});
 /* visor: o que está tocando agora na programação */
 /* a nuvem antiga parou: avisa e deixa enviar de novo */
 function radNuvem(){OBPCRadio.confereNuvem(radLista()).then(function(mudou){if(mudou)rndRad();var n=OBPCRadio.semNuvem()?radLista().filter(function(x){return OBPCRadio.muda(x)&&(x.tipo==='musica'||x.tipo==='pregacao');}).length:0,e=document.getElementById('rad-nuvem');e.hidden=!n||!!_rs;

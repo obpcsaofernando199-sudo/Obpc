@@ -9,7 +9,7 @@ class Estudio{
     var f=[this.filtroDe('grave',75,.7),this.filtroDe('grave',75,.7)];
     if(this.radio)f.push(this.filtroDe('sino',120,.8,4),this.filtroDe('sino',340,.9,-3.5),this.filtroDe('sino',1500,.8,2),this.filtroDe('sino',3400,.8,4.5),this.filtroDe('agudo',8500,.7,4));
     this.entrada=f.slice(0,2);this.tom=f.slice(2);
-    this.s1=this.filtroDe('grave',5200,.7);this.eS=0;this.eT=0;this.vol=.13;this.fundo=.13;this.falou=9;this.tf=0; /* S e fundo */
+    this.s1=this.filtroDe('grave',5200,.7);this.eS=0;this.eT=0;this.vol=.35;this.fundo=.35;this.falou=9;this.tf=0; /* S e fundo */
     this.chao=1e-4;this.alto=0;this.ganho=4;this.porta=1;this.env=0;this.lim=1;
     var n=this.n=Math.round(taxa*.004);this.fila=new Float32Array(n);this.i=0; /* o limitador olha 4 ms adiante */
     /* compressor: a partir de -24 dB, 3,5 para 1 (natural: -18 dB, 2 para 1) */
@@ -41,9 +41,9 @@ class Estudio{
     }
     /* entre as frases o ruído cai até 12 dB, sem cortar o começo da palavra */
     var abre=r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
-    /* fundo: this.vol é o volume durante a fala (.13 deixa uns 20 dB abaixo da voz); nas pausas sobe só um pouco, depois de 1 s */
+    /* fundo: this.vol é o volume durante a fala (.35 deixa uns 13 dB abaixo da voz, aprovado pelo Pastor); nas pausas sobe, depois de 1 s */
     this.falou=fala?0:this.falou+seg;
-    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1?1:1.7)*this.vol-f0)*Math.min(1,seg*(this.falou<1?9:1.6));
+    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1?this.vol:Math.min(1.5,this.vol*3.57))-f0)*Math.min(1,seg*(this.falou<1?9:1.6));
     for(i=0;i<n;i++){
       var x=this.passa(this.tom,e[i]*this.ganho*(p0+(p1-p0)*i/n)),a=Math.abs(x);
       this.env+=(a-this.env)*(a>this.env?this.sobe:this.desce);

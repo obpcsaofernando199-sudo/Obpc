@@ -2,13 +2,14 @@
    Não existe servidor de rádio: as músicas ficam guardadas na nuvem e a programação segue o relógio.
    Como todo aparelho monta a mesma grade do dia, todos ouvem a mesma coisa ao mesmo tempo, como numa rádio.
    Dados no Firebase: radio_lista = [{url,nome,nome0,tipo,dur,ts,lista}] (nome0 só se o nome foi trocado)
+   gravação feita no painel: grav:1 e off:1 (fora da programação) ou off:0 (na programação); aparece em "Minhas gravações"
    radio_cfg = {misturar, vinheta, anuncio, hora e tempo (de quantos em quantos minutos; 0 = desligado; o tempo vai junto com a hora), palavra (a cada quantos louvores), fora:[playlists desligadas], paga}
    tipo: musica | pregacao | vinheta | gravacao | anuncio | hora (falada, radio-voz.js) */
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;}).map(function(x){
     var cp=/cloudinary/.test(x.url)&&g.OBPC_RADIO_COPIAS&&g.OBPC_RADIO_COPIAS[x.url.split('/').pop().split('.')[0]];
-    if(cp)x=Object.assign({},x,{url:'radio-musicas/antigas/'+cp+'.mp3'});
+    if(cp)x=Object.assign({},x,{url:'radio-musicas/antigas/'+cp+'.mp3'},x.tipo==='gravacao'&&x.off===undefined?{off:1}:{}); /* a gravação antiga volta desligada */
     /* arquivo chamado "vinheta..." enviado como louvor: vale como vinheta */
     if(x.tipo==='musica'&&/^vinheta/i.test(x.nome0||x.nome||'')){var y={};for(var k in x)y[k]=x[k];y.tipo='vinheta';return y;}
     return x;
@@ -30,16 +31,18 @@
     }).catch(function(){vistoCld=0;return semCld;}).then(function(x){vendo=null;clearTimeout(t);var mudou=x!==semCld;semCld=x;return mudou;});
   }
   function muda(x){return morta(x.url)||!x.ok&&x.ts>17982e8&&x.ts<17983404e5&&x.mb>0&&Math.abs(x.mb*1048576/x.dur-12000)<200;}
+  function grava(x){return !!x.grav||x.tipo==='gravacao';}
   /* só as playlists ligadas */
   function ativas(v,cfg){
     var f=[].concat((cfg&&cfg.fora)||[]),ja={};
-    var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
+    var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio'||grava(x);};
     /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
     if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
     var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas. As antigas dela (sem o endereço) e a antiga que fala a sigla ficam só na tecla do painel */
     var r=t.filter(function(x){
+      if(x.off)return false;
       if(/^radio-musicas\/antigas\/.*(campanha|1-radio)/.test(x.url)||acabou&&/^radio-musicas\/campanha-2027/.test(x.url))return false;
-      if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
+      if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:!grava(x)&&f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
       return ja[k]?false:ja[k]=true;
@@ -79,11 +82,12 @@
   var guardadas={};
   /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
   function grade(l,c,dia,m){
-    var k=dia+'#'+m;if(guardadas[k])return guardadas[k];
+    var k=dia+'#'+m+'#'+l.map(function(x){return x.nome;}).join('|');if(guardadas[k])return guardadas[k];
     var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao'].indexOf(x.tipo)<0;}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
     if(!mus.length){mus=pal.length?pal:vin.concat(rel,anu);if(pal.length)pal=[];else vin=anu=rel=[];}
     vin=intercala(vin);
     var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5);
+    var ultPal={};
     function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
     /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo, para não virem todos juntos.
        Entram no fim do louvor que estiver tocando, sem cortar. */
@@ -95,7 +99,7 @@
       if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
       if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
       poe(pm());n++;
-      if(pp&&n%c.palavra===0)poe(pp());
+      if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=7200){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas */
     }
     var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};
     return guardadas[k]=out;
@@ -157,5 +161,5 @@
   var dif=0;
   function hora(){return Date.now()+dif;}
   function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
-  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,tudo:tudo,muda:muda,confereNuvem:confereNuvem,semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
+  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,grava:grava,tudo:tudo,muda:muda,confereNuvem:confereNuvem,semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);
