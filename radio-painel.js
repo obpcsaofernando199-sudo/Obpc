@@ -17,9 +17,10 @@ function radDuracao(f){return new Promise(function(ok){var a=document.createElem
 function radVolume(b,seg){var c=b.getChannelData(0),s=0,n=0,m=seg?Math.min(c.length,seg*b.sampleRate):c.length;for(var i=0;i<m;i+=16){s+=c[i]*c[i];n++;}return n?Math.sqrt(s/n):0;}
 async function radLeve(f,tipo,dur,prog){
   var fala=tipo==='pregacao'||tipo==='gravacao',lim=fala?45*60:20*60; /* arquivo muito comprido não cabe na memória do aparelho */
-  if(!dur||dur>lim||!window.Worker||!window.WebAssembly)return null;
+  if(dur>lim||!dur&&f.size>40*1048576||!window.Worker||!window.WebAssembly)return null;
   var AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
   var taxa=fala?24000:44100,buf=await new AC(1,1,taxa).decodeAudioData(await f.arrayBuffer());
+  if(buf.duration>lim)return null;
   var est=!fala&&buf.numberOfChannels>1,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):null;
   var w=new Worker('radio-mp3-worker.js?v=3');
   try{
@@ -74,7 +75,7 @@ function radTem(){var t={};radLista().forEach(function(x){if(!OBPCRadio.muda(x))
 function radPrecisaLeve(f,tipo,dur){
   if(/^video\//.test(f.type)||!/\.(mp3|m4a|aac)$/i.test(f.name))return true;
   var fala=tipo==='pregacao'||tipo==='gravacao';
-  return dur>0&&f.size*8/dur/1000>(fala?72:140);
+  return !dur||f.size*8/dur/1000>(fala?72:140);
 }
 /* formato que nem todo celular toca (ogg, wma, vídeo...): a nuvem entrega em MP3 */
 function radUrl(u){return OBPCNuvem.minha(u)||/\.(mp3|m4a|aac)$/i.test(u)?u:u.replace(/\.[a-z0-9]+$/i,'')+'.mp3';}
@@ -181,16 +182,19 @@ async function radCorre(){
 async function radUma(x){
   var f=x.f,leve=null;
   if(/\.(zip|rar|7z)$/i.test(f.name))throw new Error('é um arquivo compactado: abra, extraia e envie as músicas');
-  var dur=await radDuracao(f);
+  /* com vários arquivos abrindo juntos o PC às vezes não responde a tempo: tenta de novo, e o radLeve ainda mede abrindo o som inteiro */
+  var dur=await radDuracao(f)||await radDuracao(f);
   if(radPrecisaLeve(f,x.tipo,dur))await _radPrep(async function(){
     x.est='prep';
     try{leve=await radLeve(f,x.tipo,dur,function(p){x.p=p*.4;});}catch(e){console.warn('rádio: não deu para deixar leve',f.name,e);}
   });
   var corpo=f;if(leve&&(leve.blob.size<f.size||/^video\//.test(f.type))){corpo=leve.blob;dur=leve.dur;}
+  if(leve)dur=leve.dur;
+  if(!dur)throw new Error('o arquivo não abriu: pode estar estragado'); /* antes de enviar, para não deixar arquivo perdido na nuvem */
   if(corpo.size>RAD_MAX*1048576)throw new Error('passa de '+RAD_MAX+' MB');
   var base=x.p=leve?40:0;x.est=x.est==='prep'?'fila':x.est;
   var j=await _radRede(function(){x.est='envia';return radEnvia(corpo,corpo===f?f.name:x.nome+'.mp3',function(p){x.p=base+p*(100-base)/100;});});
-  dur=+j.duration||dur;if(!dur)throw new Error('não consegui ler a duração');
+  dur=+j.duration||dur;
   var item={ok:1,url:radUrl(j.secure_url),nome:x.nome,tipo:x.tipo,dur:Math.round(dur*100)/100,mb:Math.round((j.bytes||corpo.size)/10485.76)/100,ts:_rs.ult=Math.max(Date.now(),_rs.ult+1)};
   if(x.lista)item.lista=x.lista;
   _rs.vez[item.url]=x.i;_rs.novas.push(item);x.p=100;
