@@ -61,6 +61,7 @@ button{font:inherit;cursor:pointer}
   <div class="grid" id="grid"></div>
 </div>
 
+<script src="envio-midia.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -111,11 +112,7 @@ $("arq").addEventListener("change", () => {
 });
 
 async function enviar(arq, categoria, legenda) {
-  const fd = new FormData();
-  fd.append("file", arq); fd.append("upload_preset", PRESET); fd.append("folder", PASTA);
-  const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, {method: "POST", body: fd});
-  if (!r.ok) throw new Error("Cloudinary");
-  const d = await r.json();
+  const d = await OBPCEnvio.envia(arq, {pasta: "obpc_sao_fernando/galeria", nome: arq.name});
   await push(galRef, {url: d.secure_url, legenda, categoria, timestamp: Date.now()});
 }
 

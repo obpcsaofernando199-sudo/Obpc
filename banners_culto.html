@@ -137,6 +137,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
 </details>
 
 </main>
+<script src="envio-midia.js?v=1"></script>
 <script src="banner3d.js?v=8"></script>
 <script src="campanha-2027.js?v=8"></script>
 <script>
@@ -146,7 +147,7 @@ input:focus{outline:2px solid var(--ouro);outline-offset:1px}
    (a chave do Destaque, que sempre funcionou) — o site lê os dois lugares.
    Destaque do mês: grava em "banner_culto" (mantendo o culto3d, se houver). */
 const FB='https://obpc-saofernando-1d6f3-default-rtdb.firebaseio.com/obpc';
-const CLOUD='https://api.cloudinary.com/v1_1/dm0egn0ks/image/upload';
+
 const SITE='https://obpcsaofernando199-sudo.github.io/Obpc/';
 /* textos e fotos prontos de cada culto ficam em banner3d.js (ESTILOS) */
 /* [chave, (sem uso), nome no botão, título no banner, cor, dia da semana (0=domingo, 3=quarta), horário sugerido] */
@@ -244,11 +245,7 @@ const PASSOS=['Gerar a imagem','Enviar a imagem para a internet','Gravar no site
 function sts(i,est,extra){const ol=$('stsLista');if(i===0&&est==='agora'){ol.innerHTML=PASSOS.map(p=>'<li>○ '+p+'</li>').join('');$('stsFim').innerHTML='';}
   $('sts').classList.add('vis');const li=ol.children[i];if(!li)return;li.className=est;li.textContent=(est==='ok'?'✅ ':est==='erro'?'❌ ':'⏳ ')+PASSOS[i]+(extra?' '+extra:'');}
 
-function enviar(blob){return new Promise((res,rej)=>{const fd=new FormData();fd.append('file',blob,'banner_'+tipo[0]+'.jpg');fd.append('upload_preset','obpc_media');fd.append('folder','obpc_sao_fernando');
-  const x=new XMLHttpRequest();x.open('POST',CLOUD);x.timeout=120000;
-  x.upload.onprogress=e=>{if(e.lengthComputable)sts(1,'agora','('+Math.round(e.loaded/e.total*100)+'%)');};
-  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText);}catch(e){}if(d.secure_url)res(d.secure_url);else rej(new Error((d.error&&d.error.message)||('o Cloudinary respondeu '+x.status)));};
-  x.onerror=()=>rej(new Error('sem internet'));x.ontimeout=()=>rej(new Error('a internet está lenta demais'));x.send(fd);});}
+function enviar(blob){return OBPCEnvio.envia(blob,{pasta:'obpc_sao_fernando',nome:'banner_'+tipo[0]+'.jpg',prog:p=>sts(1,'agora','('+Math.round(p*100)+'%)')}).then(d=>d.secure_url);}
 async function fb(caminho,metodo,corpo){const r=await fetch(FB+'/'+caminho+'.json'+(metodo==='GET'?'?x='+Date.now():''),{method:metodo,cache:'no-store',headers:{'Content-Type':'application/json'},body:corpo===undefined?undefined:JSON.stringify(corpo)});
   if(!r.ok)throw new Error('o servidor respondeu '+r.status);return metodo==='GET'?r.json():r;}
 

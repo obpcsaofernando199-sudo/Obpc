@@ -650,6 +650,7 @@ footer li a{display:inline-flex;align-items:center}
 <!-- PAINEL REALISTA (igual à Central FCosta): fica por último de propósito -->
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="home-real.css?v=12">
+<script src="envio-midia.js?v=1"></script>
 <script src="campanha-2027.js?v=8"></script>
 <script src="icones-linha.js?v=3"></script>
 <script src="calendario.js?v=2"></script>
@@ -1069,7 +1070,7 @@ var DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira'
 function dt(s){if(!s||!/^\d{4}-\d{2}-\d{2}/.test(s))return null;var p=s.slice(0,10).split('-');return new Date(+p[0],+p[1]-1,+p[2],12);}
 function fmtData(s){var d=dt(s);if(!d)return esc(s||'');return d.getDate()+' de '+MESES[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' de '+d.getFullYear():'');}
 function hojeStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function urlOk(u){return typeof u==='string'&&/^(https?:|data:image|data:video)/.test(u)&&!deFora(u);}
+function urlOk(u){return typeof u==='string'&&/^(https?:|data:image|data:video)/.test(u)&&!deFora(u)&&!OBPCEnvio.fora(u);} /* o que está na nuvem parada não aparece quebrado */
 function ehVideo(u){return /\.(mp4|webm|mov|m4v|3gp|ogv)(\?|$)/i.test(u||'')||(u||'').indexOf('/video/upload/')>-1||(u||'').indexOf('data:video')===0;}
 function ehAudio(u){return /\.(mp3|m4a|aac|ogg|oga|wav|opus)(\?|$)/i.test(u||'')||(u||'').indexOf('data:audio')===0;}
 /* o site não usa mais vídeo por link do YouTube/Facebook: só vídeos enviados do computador ou do celular */
@@ -1511,7 +1512,7 @@ function rPodcast(){
 function rTV(){
   var it=itensTV().filter(function(v){var s=v.m.src||v.m.url;return !v.aud&&(ytId(s)||v.m.tp==='video'||ehVideo(s));}),box=document.getElementById('lista-tv'); /* TV OBPC Jd. São Fernando: só vídeos */
   reg({s:'tv',id:'canal',t:'TV OBPC Jd. São Fernando',d:'Vídeos, podcasts e fotos da OBPC Jd. São Fernando. Assista agora!',img:it.length?capaDe(it[0].m):'',tipo:'TV OBPC Jd. São Fernando',cta:'Toque para assistir',video:true});
-  if(!it.length){box.innerHTML=vazio('Tudo o que for gravado no Estúdio de Mídia e nos cultos aparece aqui na hora.');return;}
+  if(!it.length){box.innerHTML=tvReserva().map(function(v,i){return '<article class="card tv-card"><a class="midia" href="tv-obpc.html" onclick="event.preventDefault();event.stopPropagation();tocarReserva('+i+')" aria-label="Assistir: '+esc(v.t)+'"><img src="'+esc(v.capa)+'" alt="" loading="lazy"><div class="play"><i>▶</i></div></a><div class="card-c"><span class="selo">Campanha</span><h3>'+esc(v.t)+'</h3><p>Os vídeos novos do Estúdio e dos cultos aparecem aqui assim que são publicados.</p></div></article>';}).join('');return;}
   box.innerHTML=it.slice(0,6).map(function(v,i){
     var src=v.m.src||v.m.url,y=ytId(src),capa=capaDe(v.m),foto=!y&&!v.aud&&!(v.m.tp==='video'||ehVideo(src));
     var href='tv-obpc.html#'+v.id;
@@ -1665,7 +1666,7 @@ document.addEventListener('click',function(e){var v=e.target;if(v.matches&&v.mat
   document.addEventListener('visibilitychange',function(){var v=document.getElementById('rtv-video');if(!v)return;if(document.hidden)v.pause();else if(_rtv.vis){var p=v.play();if(p&&p.catch)p.catch(function(){});}});
 }catch(e){}})();
 function rCampanhas(){
-  var l=lista(D.campanhas).filter(function(v){return urlOk(v.url)&&!urlLocal(v.url)&&vivo(v);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  var l=lista(D.campanhas).map(OBPCEnvio.copia).filter(function(v){return urlOk(v.url)&&!urlLocal(v.url)&&vivo(v);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
   so('campanhas',l.length>0);
   document.getElementById('lista-campanhas').innerHTML=l.slice(0,6).map(function(v){
     var m={src:v.url,tp:'video',thumb:v.thumb};
@@ -1945,8 +1946,7 @@ function desenhar(o,im,icn){
 }
 function paraBlob(c){return new Promise(function(ok,erro){try{c.toBlob(function(b){b?ok(b):erro();},'image/jpeg',.86);}catch(e){erro(e);}});}
 function subirImg(blob){
-  var fd=new FormData();fd.append('file',blob,'compartilhar.jpg');fd.append('upload_preset',CLOUD.preset);fd.append('folder',CLOUD.pasta);
-  return Promise.race([fetch('https://api.cloudinary.com/v1_1/'+CLOUD.nome+'/image/upload',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){if(!j.secure_url)throw 0;return j.secure_url;}),new Promise(function(_,e){setTimeout(e,15000);})]);
+  return Promise.race([OBPCEnvio.envia(blob,{pasta:CLOUD.pasta,nome:'compartilhar.jpg'}).then(function(j){return j.secure_url;}),new Promise(function(_,e){setTimeout(e,15000);})]);
 }
 function leve(u){if(/res\.cloudinary\.com/.test(u)&&u.indexOf('/image/upload/')>-1&&!/\/upload\/[^\/]*(w_\d+|f_jpg)/.test(u))return u.replace('/image/upload/','/image/upload/c_limit,w_1200,q_auto,f_jpg/');return u;}
 /* prepara tudo: imagem + link curto. Devolve {link, img, blob, previa} */
@@ -1969,7 +1969,7 @@ function preparar(o){
     return paraBlob(c);})
   .then(function(b){r.blob=b;
     if(r.semMontagem)return leve(foto);
-    if(cache[assin])return cache[assin];
+    if(cache[assin]&&!OBPCEnvio.fora(cache[assin]))return cache[assin];
     return subirImg(b).then(function(u){cache[assin]=u;gravarJ('obpc_sh_img',cache);return u;},function(){return foto?leve(foto):SITE+'og-site.jpg';});})
   .then(function(img){r.img=leve(img);return gravarLink(o,r.img);})
   .then(function(l){r.link=l;return r;});
@@ -2091,11 +2091,14 @@ function abrirMidias(ms,i,tit,tv){
   try{if(radioOn)radioParar();}catch(e){}
   abrirJanela('<div class="mx-pl">'+playerHtml(ms[i])+(n>1?'<button class="mx-nv l" onclick="mxIr(-1)" aria-label="Anterior">‹</button><button class="mx-nv r" onclick="mxIr(1)" aria-label="Próximo">›</button>':'')+'</div>'
     +'<div class="mx-info"><b>'+esc(tit||'')+'</b>'+(n>1?'<small>'+(i+1)+' de '+n+'</small>':'')+'<button class="bt-sh mx-916" onclick="vertical916(this)"><span>📱 Compartilhar em pé (9:16)</span></button>'+(tv?'<a class="bt-sh" href="'+esc(tv)+'"><span>📺 Abrir na TV OBPC Jd. São Fernando</span></a>':'')+'</div>',true);
-  var vd=document.querySelector('#janela-c video');if(vd){vd.onended=function(){if(_mx&&_mx.i<n-1)mxIr(1);};var p=vd.play();if(p&&p.catch)p.catch(function(){});}
+  var vd=document.querySelector('#janela-c video');if(vd){vd.onended=function(){if(_mx&&_mx.i<n-1)mxIr(1);};vd.onerror=function(){var pl=vd.parentNode;if(pl&&vd.isConnected){vd.remove();pl.insertAdjacentHTML('afterbegin','<p style="padding:3rem 1.2rem;text-align:center;color:#fff">Este vídeo não abriu agora. Confira a internet ou toque em outro vídeo.</p>');}};var p=vd.play();if(p&&p.catch)p.catch(function(){});}
 }
 function mxIr(d){if(!_mx)return;var n=_mx.l.length;abrirMidias(_mx.l,(_mx.i+d+n)%n,_mx.t,_mx.tv);}
 /* abre a TV aqui mesmo: todos os vídeos mais novos em sequência */
-function tocarTV(){var l=(_hv&&_hv.lista||[]).map(function(u){return {src:u,tp:'video'};});if(l.length)abrirMidias(l,0,'TV OBPC Jd. São Fernando','');else{var t=document.getElementById('tv');if(t)t.scrollIntoView({behavior:'smooth'});}}
+function tocarTV(){var l=(_hv&&_hv.lista||[]).map(function(u){return {src:u,tp:'video'};});if(l.length)abrirMidias(l,0,'TV OBPC Jd. São Fernando','');else abrirMidias(tvReserva().map(function(v){return {src:v.src,tp:'video'};}),0,'TV OBPC Jd. São Fernando','');}
+/* sem gravação nova (elas saem em 48 h), a TV passa os vídeos da campanha, que ficam no próprio site: o botão nunca abre vazio */
+function tvReserva(){var b=SITE+'fotos-real/campanha-2027';return [{src:b+'-com-som.mp4',t:'12 dias de Clamor para 12 meses de Bênçãos',capa:b+'.jpg'},{src:b+'-nomes.mp4',t:'12 dias de Clamor: o tema de cada dia',capa:b+'-nomes.jpg'}];}
+function tocarReserva(i){abrirMidias(tvReserva().map(function(v){return {src:v.src,tp:'video'};}),i,'TV OBPC Jd. São Fernando','');}
 function tocarId(id){var r=midiasDoItem(id);if(!r)return false;abrirMidias(r.ms,0,r.t,'');return true;}
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;
@@ -2191,6 +2194,7 @@ function subirComprovante(inp){
   }
   compMsg('⏳ Enviando o comprovante… aguarde.');
   var fd=new FormData();fd.append('file',f,f.name||'comprovante');fd.append('upload_preset',CLOUD.preset);fd.append('folder','obpc_comprovantes');
+  /* comprovante tem dado de pessoa: não vai para a reserva de fotos; com a nuvem parada, a pessoa anexa no WhatsApp */
   Promise.race([fetch('https://api.cloudinary.com/v1_1/'+CLOUD.nome+'/auto/upload',{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){if(!j.secure_url)throw 0;return j.secure_url;}),new Promise(function(_,e){setTimeout(e,60000);})])
   .then(function(u){
     var w='https://wa.me/'+numIgreja()+'?text='+encodeURIComponent(txt+'\n'+u);
@@ -2230,6 +2234,7 @@ function escutar(){
     es.onerror=function(){primeiro=true;if(es.readyState===2)setTimeout(escutar,30000);};}catch(e){}
 }
 try{var c=JSON.parse(localStorage.getItem('obpc_site_cache')||'null');if(c)D=c;}catch(e){}
+OBPCEnvio.quandoMudar(function(){render();});
 render();irDeepLink(false);
 carregar().then(function(){irDeepLink(true);setTimeout(escutar,4000);});
 setInterval(function(){if(!document.hidden&&(!aoVivo()||Date.now()-_ultCarga>18e5))carregar();},120000);
