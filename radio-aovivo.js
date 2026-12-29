@@ -29,7 +29,7 @@
   }
   /* ---------- fundo musical ----------
      Só entra no que vai ao ar (ou no teste). No fone de quem fala sai só o fundo, sem atraso; a voz não volta. */
-  var FUNDOS={mensagem:121.90476,patrocinio:68.57143},_fundo={}; /* segundos de uma volta; o arquivo tem 0,15 s de sobra em cada ponta */
+  var FUNDOS={mensagem:121.90476,patrocinio:68.57143,oracao:142.22222,devocional:75.78948,leitura:96},_fundo={}; /* segundos de uma volta; o arquivo tem 0,15 s de sobra em cada ponta */
   function abreFundo(ctx,nome){
     return _fundo[nome]||(_fundo[nome]=fetch('radio-musicas/fundo-'+nome+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){return ctx.decodeAudioData(b);}).catch(function(){_fundo[nome]=null;throw new Error('o fundo musical não abriu');}));
   }
@@ -57,7 +57,7 @@
      No painel só sai no fone (a mesma caixa do fundo). */
   var T=null;
   function toca(url,cb){
-    var m=F&&F.m;if(!m)return false;
+    var m=aberto();if(!m)return false;
     paraDeTocar();
     var a=new Audio(),x=T={a:a,cb:cb};a.crossOrigin='anonymous';a.src=url;
     m.ctx.createMediaElementSource(a).connect(x.g=m.ctx.createGain());x.g.connect(m.no,0,2);m.no.port.postMessage({toca:true});
@@ -69,12 +69,22 @@
   }
   /* para com uma descida curta, sem avisar o cb */
   function paraDeTocar(){
-    var x=T;if(!x)return;T=null;clearInterval(x.bat);var m=F&&F.m;
+    var x=T;if(!x)return;T=null;clearInterval(x.bat);var m=aberto();
     if(!m){x.a.pause();return;}
     m.no.port.postMessage({toca:false});x.g.gain.setTargetAtTime(0,m.ctx.currentTime,.12);setTimeout(function(){x.a.pause();x.a.removeAttribute('src');try{x.g.disconnect();}catch(e){}},700);
   }
+  /* efeito curto (sino, palmas): soa junto, sem fechar o microfone */
+  var _efeito={};
+  function efeito(nome){
+    var m=aberto();if(!m)return Promise.reject(new Error('o microfone está fechado'));
+    return (_efeito[nome]||(_efeito[nome]=fetch('radio-musicas/efeito-'+nome+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){return m.ctx.decodeAudioData(b);}))).then(function(b){
+      if(!m.vivo)return;
+      if(m.efS)try{m.efS.stop();}catch(e){}
+      var s=m.efS=m.ctx.createBufferSource(),v=m.ctx.createGain();s.buffer=b;v.gain.value=1.6;s.connect(v);v.connect(m.no,0,2);s.start();
+    },function(){_efeito[nome]=null;throw new Error('o efeito não abriu');});
+  }
   /* fecha e abre o microfone sem sair do ar. devagar: o som vai sumindo, em uns 3 s (culto ao vivo) */
-  function mudo(sim,devagar){var m=F&&F.m;if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim,mvel:devagar?1.4:25});}}
+  function mudo(sim,devagar){var m=aberto();if(m){m.mudo=!!sim;m.no.port.postMessage({mudo:!!sim,mvel:devagar?1.4:25});}}
 
   /* liga o microfone e devolve a voz em MP3: cb.mp3(bytes, amostras), cb.caiu() */
   async function microfone(ctx,kbps,cb){
@@ -87,7 +97,9 @@
       m.w.postMessage({inicio:1,canais:1,taxa:ctx.sampleRate,kbps:kbps,vivo:1});
       m.w.onmessage=function(e){if(e.data.mp3)cb.mp3(e.data.mp3);};
       var no=new AudioWorkletNode(ctx,'voz',{numberOfInputs:3,processorOptions:{filtro:ajuste.filtro,vol:VOL[ajuste.vol]}});
-      no.port.onmessage=function(e){if(!m.vivo||m.pausa)return;var x=e.data.som,p=0;for(var i=0;i<x.length;i+=8)p=Math.max(p,Math.abs(x[i]));m.nivel=p;m.bruto=Math.max(m.bruto||0,e.data.bruto);m.ganho=e.data.ganho;m.amostras=(m.amostras||0)+x.length;m.w.postMessage({e:x});};
+      no.port.onmessage=function(e){var i;if(!m.vivo||m.pausa==='sim')return;var x=e.data.som,p=0,k=x.length;
+        if(m.pausa==='vai'){for(i=0;i<k;i++)x[i]*=1-i/k;m.pausa='sim';}else if(m.pausa==='volta'){for(i=0;i<k;i++)x[i]*=i/k;m.pausa='';}
+        for(i=0;i<k;i+=8)p=Math.max(p,Math.abs(x[i]));m.nivel=p;if(m.picos)m.picos.push(p);m.agora=Math.max(e.data.bruto,(m.agora||0)*.9);m.bruto=Math.max(m.bruto||0,e.data.bruto);m.ganho=e.data.ganho;m.amostras=(m.amostras||0)+x.length;m.w.postMessage({e:x});};
       ctx.createMediaStreamSource(m.mic).connect(no);
       m.nome=m.mic.getAudioTracks()[0].label;m.no=no;m.fone=ctx.createGain();m.fone.gain.value=ajuste.fone?1:0;no.connect(m.fone);m.fone.connect(ctx.destination);
       poeFundo(m).catch(function(e){if(cb.fundo)cb.fundo(e);});
@@ -112,19 +124,26 @@
 
   /* ---------- gravar sem entrar no ar ---------- */
   var G=null;
-  async function gravar(avisa){
+  async function gravar(avisa,mesa){ /* mesa: gravação da mesa de estúdio (louvor, vinheta e efeito entram nela); sem mesa, só o teste do microfone */
     if(G||F)return;
-    var ctx=contexto(),g0=G={partes:[]};
+    var ctx=contexto(),g0=G={partes:[],mesa:!!mesa};
     try{
       g0.m=await microfone(ctx,96,{mp3:function(b){g0.partes.push(b);},caiu:function(){pararGravacao();},fundo:function(e){avisa({semFundo:e.message});}});
-      g0.solta=acesa(ctx);g0.avisa=avisa;
-      g0.bat=setInterval(function(){avisa({seg:Math.floor((g0.m.amostras||0)/g0.m.taxa),nivel:g0.m.nivel,mic:g0.m.nome,bruto:g0.m.bruto,ganho:g0.m.ganho});},300);
+      g0.m.picos=[];g0.solta=acesa(ctx);g0.avisa=avisa;
+      g0.bat=setInterval(function(){avisa({seg:Math.floor((g0.m.amostras||0)/g0.m.taxa),nivel:g0.m.nivel,mic:g0.m.nome,bruto:g0.m.bruto,ganho:g0.m.ganho,agora:g0.m.agora,pausada:!!g0.m.pausa&&g0.m.pausa!=='volta'});},300);
     }catch(e){try{ctx.close();}catch(x){}G=null;throw e;}
   }
   function pararGravacao(){
-    var g0=G;if(!g0||!g0.m)return;G=null;clearInterval(g0.bat);g0.solta();
-    setTimeout(function(){g0.m.para();g0.avisa({fim:true,blob:new Blob(g0.partes,{type:'audio/mpeg'})});},250); /* o último pedacinho ainda está virando MP3 */
-    g0.m.pausa=true;
+    var g0=G;if(!g0||!g0.m)return;if(g0.mesa)calaTudo();G=null;clearInterval(g0.bat);g0.solta();
+    setTimeout(function(){g0.m.para();g0.avisa({fim:true,blob:new Blob(g0.partes,{type:'audio/mpeg'}),picos:g0.m.picos,taxa:g0.m.taxa});},400); /* o último pedacinho ainda está virando MP3 */
+    if(g0.m.pausa!=='sim')g0.m.pausa='vai';
+  }
+  function calaTudo(){var x=T;if(x){T=null;clearInterval(x.bat);x.a.pause();}}
+  /* pausa a gravação: o que tocar ou for falado na pausa não entra */
+  function pausar(sim){
+    var m=G&&G.mesa&&G.m;if(!m)return;
+    m.pausa=sim?'vai':'volta';m.fone.gain.value=!sim&&ajuste.fone?1:0;
+    if(T){if(sim)T.a.pause();else T.a.play().catch(function(){});}
   }
 
   /* ---------- quem fala ----------
@@ -145,7 +164,7 @@
       var m=await microfone(ctx,KBPS,{mp3:function(b){if(!f.vivo)return;f.bytes.push(b);f.tudo.push(b);corta(f);},caiu:function(){parar('O microfone foi desligado.');},fundo:function(e){if(f.vivo)avisa({semFundo:e.message});}});
       if(!f.vivo)return m.para(); /* mandaram sair enquanto o microfone abria */
       f.m=m;f.ini=Date.now();
-      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,mic:m.nome,mudo:!!m.mudo,bruto:m.bruto,atraso:f.fila.length});},300);
+      f.bat=setInterval(function(){avisa({ar:f.n>0,seg:Math.round((Date.now()-f.ini)/1000),nivel:m.nivel,agora:m.agora,mic:m.nome,mudo:!!m.mudo,bruto:m.bruto,atraso:f.fila.length});},300);
     }catch(e){try{ctx.close();}catch(x){}if(!f.vivo)return;fecha(f);insiste({dono:'fora'},function(){return !F;});throw e;}
   }
   /* vale o último painel em que clicaram: se o dono mudou, este se desliga */
@@ -177,7 +196,7 @@
     }
     f.enviando=false;
   }
-  function fecha(f){f.vivo=false;if(F===f){var x=T;if(x){T=null;clearInterval(x.bat);x.a.pause();}}clearInterval(f.bat);f.solta();if(f.m)f.m.para();f.ctl.abort();if(F===f)F=null;}
+  function fecha(f){f.vivo=false;if(F===f)calaTudo();clearInterval(f.bat);f.solta();if(f.m)f.m.para();f.ctl.abort();if(F===f)F=null;}
   function acabou(f){var o={dono:'fora','info/fim':true};o['a/'+f.id]=null;return o;}
   /* fechou a aba: avisa quem ouve na mesma hora (a página já está saindo, por isso keepalive) */
   g.addEventListener('pagehide',function(){var f=F;if(!f)return;fecha(f);try{fetch(URLB+'.json',{method:'PATCH',body:JSON.stringify(acabou(f)),keepalive:true});}catch(e){}});
@@ -278,5 +297,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,aberto:function(){return !!(F&&F.m);},ajuste:ajuste,fundo:fundo,fone:fone,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,efeito:efeito,pausar:pausar,aberto:function(){return !!(F?F.m:G&&G.mesa&&G.m);},gravandoMesa:function(){return !!(G&&G.mesa);},ajuste:ajuste,fundo:fundo,fone:fone,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);
