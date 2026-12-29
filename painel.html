@@ -823,6 +823,8 @@ Acesse a qualquer hora, do seu celular"></textarea>
     <div id="clt-sts" style="font-size:.78rem;color:var(--azul2);margin-bottom:.4rem;display:none"></div>
     <div id="clt-pv" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.6rem"></div>
     <textarea id="clt-urls" style="display:none"></textarea>
+    <label style="display:flex;flex-wrap:nowrap!important;align-items:center;gap:.5rem;margin-top:.6rem;font-weight:700;cursor:pointer"><input type="checkbox" id="clt-rad" checked style="width:20px;height:20px;flex:none"><span style="flex:1;min-width:0">O som dos v&#237;deos toca tamb&#233;m na r&#225;dio, com a vinheta do culto</span></label>
+    <div id="clt-rad-av" role="status" style="font-size:.85rem;font-weight:700;margin-top:.5rem"></div>
     <div style="display:flex;align-items:center;gap:.6rem;margin-top:.8rem;flex-wrap:wrap">
       <button type="button" class="btn bs" onclick="addClt()" style="background:#ff0000">&#128228; Publicar na TV</button>
       <button type="button" class="btn bsm" style="background:#f59e0b;color:#fff" onclick="retentarTodasFalhasClt()">&#128260; Reenviar Falhas</button>
@@ -830,6 +832,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <span id="clt-cnt" style="font-size:.78rem;color:var(--muted)"></span>
     </div>
   </div>
+  <div class="card" style="margin-top:.8rem"><b>Culto ao vivo na r&#225;dio</b><p style="margin:.4rem 0 .7rem">Para a igreja ouvir o culto na hora: abra a mesa da r&#225;dio no computador do culto, escolha o microfone ou o som da mesa e toque em NO AR.</p><button type="button" class="btn bs" onclick="irPara('rad')">Abrir a mesa da r&#225;dio</button></div>
   <div id="lista-clt" style="margin-top:.8rem"></div>
 </div>
 <!-- PALAVRA DO PASTOR -->
@@ -845,12 +848,14 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div class="upbox" onclick="document.getElementById('pas-f2').click()"><span>&#128247;</span><p>C&#226;mera Foto</p><input type="file" id="pas-f2" accept="image/*" capture="environment" style="display:none" onchange="upMd(this,'pas')"></div>
       <div class="upbox" onclick="pasAbrirWebcam()" style="cursor:pointer"><span>&#127916;</span><p>Gravar V&#237;deo</p></div>
     </div>
-    <div style="display:flex;gap:.5rem;margin-bottom:.5rem"><button type="button" class="btn bs" onclick="pasAbrirTeleprompter()" style="flex:1;background:#0C1328;color:#fff">&#127916; Gravar com Teleprompter</button><a href="tv-obpc.html?f=p" target="_blank" class="btn bsm" style="background:#ff0000;color:#fff;text-decoration:none;display:inline-flex;align-items:center">&#128250; Ver na TV</a><button type="button" class="btn bsm" style="background:#64748b;color:#fff" onclick="var u=new URL('tv-obpc.html?f=p',location.href).href;try{navigator.clipboard.writeText(u);showToast('Link da aba Palavra copiado!');}catch(e){prompt('Link:',u);}">&#128279; Link da aba</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem"><button type="button" class="btn bs" onclick="pasAbrirTeleprompter()" style="flex:1;background:#0C1328;color:#fff">&#127916; Gravar com Teleprompter</button><a href="tv-obpc.html?f=p" target="_blank" class="btn bsm" style="background:#ff0000;color:#fff;text-decoration:none;display:inline-flex;align-items:center">&#128250; Ver na TV</a><button type="button" class="btn bsm" style="background:#64748b;color:#fff" onclick="var u=new URL('tv-obpc.html?f=p',location.href).href;try{navigator.clipboard.writeText(u);showToast('Link da aba Palavra copiado!');}catch(e){prompt('Link:',u);}">&#128279; Link da aba</button></div>
     <div class="prevw" id="pas-pv"></div>
     <div id="pas-upload-sts" style="display:none;font-size:.78rem;color:var(--azul2);padding:.3rem 0;font-weight:600"></div>
     <input id="pas-url" type="hidden" value="">
     <label style="display:flex;align-items:center;gap:.5rem;margin-top:.6rem;background:#fff1f2;border:1.5px solid #fecdd3;border-radius:10px;padding:.6rem .8rem;font-weight:700;color:#be123c;cursor:pointer"><input type="checkbox" id="pas-urg" style="width:20px;height:20px"> 🚨 Destacar como URGENTE no site (card especial)</label>
+    <label style="display:flex;flex-wrap:nowrap!important;align-items:center;gap:.5rem;margin-top:.6rem;font-weight:700;cursor:pointer"><input type="checkbox" id="pas-rad" checked style="width:20px;height:20px;flex:none"><span style="flex:1;min-width:0">O som do v&#237;deo toca tamb&#233;m na r&#225;dio</span></label>
     <div style="margin-top:.7rem"><button class="btn bs" onclick="addPas()">&#128228; Publicar</button></div>
+    <div id="pas-rad-av" role="status" style="font-size:.85rem;font-weight:700;margin-top:.5rem"></div>
   </div>
   <div id="lista-pas"></div>
 </div>
@@ -1504,7 +1509,24 @@ function _esperarMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function _enviarPedacoXHR(url,chunk,filename,headers,timeoutMs){return new Promise(function(resolve){var xhr=new XMLHttpRequest();xhr.open('POST',url);xhr.timeout=timeoutMs;try{Object.keys(headers).forEach(function(k){xhr.setRequestHeader(k,headers[k]);});}catch(e){}xhr.onload=function(){var data=null;try{data=JSON.parse(xhr.responseText);}catch(e){}if(xhr.status>=200&&xhr.status<300){resolve({ok:true,data:data,status:xhr.status});}else{resolve({ok:false,status:xhr.status,msg:(data&&data.error&&data.error.message)||'falha (status '+xhr.status+')'});}};xhr.onerror=function(){resolve({ok:false,status:0,msg:'erro de rede'});};xhr.ontimeout=function(){resolve({ok:false,status:0,msg:'sem resposta em '+(timeoutMs/1000)+'s'});};var fd=new FormData();fd.append('file',chunk,filename);fd.append('upload_preset','obpc_media');fd.append('folder','obpc_sao_fernando');fd.append('resource_type','video');xhr.send(fd);});}
 async function upCloudChunked(file,onProgress,onStatus){var total=file.size;var totalPedacos=Math.ceil(total/CLD_CHUNK);var uploadId='obpc-'+Date.now()+'-'+Math.random().toString(36).slice(2);var start=0;var last=null;var pedacoAtual=0;while(start<total){pedacoAtual++;var end=Math.min(start+CLD_CHUNK,total);var chunk=file.slice(start,end);var sucesso=false;var ultimoErro=null;for(var tent=1;tent<=CLD_CHUNK_TENTATIVAS&&!sucesso;tent++){if(onStatus)onStatus('pedaço '+pedacoAtual+'/'+totalPedacos+' · tentativa '+tent+'/'+CLD_CHUNK_TENTATIVAS);var resultado=await _enviarPedacoXHR('https://api.cloudinary.com/v1_1/dm0egn0ks/video/upload',chunk,file.name,{'X-Unique-Upload-Id':uploadId,'Content-Range':'bytes '+start+'-'+(end-1)+'/'+total},180000);if(!resultado.ok){ultimoErro={status:resultado.status,msg:resultado.msg};if(tent<CLD_CHUNK_TENTATIVAS)await _esperarMs(1500*tent);continue;}last=resultado.data;sucesso=true;}if(!sucesso){window._cloudErrLog.push({nm:file.name,sz:file.size,status:ultimoErro?ultimoErro.status:0,msg:ultimoErro?ultimoErro.msg:'falha desconhecida'});if(onStatus)onStatus('❌ '+(ultimoErro?ultimoErro.msg:'falha desconhecida'));return null;}if(onProgress)onProgress(Math.round(end/total*100));start=end;}return last&&last.secure_url?last.secure_url:null;}
 
-async function upCloud(file,onProgress,onStatus){_dbEnvios++;try{return await _upCloud(file,onProgress,onStatus);}finally{_dbEnvios--;}}
+var _somArq={};/* vídeos enviados nesta tela, para tirar o som (som-na-radio.js) */
+async function upCloud(file,onProgress,onStatus){_dbEnvios++;try{var u=await _upCloud(file,onProgress,onStatus);if(u)_somArq[u]=file;return u;}finally{_dbEnvios--;}}
+/* o som dos vídeos publicados vai também para a rádio. A caixinha de cada aba liga ou desliga */
+async function somNaRadio(midias,o,aviso){
+  var urls=(midias||[]).filter(function(m){return m&&m.tp==='video'&&!m.local&&m.src;}).map(function(m){return m.src;});
+  if(!urls.length||!window.OBPCSomRadio)return;
+  var el=document.getElementById(aviso);function diz(t){if(el)el.textContent=t;}
+  _dbEnvios++;diz('Levando o som para a rádio. Não feche esta página.');
+  try{
+    var arqs=[];for(var i=0;i<urls.length;i++)arqs.push(_somArq[urls[i]]||await fetch(urls[i]).then(function(r){if(!r.ok)throw new Error('o vídeo não abriu');return r.blob();}));
+    var r=await OBPCSomRadio.manda(arqs,o);urls.forEach(function(u){delete _somArq[u];});
+    diz(r==='mudo'?'O vídeo não tem som: não foi para a rádio.':'O som já está na programação da rádio. Para tirar ou trocar o título: Rádio da igreja, "Minhas gravações".');
+  }catch(e){
+    console.warn('som na rádio',e);if(!el)return;
+    diz('No site está certo, mas o som não foi para a rádio. ');
+    var b=document.createElement('button');b.type='button';b.className='btn bsm';b.textContent='Tentar de novo';b.onclick=function(){somNaRadio(midias,o,aviso);};el.appendChild(b);
+  }finally{_dbEnvios--;}
+}
 /* a nuvem é escolhida no envio-midia.js; nuvem parada: avisa na hora, sem gastar internet mandando o vídeo inteiro */
 var MSG_NUVEM='A nuvem dos vídeos da igreja está parada. Fotos sobem normalmente; vídeos e músicas só quando ela voltar.';
 async function _upCloud(file,onProgress,onStatus){
@@ -1653,7 +1675,7 @@ window.addEventListener('message',function(ev){
     var idx=_pasEdIdx;if(typeof showToast==='function')showToast('\u2B06\uFE0F Enviando o v\u00eddeo... aguarde.');
     upArq(file,function(){},function(){}).then(function(m){
       var l=DB.g('palavras')||[];
-      if(m&&!m.local&&l[idx]){if(!Array.isArray(l[idx].midias))l[idx].midias=[];l[idx].midias.push(m);DB.s('palavras',l);rndPas();if(typeof showToast==='function')showToast('\u2705 V\u00eddeo adicionado! J\u00e1 aparece no site e na TV OBPC Jd. São Fernando.');}
+      if(m&&!m.local&&l[idx]){if(!Array.isArray(l[idx].midias))l[idx].midias=[];l[idx].midias.push(m);DB.s('palavras',l).then(function(r){if(r&&document.getElementById('pas-rad').checked)somNaRadio([m],{de:'p'+(l[idx].ts||0)+'-'+Date.now(),nome:(l[idx].tit||'Palavra do Pastor').slice(0,80),tipo:'palavra',liga:true},'pas-rad-av');});rndPas();if(typeof showToast==='function')showToast('\u2705 V\u00eddeo adicionado! J\u00e1 aparece no site e na TV OBPC Jd. São Fernando.');}
       else if(typeof showToast==='function')showToast('\u274C O v\u00eddeo n\u00e3o foi para a nuvem. Tente de novo.');
     });
     return;
@@ -1903,6 +1925,7 @@ async function addClt(){
   if(btnPub){btnPub.disabled=true;btnPub.style.opacity='.6';btnPub.innerHTML='⏳ Publicando...';}
   if(sts){sts.style.display='block';sts.style.color='var(--azul2)';sts.style.fontWeight='400';sts.textContent='⏳ Enviando para o servidor, aguarde...';}
   var l=DB.g('cultos')||[];var urls=document.getElementById('clt-urls').value.split('\n').filter(function(u){return u.trim();});
+  var _som=document.getElementById('clt-rad').checked,_somO={de:'c'+Date.now(),nome:(document.getElementById('clt-tit').value.trim()||'Culto').slice(0,80),tipo:'culto',liga:true};
   l.unshift({tit:document.getElementById('clt-tit').value,dt:document.getElementById('clt-dt').value,rel:document.getElementById('clt-rel').value,midias:midiaBoa.slice(),urls:urls,ts:Date.now()});
   // limpa automaticamente Momentos com mais de 45 dias — evita lotar o espaço do aparelho com o tempo
   var LIMITE_MS_CLT=45*24*60*60*1000;var agoraTs=Date.now();
@@ -1921,6 +1944,7 @@ async function addClt(){
     showToast('❌ Falha ao publicar no site — tente de novo.');
     return;
   }
+  if(_som)somNaRadio(midiaBoa,_somO,'clt-rad-av');
   if(midiaLocal.length>0){
     if(sts){sts.style.display='block';sts.style.color='#e67e22';sts.style.fontWeight='400';sts.textContent='✅ Publicado e confirmado no site com '+midiaBoa.length+' mídia(s)! Ainda restam '+midiaLocal.length+' com falha — continue tentando e clique em Publicar de novo quando conseguir (vira uma nova publicação).';}
     showToast('✅ Publicado e confirmado! '+midiaLocal.length+' ainda pendente(s).');
@@ -1944,7 +1968,7 @@ function cltAddMaisMidia(i,btnRef){
     if(!Array.isArray(ct.midias))ct.midias=[];
     var txtOrig=btnRef?btnRef.textContent:'';
     if(btnRef){btnRef.disabled=true;btnRef.textContent='⬆️ Enviando 0/'+files.length+'...';}
-    var ok=0,falhou=0,feitos=0;
+    var ok=0,falhou=0,feitos=0,novas=[];
     for(var idx=0;idx<files.length;idx++){
       var f=files[idx];
       if(ct.midias.length>=MAX_MIDIAS_CLT){showToast('🚫 Limite de '+MAX_MIDIAS_CLT+' mídias por publicação atingido — o restante não foi enviado.');break;}
@@ -1954,7 +1978,7 @@ function cltAddMaisMidia(i,btnRef){
       }
       try{
         var m=await upArq(f,function(){},function(){});
-        if(m&&!m.local){ct.midias.push(m);ok++;
+        if(m&&!m.local){ct.midias.push(m);ok++;novas.push(m);
           l[i]=ct;DB.s('cultos',l); // salva a cada mídia — se parar no meio, o que já subiu fica publicado
         }else{
           falhou++;showToast('⚠️ "'+f.name+'" não foi para a nuvem — tente de novo.');
@@ -1964,6 +1988,7 @@ function cltAddMaisMidia(i,btnRef){
     }
     if(btnRef){btnRef.disabled=false;btnRef.textContent=txtOrig||'➕ Adicionar Foto/Vídeo';}
     _rndCltPinta();
+    if(document.getElementById('clt-rad').checked)somNaRadio(novas,{de:'c'+Date.now(),nome:(ct.tit||'Culto').slice(0,80),tipo:'culto',liga:true},'clt-rad-av');
     if(ok)showToast('✅ '+ok+' mídia(s) adicionada(s) à publicação!'+(falhou?(' ('+falhou+' falharam)'):''));
     else if(falhou)showToast('❌ Nenhuma mídia foi adicionada.');
   };
@@ -1994,7 +2019,7 @@ function addPas(){
     var aviso=document.createElement('div');aviso.style.cssText='color:#e53e3e;font-size:.82rem;font-weight:700;margin-top:.5rem;background:#fff5f5;border:1px solid #fed7d7;border-radius:8px;padding:.5rem .8rem';aviso.textContent='❌ NÃO PUBLICADO — '+midiaLocal.length+' foto/vídeo não foi para a nuvem. Remova e envie de novo com internet melhor.';if(pv)pv.appendChild(aviso);
     return;
   }
-  var _tsN=Date.now();var l=DB.g('palavras')||[];var url=document.getElementById('pas-url').value||'';l.unshift({tit:document.getElementById('pas-tit').value,dt:document.getElementById('pas-dt').value,aut:document.getElementById('pas-aut').value,txt:document.getElementById('pas-txt').value,url:url,midias:(_md.pas||[]).slice(),ts:_tsN});var _rn=_roteiroLer('novo');if(_rn){_roteiroGravar('p'+_tsN,_rn);_roteiroGravar('novo','');}DB.s('palavras',l).then(function(r){if(r)showToast('✅ Publicado no site!');});_md.pas=[];['pas-tit','pas-txt','pas-url'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('pas-pv').innerHTML='';rndPas();
+  var _tsN=Date.now();var l=DB.g('palavras')||[];var url=document.getElementById('pas-url').value||'';l.unshift({tit:document.getElementById('pas-tit').value,dt:document.getElementById('pas-dt').value,aut:document.getElementById('pas-aut').value,txt:document.getElementById('pas-txt').value,url:url,midias:(_md.pas||[]).slice(),ts:_tsN});var _rn=_roteiroLer('novo');if(_rn){_roteiroGravar('p'+_tsN,_rn);_roteiroGravar('novo','');}var _pm=(_md.pas||[]).slice(),_ps=document.getElementById('pas-rad').checked,_po={de:'p'+_tsN,nome:(l[0].tit.trim()||'Palavra do Pastor').slice(0,80),tipo:'palavra',liga:true};DB.s('palavras',l).then(function(r){if(!r)return;showToast('✅ Publicado no site!');if(_ps)somNaRadio(_pm,_po,'pas-rad-av');});_md.pas=[];['pas-tit','pas-txt','pas-url'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('pas-pv').innerHTML='';rndPas();
 }
 function rndPas(){var l=DB.g('palavras')||[];var c=document.getElementById('lista-pas');if(!c)return;c.innerHTML=l.map(function(p,i){return '<div class="card" style="margin-bottom:.5rem"><div style="font-weight:700;font-size:.88rem">'+(p.urg?'<span style="background:#e11d48;color:#fff;font-size:.65rem;font-weight:800;border-radius:4px;padding:2px 6px;margin-right:6px">🚨 URGENTE</span>':'')+p.tit+'</div><div style="font-size:.78rem;color:var(--muted);margin:.2rem 0">'+p.aut+' | '+p.dt+'</div>'+(p.txt?'<div style="font-size:.68rem;font-weight:700;color:#b45309;margin-top:.3rem">🌐 Este texto aparece no site (index)</div><p style="font-size:.82rem;margin:.1rem 0 .3rem">'+p.txt+'</p>':'')+pasMidiasHtml(p,i)+'<div style="text-align:right;margin-top:.4rem;display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end">'+(p.txt?'<button class="btn bsm" style="background:#b45309;color:#fff" onclick="pasLimparTexto('+i+')">🧹 Limpar texto do site</button>':'')+'<button class="btn bd bsm" onclick="del(\'palavras\','+i+',rndPas)">&#128465; Excluir</button><button class="btn bsm" style="background:'+(p.urg?'#64748b':'#e11d48')+';color:#fff" onclick="pasUrgente('+i+')">'+(p.urg?'Tirar urgente':'🚨 Urgente')+'</button><button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPas('+i+')">&#9998; Editar</button> <button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPasEstudio('+i+')">&#127916; Est&#250;dio</button> <button class="btn bsm" style="background:#25D366;color:#fff" onclick="pasCompTV('+i+')">&#128228; TV</button></div></div>';}).join('');}
 function addAnv(){var nm=(document.getElementById('anv-nm').value||'').trim();if(!nm){alert('Informe o nome.');return;}var l=DB.g('aniversariantes')||[];var gen=document.getElementById('anv-gen')?document.getElementById('anv-gen').value:'m';l.push({nm:nm,dt:document.getElementById('anv-dt').value,fn:document.getElementById('anv-fn').value,tel:document.getElementById('anv-tel').value,foto:_i['anv-foto']||'',gen:gen});DB.s('aniversariantes',l);_i['anv-foto']='';['anv-nm','anv-tel','anv-fn'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});var dtEl=document.getElementById('anv-dt');if(dtEl)dtEl.value='';document.getElementById('anv-foto-pv').innerHTML='';showToast('🎂 Cadastrado!');rndAnv();}
@@ -4277,6 +4302,7 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=13"></script>
 <script src="radio-painel.js?v=30"></script>
+<script src="som-na-radio.js?v=1"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>

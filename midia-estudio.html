@@ -360,6 +360,7 @@ video.pv,audio.pv{width:100%;border-radius:14px;background:#000}
 
 <script src="nuvem.js?v=5"></script>
 <script src="envio-midia.js?v=4"></script>
+<script src="som-na-radio.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -1065,14 +1066,34 @@ function publicar(it,onp){
           :fbLista('videos',{url:u,titulo:it.titulo,tit:it.titulo,cat:it.tipo==='culto'?'Culto':it.tipo==='podcast'?'Podcast':'Entrevista',plat:'OBPC',desc:it.desc||'',entrevistado:it.ent||'',orig:it.audio?it.urlCloud:'',thumb:!it.audio&&it.capaUrl||null,ts:Date.now(),data:dataISO,autor:it.quem||'',expira:it.expira||null,vh:it.vh||null}));
         if(!it.audio&&it.tipo!=='foto'&&/res\.cloudinary\.com/.test(u)){try{fetch(u,{method:'HEAD',mode:'no-cors'}).catch(function(){});fetch(u.replace('/video/upload/','/video/upload/so_1,w_480,q_auto,f_jpg/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg'),{mode:'no-cors'}).catch(function(){});}catch(e){}} /* a nuvem já começa a preparar o vídeo e a capa para a TV */
         return jaPub.then(function(){
-          it.siteOk=true;it.status='publicado';it.urlSite=u;it.previa=imgPrevia(it,it.urlCloud);
+          it.siteOk=true;it.status='publicado';if(it.tipo==='culto'&&it.blob&&!it.som)it.som='falta';it.urlSite=u;it.previa=imgPrevia(it,it.urlCloud);
           if(!it.audio&&it.tipo!=='foto')aquecerFundo(u);
           return garantePrevia(it).then(function(){return putItem(it)});
-        }).then(function(){onp(1,'Pronto!');return it});
+        }).then(function(){onp(1,'Pronto!');setTimeout(somDosCultos,1500);return it});
       });
     });
   });
 }
+
+/* ---------- o som do culto vai para "Minhas gravações" da rádio, com a vinheta na frente (som-na-radio.js) ----------
+   Entra desligado: quem põe no ar é o Pastor, no painel. Se falhar, tenta de novo sozinho. Nunca pede senha. */
+var somIndo=false;
+function somDosCultos(){
+  if(somIndo||rec||enviando||!window.OBPCSomRadio||!OBPCEnvio.temSenha()||!navigator.onLine)return;
+  somIndo=true;
+  allItens().then(function(l){
+    var it=l.filter(function(i){return i.som==='falta'&&i.blob&&i.siteOk})[0];if(!it)return false;
+    return OBPCEnvio.nova().then(function(n){
+      if(!n)return false;
+      it.somN=(it.somN||0)+1;if(it.somN>8)it.som='desistiu'; /* não fica tentando para sempre */
+      return getItem(it.id).then(function(c){if(!c)return;c.somN=it.somN;c.som=it.som;return putItem(c)}).then(function(){if(it.som!=='falta')return true;
+      return OBPCSomRadio.manda([it.blob],{de:'e'+it.id,nome:String(it.titulo||'Culto').slice(0,80),tipo:'culto'}).then(function(r){
+        return getItem(it.id).then(function(c){if(c){c.som=r;return putItem(c)}}).then(function(){if(r==='ok')toast('🎙️ O som do culto já está em "Minhas gravações" da rádio.',5000);return true});
+      })});
+    });
+  }).then(function(mais){somIndo=false;if(mais)setTimeout(somDosCultos,1500)},function(e){somIndo=false;logErr('som-radio',e)});
+}
+setInterval(somDosCultos,3*60*1000);setTimeout(somDosCultos,8000);
 
 /* ---------- cartão do áudio (imagem bonita para compartilhar) ---------- */
 var _mesa=new Image();_mesa.src='fotos-real/mesa.webp';
