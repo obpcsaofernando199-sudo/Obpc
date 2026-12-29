@@ -1130,6 +1130,8 @@ Acesse a qualquer hora, do seu celular"></textarea>
   </div>
   <div class="card">
     <h3 class="rdx-h">Enviar louvores, palavras, vinhetas e an&#250;ncios</h3>
+    <div class="rad-bts rdx-so-pc" style="margin-bottom:.8rem"><button class="btn bs" id="rad-tudo-bt" style="font-size:1.15rem;padding:.9rem 1.4rem" onclick="document.getElementById('rad-tudo').click()">Enviar todas de uma vez</button></div>
+    <input type="file" id="rad-tudo" webkitdirectory multiple style="display:none" onchange="radEscolheuTudo(this)">
     <div class="rdx-solte" id="rad-solte">
       <img src="icones/real/pasta.webp" alt="" width="72" height="72">
       <b class="rdx-so-pc">Arraste as pastas para c&#225;</b>
@@ -4263,7 +4265,7 @@ window.addEventListener('hashchange',vai);})();
 <script src="radio-propria.js?v=13"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=10"></script>
-<script src="radio-painel.js?v=24"></script>
+<script src="radio-painel.js?v=25"></script>
 <script src="versao.js" defer></script>
 </body>
 </html>
