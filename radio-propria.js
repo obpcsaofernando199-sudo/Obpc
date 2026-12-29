@@ -36,9 +36,9 @@
     var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
     /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
     if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
-    var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas */
+    var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas. As antigas dela não dizem o endereço: ficam só na tecla do painel */
     var r=t.filter(function(x){
-      if(acabou&&/^radio-musicas\/antigas\/.*campanha/.test(x.url))return false;
+      if(/^radio-musicas\/antigas\/.*campanha/.test(x.url)||acabou&&/^radio-musicas\/campanha-2027/.test(x.url))return false;
       if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
@@ -71,7 +71,7 @@
   function marca(l,c){var h=0,s=JSON.stringify(c)+l.map(function(x){return x.url+x.tipo+x.dur;}).join('');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return l.length+'/'+h;}
   /* horário dos cultos e endereço sempre presentes: um deles a cada duas vinhetas, no mínimo */
   function intercala(v){
-    var e=v.filter(function(x){return /culto|endere|hor[aá]rio/i.test(x.nome0||x.nome||'');}),o=v.filter(function(x){return e.indexOf(x)<0;}),r=[];
+    var e=v.filter(function(x){var n=x.nome0||x.nome||'';return /culto|endere|hor[aá]rio/i.test(n)&&!/campanha/i.test(n);}),o=v.filter(function(x){return e.indexOf(x)<0;}),r=[];
     if(!e.length||!o.length)return v;
     for(var i=0;i<Math.max(e.length,o.length);i++)r.push(e[i%e.length],o[i%o.length]);
     return r;
