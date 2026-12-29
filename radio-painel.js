@@ -520,16 +520,17 @@ function radConfere(){
 radConfere();
 function radSai(){
   if(!OBPCAoVivo.falando()&&_radOutro){_radFora=_radOutro;DB.s('radio_mando',radCorta(_radOutro));_radOutro='';}
-  OBPCAoVivo.sairTodos();radLuzes('fora');radSt('Fora do ar',1);
+  OBPCAoVivo.sairTodos();radFundo('');radLuzes('fora');radSt('Fora do ar',1);
 }
 function radVivo(){
   if(OBPCAoVivo.falando())return;
   if(_radTeste){radSt('Espere o teste do microfone acabar.');return;}
   if(radCfg().paga){radSt('O site está na rádio paga. Mude para a gratuita antes de falar.');return;}
   radDescarta();_radFala=null;document.getElementById('rad-fala').hidden=true;
-  function solta(){_dbEnvios--;radMesa('');radLuzes('fora');}
+  function solta(){_dbEnvios--;radMesa('');radLuzes('fora');radFundo('');}
   _dbEnvios++;radLuzes('liga');radSt('Ligando o microfone');
   OBPCAoVivo.falar(function(s){
+    if(s.semFundo){radFundo('');radSt('Sem fundo: '+s.semFundo+'.',1);return;}
     if(s.comecou){var m=radMando()||{},t=OBPCRadio.hora();DB.s('radio_mando',Object.assign({},m,{em:t,id:s.comecou,vivo:s.comecou,corta:null},m.volta?{}:{t:t,fim:t}));radLuzes('vivo');radSt('No ar',1);return;} /* avisa o site na hora */
     if(s.fim){
       if(s.id){_radFora=s.id;DB.s('radio_mando',radCorta(s.id));}
@@ -540,6 +541,14 @@ function radVivo(){
     radMesa(s.ar?'vivo':'',s.seg);radNivel(s.nivel);if(s.atraso>3)radSt('Internet fraca: a voz está atrasando.',1);
   }).catch(function(e){solta();radSt(radMicErro(e,'Não deu para entrar: '));});
 }
+/* ---- fundo musical da locução: um toque liga, outro desliga; FORA DO AR sempre desliga ---- */
+function radFundo(nome){
+  if(nome&&nome===OBPCAoVivo.ajuste.fundo)nome='';
+  document.querySelectorAll('.rdx-fun button').forEach(function(b){var sim=!!nome&&b.dataset.f===nome;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});
+  OBPCAoVivo.fundo(nome).catch(function(e){radFundo('');radSt('Sem fundo: '+e.message+'.',1);});
+}
+function radFone(sim){radLembra('fone',sim?'1':'0');OBPCAoVivo.fone(sim);}
+(function(){var e=document.getElementById('rad-fone');e.checked=radLembra('fone')!=='0';OBPCAoVivo.fone(e.checked);})();
 /* ---- microfone: escolher, reconhecer o que foi plugado, testar ---- */
 var _radMics=null;
 function radLembra(k,v){try{if(v===undefined)return localStorage.getItem('obpcrad_'+k)||'';localStorage.setItem('obpcrad_'+k,v);}catch(e){}return '';}
@@ -573,6 +582,7 @@ function radTesta(){
   function solta(t){_radTeste=false;_dbEnvios--;bt.disabled=false;radMesa('');radSt(t);}
   _radTeste=true;_dbEnvios++;bt.disabled=true;radSt('Ligando o microfone. Toque em Permitir se o aparelho perguntar.');
   OBPCAoVivo.gravar(function(s){
+    if(s.semFundo){radFundo('');return;}
     if(s.fim){
       var b=ult.bruto||0;
       if(b<.004){solta('Não ouvi nada. Escolha outro microfone na lista e teste de novo.');return;}

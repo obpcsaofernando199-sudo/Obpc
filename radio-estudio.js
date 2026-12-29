@@ -1,13 +1,15 @@
 /* VOZ DE RADIALISTA: trata o som do microfone enquanto fala ou grava (roda dentro do navegador, sem servidor).
    Ordem: tira o ronco grave, abaixa o ruído da sala entre as frases, acerta o volume sozinho,
-   dá corpo e clareza, segura os picos (compressor) e deixa na altura das músicas (limitador).
+   dá corpo, calor e brilho, amacia o S, segura os picos (compressor) e deixa na altura das músicas (limitador).
+   O fundo musical entra depois de tratar a voz: baixa sozinho quando ele fala e volta nas pausas.
    Usado por radio-aovivo.js. filtro = 'radialista' ou 'natural' (só ronco, volume e picos). */
 class Estudio{
   constructor(taxa,filtro){
     this.t=taxa;this.radio=filtro!=='natural';
     var f=[this.filtroDe('grave',75,.7),this.filtroDe('grave',75,.7)];
-    if(this.radio)f.push(this.filtroDe('sino',115,.9,2.5),this.filtroDe('sino',330,.9,-3.5),this.filtroDe('sino',1500,.8,2.5),this.filtroDe('sino',3400,.8,5),this.filtroDe('agudo',7500,.7,2));
+    if(this.radio)f.push(this.filtroDe('sino',120,.8,4),this.filtroDe('sino',340,.9,-3.5),this.filtroDe('sino',1500,.8,2),this.filtroDe('sino',3400,.8,4.5),this.filtroDe('agudo',8500,.7,4));
     this.entrada=f.slice(0,2);this.tom=f.slice(2);
+    this.s1=this.filtroDe('grave',5200,.7);this.eS=0;this.eT=0;this.fundo=.25;this.falou=9; /* S e fundo */
     this.chao=1e-4;this.alto=0;this.ganho=4;this.porta=1;this.env=0;this.lim=1;
     var n=this.n=Math.round(taxa*.004);this.fila=new Float32Array(n);this.i=0; /* o limitador olha 4 ms adiante */
     /* compressor: a partir de -24 dB, 3,5 para 1 (natural: -18 dB, 2 para 1) */
@@ -23,8 +25,8 @@ class Estudio{
     return {b0:b[0]/b[3],b1:b[1]/b[3],b2:b[2]/b[3],a1:b[4]/b[3],a2:b[5]/b[3],x:0,y:0};
   }
   passa(l,v){for(var k=0;k<l.length;k++){var f=l[k],s=f.b0*v+f.x;f.x=f.b1*v-f.a1*s+f.y;f.y=f.b2*v-f.a2*s;v=s;}return v;}
-  /* trata um bloco no próprio lugar */
-  trata(e){
+  /* trata um bloco no próprio lugar; m = fundo musical (sai em m do jeito que foi ao ar, para o fone) */
+  trata(e,m){
     var n=e.length,seg=n/this.t,s=0,i;
     for(i=0;i<n;i++){e[i]=this.passa(this.entrada,e[i]);s+=e[i]*e[i];}
     var r=Math.sqrt(s/n);this.r=r;
@@ -38,11 +40,23 @@ class Estudio{
     }
     /* entre as frases o ruído cai até 12 dB, sem cortar o começo da palavra */
     var abre=r>this.chao*2.2?1:.25,p0=this.porta,p1=this.porta+(abre-this.porta)*Math.min(1,seg*(abre>this.porta?160:5));this.porta=p1;
+    /* fundo: 11 dB mais baixo durante a fala; desce em 1/4 de segundo e só volta depois de 1 s de pausa */
+    this.falou=fala?0:this.falou+seg;
+    var f0=this.fundo,f1=this.fundo=f0+((this.falou<1?.35:1.25)-f0)*Math.min(1,seg*(this.falou<1?9:1.6));
     for(i=0;i<n;i++){
       var x=this.passa(this.tom,e[i]*this.ganho*(p0+(p1-p0)*i/n)),a=Math.abs(x);
       this.env+=(a-this.env)*(a>this.env?this.sobe:this.desce);
       if(this.env>this.lin)x*=Math.pow(this.env/this.lin,1/this.raz-1);
       x*=this.repoe;
+      if(this.radio){
+        /* amacia o S: quando o chiado passa da conta, só ele abaixa */
+        var h=this.passa([this.s1],x),aS=Math.abs(h),aT=Math.abs(x);
+        this.eS+=(aS-this.eS)*(aS>this.eS?this.sobe*2:this.volta);this.eT+=(aT-this.eT)*(aT>this.eT?this.sobe:this.volta);
+        if(this.eS>.06&&this.eS>this.eT*.38)x-=h*(1-Math.max(.35,Math.max(.06,this.eT*.38)/this.eS));
+        /* calor de válvula, bem de leve */
+        x=x*.72+.28*(Math.tanh(x*1.5+.15)-.1489)*.8;
+      }
+      if(m)x+=m[i]*=f0+(f1-f0)*i/n;
       /* limitador: nunca passa de -1,5 dB, sem estalo */
       a=Math.abs(x);var q=a>.84?.84/a:1;
       if(q<this.lim)this.lim=q;else this.lim+=(1-this.lim)*this.volta;
@@ -55,11 +69,12 @@ class Estudio{
 }
 if(typeof registerProcessor==='function')registerProcessor('voz',class extends AudioWorkletProcessor{
   constructor(o){super();this.f=new Estudio(sampleRate,o.processorOptions.filtro);this.b=new Float32Array(4608);this.n=0;this.p=0;}
-  process(e){
+  process(e,s){
     var c=e[0][0];if(!c)return true;
     var m=new Float32Array(c.length),k=e[0].length,i,j;for(j=0;j<k;j++)for(i=0;i<m.length;i++)m[i]+=e[0][j][i]/k;
+    var fu=e[1]&&e[1][0],mu=null;if(fu){mu=new Float32Array(fu.length);for(j=0;j<e[1].length;j++)for(i=0;i<mu.length;i++)mu[i]+=e[1][j][i]/e[1].length;}
     for(i=0;i<m.length;i++)this.p=Math.max(this.p,Math.abs(m[i])); /* como o microfone entrega, sem tratar */
-    this.f.trata(m);
+    this.f.trata(m,mu);if(mu&&s[0])for(j=0;j<s[0].length;j++)s[0][j].set(mu);
     for(i=0;i<m.length;i++){this.b[this.n++]=m[i];if(this.n===4608){this.port.postMessage({som:this.b.slice(),bruto:this.p,ganho:this.f.ganho});this.n=0;this.p=0;}}
     return true;
   }
