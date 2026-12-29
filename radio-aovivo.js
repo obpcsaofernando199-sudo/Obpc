@@ -106,8 +106,9 @@
     var m=aberto();if(!m)return Promise.reject(new Error('o microfone está fechado'));
     return (_efeito[nome]||(_efeito[nome]=fetch('radio-musicas/efeito-'+nome+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){return m.ctx.decodeAudioData(b);}))).then(function(b){
       if(!m.vivo)return;
-      if(m.efS)try{m.efS.stop();}catch(e){}
-      var s=m.efS=m.ctx.createBufferSource(),v=m.ctx.createGain();s.buffer=b;v.gain.value=1.6;s.connect(v);v.connect(m.no,0,2);s.start();
+      var ja=m.efS,t=m.ctx.currentTime;if(ja&&ja.ef===nome&&b.duration>8&&t<ja.ate){m.efS=null;ja.v.gain.setTargetAtTime(0,t,.3);try{ja.stop(t+1.5);}catch(e){}return;} /* os compridos param, sumindo, no segundo clique */
+      if(ja)try{ja.stop();}catch(e){}
+      var s=m.efS=m.ctx.createBufferSource(),v=m.ctx.createGain();s.ef=nome;s.v=v;s.ate=t+b.duration;s.buffer=b;v.gain.value=1.6;s.connect(v);v.connect(m.no,0,2);s.start();
     },function(){_efeito[nome]=null;throw new Error('o efeito não abriu');});
   }
   /* fecha e abre o microfone sem sair do ar. devagar: o som vai sumindo, em uns 3 s (culto ao vivo) */
