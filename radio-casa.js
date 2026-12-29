@@ -15,6 +15,7 @@ var RPROPRIA=(function(){
     var novo=leu&&m&&m.id&&(!mando||mando.id!==m.id);mando=m&&m.id?m:null;
     if(!novo||!radioOn||o.paga())return;
     if(m.corta){var ouvia=ouvinte.vivo;ouvinte.corta(m.corta);if(ouvia||!m.item)return;} /* saiu do ao vivo: para na hora, passa a vinheta e a música volta */
+    ytVe();
     if(m.vivo){if(ouvinte.vivo)mostraVivo();return ouvinte.ja(m.vivo);}
     if(ouvinte.vivo)return;
     var n=agora();if(n&&n.pos<5)n.pos=0;_rErr=0;toca(n);
@@ -25,13 +26,16 @@ var RPROPRIA=(function(){
     radioMsg(p.m?'♪ '+p.m:prog);
     try{navigator.mediaSession.metadata=new MediaMetadata({title:p.m||prog,artist:p.m&&p.p||NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   }
+  /* louvor do YouTube no programa: abre o vídeo por cima do rádio (radio-youtube.js) */
+  function ytVe(){var p=mando&&mando.vivo&&mando.prog;OBPCYt.ouve(radioOn&&ouvinte.vivo&&p&&p.yt?Object.assign({nome:p.m},p.yt):null);}
+  OBPCYt.liga(radio,hora);
   function agora(){return OBPCRadio.noAr(lista,cfg,mando,hora());}
   function depois(n){return OBPCRadio.depois(lista,cfg,mando,hora(),n);}
   function selo(t){var s=document.querySelector('#radio-card .ao-vivo');if(s)s.lastChild.textContent=t;}
   function veste(){var f=document.querySelector('.pl-fora');if(f)f.hidden=!o.paga();if(!o.vivo())selo('No ar · 24 horas');}
   var ouvinte=OBPCAoVivo.Ouvinte(radio,{
-    entra:function(){clearTimeout(_rT);atual=null;radioLuz(false);selo('Ao vivo agora');mostraVivo();},
-    sai:function(){selo('No ar · 24 horas');if(radioOn){_rErr=0;radioLuz(false);radioConecta();}},
+    entra:function(){clearTimeout(_rT);atual=null;radioLuz(false);selo('Ao vivo agora');mostraVivo();ytVe();},
+    sai:function(){ytVe();selo('No ar · 24 horas');if(radioOn){_rErr=0;radioLuz(false);radioConecta();}},
     bloqueou:function(){radioParar();radioMsg('Toque em Tocar para ouvir');}
   });
   function toca(n){
@@ -76,7 +80,7 @@ var RPROPRIA=(function(){
     radioMsg('♪ '+nm);
     try{navigator.mediaSession.metadata=new MediaMetadata({title:nm,artist:NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   };
-  o.desliga=function(){ouvinte.desliga();atual=null;veste();};
+  o.desliga=function(){ouvinte.desliga();OBPCYt.ouve(null);atual=null;veste();};
   /* sem o banco (internet ruim ou bloqueio), toca os hinos que já vêm com o site */
   var pronto=Promise.all([acertaHora(),Promise.race([carrega().catch(function(){}),new Promise(function(ok){setTimeout(ok,8000);})])]).then(function(){leu=true;veste();});
   setInterval(function(){carrega().catch(function(){});},5*60000);
