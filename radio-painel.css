@@ -138,3 +138,4 @@
 .rdx-st{min-height:1.35em;margin-top:.4rem;font-size:1rem}
 .vivo .rdx-lamp{visibility:hidden} /* na fala ao vivo a música não está tocando */
 #rad-fala[hidden]{display:none!important}
+#aba-rad .rdx-avn{text-shadow:none!important;margin:0 0 14px;padding:12px 16px;border-radius:8px;border:2px solid #b58430;background:#fff6dc;color:#2b1802!important;font-size:1.08rem;font-weight:600;line-height:1.4}#aba-rad .rdx-avn[hidden]{display:none}

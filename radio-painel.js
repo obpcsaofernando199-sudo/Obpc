@@ -56,6 +56,8 @@ function radEnviaUma(blob,nome,prog){return new Promise(function(ok,erro){
   vigia(75);x.send(fd);
 });}
 async function radEnvia(blob,nome,prog){
+  if(await OBPCNuvem.pronta())return OBPCNuvem.envia(blob,{pasta:'obpc_midia/radio',nome:nome,prog:prog});
+  if(OBPCRadio.semNuvem())throw new Error('a nuvem está desligada');
   for(var n=1;;n++){
     try{return await radEnviaUma(blob,nome,prog);}
     catch(e){if(!e.denovo||n>3)throw e;prog(0);await new Promise(function(ok){setTimeout(ok,n*3000);});}
@@ -75,7 +77,7 @@ function radPrecisaLeve(f,tipo,dur){
   return dur>0&&f.size*8/dur/1000>(fala?72:140);
 }
 /* formato que nem todo celular toca (ogg, wma, vídeo...): a nuvem entrega em MP3 */
-function radUrl(u){return /\.(mp3|m4a|aac)$/i.test(u)?u:u.replace(/\.[a-z0-9]+$/i,'')+'.mp3';}
+function radUrl(u){return OBPCNuvem.minha(u)||/\.(mp3|m4a|aac)$/i.test(u)?u:u.replace(/\.[a-z0-9]+$/i,'')+'.mp3';}
 /* no máximo n trabalhos ao mesmo tempo; os outros esperam a vez */
 function radFila(n){var uso=0,esp=[];return async function(fn){
   if(uso>=n)await new Promise(function(ok){esp.push(ok);});else uso++;
@@ -198,8 +200,9 @@ function radGuardaNovas(){
   var r=_rs;if(!r)return Promise.resolve(true);
   return r.salva=r.salva.then(async function(){
     var nv=r.novas;if(!nv.length)return true;r.novas=[];
-    var nomes={};nv.forEach(function(x){nomes[x.nome]=1;});
-    var l=radLista().filter(function(x){return !(OBPCRadio.muda(x)&&nomes[x.nome0||x.nome]);}); /* a que estava sem som sai */
+    /* a que estava sem som dá lugar à nova e passa para ela o nome trocado e o tipo */
+    var nomes={};nv.forEach(function(x){nomes[radChave(x.lista,x.nome)]=x;});
+    var l=radLista().filter(function(x){var y=OBPCRadio.muda(x)&&nomes[radChave(x.lista,x.nome0||x.nome)];if(!y)return true;if(x.nome0){y.nome0=x.nome0;y.nome=x.nome;}y.tipo=x.tipo;return false;});
     nv.forEach(function(x){var i=r.vez[x.url],pos=l.length;for(var k=0;k<l.length;k++)if(r.vez[l[k].url]>i){pos=k;break;}l.splice(pos,0,x);});
     for(var n=0;n<3;n++){if(await DB.s('radio_lista',l)){rndRad();return true;}await new Promise(function(ok){setTimeout(ok,4000);});l=radLista();}
     r.novas=nv.filter(function(x){return !radLista().some(function(y){return y.url===x.url;});}).concat(r.novas);return false;
@@ -239,6 +242,8 @@ function radMove(ts,d){
 }
 async function radTira(l,fora){
   if(!await radGrava(l))return;
+  try{await OBPCNuvem.apaga(fora.map(function(x){return x.url;}).filter(function(u){return !l.some(function(y){return y.url===u;});}));}catch(e){showToast('Saiu da rádio, mas ficou na nuvem: '+e.message+'.');return;}
+  fora=fora.filter(function(x){return !OBPCNuvem.minha(x.url)&&!OBPCRadio.muda(x);});if(!fora.length){showToast('Apagada da rádio.');return;}
   var f=await mappApagaCloud(fora.map(function(x){return x.url;}).filter(function(u,i,a){return a.indexOf(u)===i&&!l.some(function(y){return y.url===u;});})); /* se está em outra playlist, fica na nuvem */showToast(f.length?'Saiu da rádio, mas '+(f.length>1?f.length+' arquivos ficaram':'o arquivo ficou')+' na nuvem.':fora.length>1?'Apagadas da rádio.':'Apagada da rádio.');
 }
 function radApaga(ts){
@@ -525,10 +530,14 @@ async function radGuarda(ja){
 }
 window.addEventListener('beforeunload',function(e){if(OBPCAoVivo.falando()||OBPCAoVivo.gravando()||_radGrv||_rs){e.preventDefault();e.returnValue='';}});
 /* visor: o que está tocando agora na programação */
+/* a nuvem antiga parou: avisa e deixa enviar de novo */
+function radNuvem(){OBPCRadio.confereNuvem(radLista()).then(function(mudou){if(mudou)rndRad();var n=OBPCRadio.semNuvem()?radLista().filter(OBPCRadio.muda).length:0,e=document.getElementById('rad-nuvem');e.hidden=!n;
+  if(n)e.textContent='A nuvem antiga foi desativada e '+n+' arquivos estão sem som. Quando a nuvem nova estiver ligada, envie as mesmas pastas de novo: cada música volta para o seu lugar.';});}
+radNuvem();setInterval(radNuvem,5000); /* a consulta de verdade é a cada 5 minutos */
 function radNoAr(l){
   var n=OBPCRadio.noAr(l||radLista(),radCfg(),radMando(),OBPCRadio.hora()),e=document.getElementById('rad-noar');if(!e)return;
   var u=n&&!radCfg().paga?n.item.url:'';if(u!==_radNoArUrl){_radNoArUrl=u;radTocaUi();}
-  e.textContent=radCfg().paga?'Rádio paga':n?n.item.nome:'Sem programação';
+  e.textContent=radCfg().paga?'Rádio paga':n?n.item.nome:OBPCRadio.semNuvem()?'Sem músicas na nuvem':'Sem programação';
   document.getElementById('rad-prox').textContent=n&&n.prox?'A seguir: '+n.prox.nome:'';
   document.getElementById('rad-pos').style.width=n?Math.min(100,n.pos/n.item.dur*100)+'%':'0';
   document.getElementById('rad-relogio').textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
