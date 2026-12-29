@@ -1,9 +1,15 @@
-/* O que já vem com a rádio, sem passar pelo painel. Só vinhetas faladas (26/12/2026, voz de computador); louvores são só os que a igreja envia. */
+/* O que já vem com a rádio, sem passar pelo painel. Só vinhetas faladas (26/12/2026, voz de computador; curta = relâmpago, 29/12/2026); louvores são só os que a igreja envia. */
 var OBPC_RADIO_BASE=[
   {url:'radio-musicas/vinheta-radio-obpc-homem.mp3',nome:'Rádio OBPC, voz de homem',tipo:'vinheta',dur:12.49,ts:1,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-cultos-homem.mp3',nome:'Horário dos cultos, voz de homem',tipo:'vinheta',dur:17.11,ts:2,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-endereco-homem.mp3',nome:'Nosso endereço, voz de homem',tipo:'vinheta',dur:15.67,ts:3,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-radio-obpc-mulher.mp3',nome:'Rádio OBPC, voz de mulher',tipo:'vinheta',dur:12.04,ts:4,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-cultos-mulher.mp3',nome:'Horário dos cultos, voz de mulher',tipo:'vinheta',dur:18.42,ts:5,ok:1,lista:'Vinhetas prontas'},
-  {url:'radio-musicas/vinheta-endereco-mulher.mp3',nome:'Nosso endereço, voz de mulher',tipo:'vinheta',dur:17.82,ts:6,ok:1,lista:'Vinhetas prontas'}
+  {url:'radio-musicas/vinheta-endereco-mulher.mp3',nome:'Nosso endereço, voz de mulher',tipo:'vinheta',dur:17.82,ts:6,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-1-homem.mp3',nome:'Você ouve a Rádio OBPC, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:4.73,ts:7,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-1-mulher.mp3',nome:'Você ouve a Rádio OBPC, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:4.15,ts:8,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-2-homem.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de homem',tipo:'vinheta',curta:1,dur:5.04,ts:9,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/relampago-2-mulher.mp3',nome:'A rádio da nossa igreja, relâmpago, voz de mulher',tipo:'vinheta',curta:1,dur:5.2,ts:10,ok:1,lista:'Vinhetas prontas'}
 ];
+/* vinhetas da igreja que estavam na Cloudinary desativada: a cópia fica no próprio site */
+var OBPC_RADIO_COPIAS={"neo6sjvkkwsxbjnhtpwv":"vinheta-7-endereco","mcqvkau7tttdtikmn4fr":"vinheta-6-campanha-horarios","zyuifijcrhbk0eucyxli":"vinheta-5-campanha-12-dias","dhbvpbkg3wdb51ual6d8":"vinheta-3-culto-de-quarta","dzrjhkc7kbnwtjtpcnw0":"vinheta-4-culto-de-domingo","rogvya5zwob5gvhkch7w":"vinheta-2-nossos-cultos","mxghwbv9ividu7tjw5cf":"vinheta-3-culto-de-quarta","awb2wk79jzinrved8yke":"vinheta-1-radio"};

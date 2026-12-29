@@ -7,6 +7,8 @@
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;}).map(function(x){
+    var cp=/cloudinary/.test(x.url)&&g.OBPC_RADIO_COPIAS&&g.OBPC_RADIO_COPIAS[x.url.split('/').pop().split('.')[0]];
+    if(cp)x=Object.assign({},x,{url:'radio-musicas/antigas/'+cp+'.mp3'});
     /* arquivo chamado "vinheta..." enviado como louvor: vale como vinheta */
     if(x.tipo==='musica'&&/^vinheta/i.test(x.nome0||x.nome||'')){var y={};for(var k in x)y[k]=x[k];y.tipo='vinheta';return y;}
     return x;
@@ -34,7 +36,9 @@
     var t=tudo(v),so=cfg&&cfg.so,extra=function(x){return x.tipo==='vinheta'||x.tipo==='anuncio';};
     /* "tocar só esta playlist": os louvores (ou palavras) vêm só dela; vinhetas e anúncios continuam */
     if(so!=null&&!t.some(function(x){return (x.lista||'')===so&&!extra(x)&&!muda(x);}))so=null;
+    var acabou=Date.now()>Date.UTC(2027,0,18,3); /* as vinhetas da campanha de 6 a 17 de janeiro de 2027 param sozinhas */
     var r=t.filter(function(x){
+      if(acabou&&/^radio-musicas\/antigas\/.*campanha/.test(x.url))return false;
       if(muda(x)||(so!=null&&!extra(x)?(x.lista||'')!==so:f.indexOf(x.lista||'')>=0))return false;
       /* o mesmo arquivo enviado duas vezes, ou em duas playlists, conta como um só */
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
@@ -65,21 +69,30 @@
   function conf(cfg){cfg=cfg||{};return {mist:cfg.misturar!==false,vinheta:min(cfg.vinheta,15),anuncio:min(cfg.anuncio,30),palavra:Math.max(1,+cfg.palavra||4),hora:min(cfg.hora,10),tempo:min(cfg.tempo,30)};}
   /* muda quando a lista ou a programação muda */
   function marca(l,c){var h=0,s=JSON.stringify(c)+l.map(function(x){return x.url+x.tipo+x.dur;}).join('');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return l.length+'/'+h;}
+  /* horário dos cultos e endereço sempre presentes: um deles a cada duas vinhetas, no mínimo */
+  function intercala(v){
+    var e=v.filter(function(x){return /culto|endere|hor[aá]rio/i.test(x.nome0||x.nome||'');}),o=v.filter(function(x){return e.indexOf(x)<0;}),r=[];
+    if(!e.length||!o.length)return v;
+    for(var i=0;i<Math.max(e.length,o.length);i++)r.push(e[i%e.length],o[i%o.length]);
+    return r;
+  }
   var guardadas={};
   /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
   function grade(l,c,dia,m){
     var k=dia+'#'+m;if(guardadas[k])return guardadas[k];
-    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao'].indexOf(x.tipo)<0;}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta';}),anu=l.filter(function(x){return x.tipo==='anuncio';});
-    if(!mus.length){mus=pal.length?pal:vin.concat(anu);if(pal.length)pal=[];else vin=anu=[];}
-    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pa=anu.length&&saco(anu,0,false,dia*5);
+    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao'].indexOf(x.tipo)<0;}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
+    if(!mus.length){mus=pal.length?pal:vin.concat(rel,anu);if(pal.length)pal=[];else vin=anu=rel=[];}
+    vin=intercala(vin);
+    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5);
     function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
     /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo, para não virem todos juntos.
        Entram no fim do louvor que estiver tocando, sem cortar. */
     function relogio(m,meio){var u=meio?0:-1;return function(){if(!m)return false;var k=Math.floor((t+(meio?m*30:0))/(m*60));if(k<=u)return false;u=k;return true;};}
-    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true);
+    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eRel=relogio(c.vinheta);
     while(t<86400&&out.length<20000){
       if(pv&&eVin())poe(pv());
       if(pa&&eAnu())poe(pa());
+      if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
       if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
       poe(pm());n++;
       if(pp&&n%c.palavra===0)poe(pp());
