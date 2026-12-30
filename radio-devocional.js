@@ -1,13 +1,13 @@
 /* DEVOCIONAL (mesa de estúdio). Pedido do Pastor, 29/12/2026: palavra curta no meio da programação.
-   Um toque: o louvor abaixa, entra "Ouça agora uma palavra de Deus para o seu coração, com o Pastor Sérgio", e o microfone abre sozinho.
-   Outro toque: "Você ouviu a palavra de Deus, com o Pastor Sérgio", uma vinheta, e a programação volta.
+   Um toque: o louvor abaixa, entra "Ouça agora uma palavra de Deus para o seu coração, com o Pastor Sérgio Costa", e o microfone abre sozinho.
+   Outro toque: "Você ouviu a palavra de Deus, com o Pastor Sérgio Costa", uma vinheta, e a programação volta.
    O fundo musical vai do começo ao fim. Fica guardado (radio_lista, tipo 'devocional', off:1) e só entra na programação quando ele aprova.
    No modo Gravar é igual, sem ir ao ar. FORA DO AR continua cortando na hora.
    Fundo "hino": Em Jesus amigo temos, melodia de Charles C. Converse (1868), domínio público; arranjo próprio. */
 /* _dv = {passo: 'liga' | 'abre' | 'fala' | 'fecha' | 'sai', voz, vivo (vai ao ar), meio (já estava no ar), a (onde começou, em picos), fundo (o de antes)} */
 var _dv=null,_dvCalmo=false,_dvPend=[],_dvHtml='';
 function dvNome(){return 'Devocional '+new Date().toLocaleDateString('pt-BR').slice(0,5)+' '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}).replace(':','h');}
-function dvSom(q){return 'radio-musicas/devocional-'+q+'-'+_dv.voz+'.mp3?v=1';}
+function dvSom(q){return 'radio-musicas/devocional2-'+q+'-'+_dv.voz+'.mp3?v=1';}
 function dvPonto(){var g=OBPCAoVivo.gravado();return g?g.picos.length:0;}
 function dvPoeFundo(n){if(OBPCAoVivo.ajuste.fundo!==n)radFundo(n);}
 function dvComeca(){
