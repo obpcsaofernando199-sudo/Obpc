@@ -12,7 +12,7 @@ function pgAbre(sim){
 
 /* ---- o que o ouvinte lê ---- */
 var _pgResto=null; /* vídeo que acabou aqui: o ouvinte está uns segundos atrás e ainda vê o fim */
-function pgVisor(){return _dv?{p:'Devocional',a:'Pastor Sérgio',m:'',yt:null}:{p:_pg.nome,a:_pg.quem,m:_pgJa&&_pgJa.visor||'',yt:_pgJa&&_pgJa.yt||(_pgResto&&Date.now()<_pgResto.ate?_pgResto.yt:null)};}
+function pgVisor(){return _dv?{p:'Devocional',a:'Pastor Sérgio Costa',m:'',yt:null}:{p:_pg.nome,a:_pg.quem,m:_pgJa&&_pgJa.visor||'',yt:_pgJa&&_pgJa.yt||(_pgResto&&Date.now()<_pgResto.ate?_pgResto.yt:null)};}
 var _pgFio=Promise.resolve();
 function pgAvisa(){
   _pgFio=_pgFio.then(function(){
@@ -247,7 +247,7 @@ function pgListas(){
 function pgProcura(v){
   pgListas();var lst=_pgListas[+pgE('pg-lista').value];
   _pgBusca=v;var q=radSemAcento(v).trim().split(/\s+/).filter(Boolean),ja={},c=pgE('pg-achou');
-  if(!q.length&&lst===undefined){_pgAchou=[];c._h='';c.innerHTML='';pgYtLista();return;}
+  if(!q.length&&lst===undefined&&!window.pgTodas){_pgAchou=[];c._h='';c.innerHTML='';pgYtLista();return;}
   _pgAchou=radLista().filter(function(x){
     if(x.tipo==='vinheta'||x.tipo==='anuncio'||x.off&&!OBPCRadio.grava(x)||lst!==undefined&&(x.lista||'')!==lst)return false;
     var n=radSemAcento(x.nome+' '+(x.lista||''));if(!q.every(function(p){return n.indexOf(p)>=0;}))return false;
@@ -256,11 +256,11 @@ function pgProcura(v){
   var vai={};_pgAchou=_pgAchou.filter(function(x){var k=radBase(x.nome)+Math.round(x.dur);return vai[k]?false:vai[k]=true;});
   pgYtLista();
   var n=_pgAchou.length,ar=OBPCAoVivo.aberto();
-  var max=lst===undefined?25:300,h=_pgAchou.slice(0,max).map(function(x,i){
+  var max=lst===undefined?(q.length?25:80):300,h=_pgAchou.slice(0,max).map(function(x,i){
     var sem=OBPCRadio.muda(x);
     return '<div class="pg-ac'+(sem?' sem':'')+'"><span>'+radEsc(pgLimpo(x.nome))+'<small>'+radEsc(x.lista||(OBPCRadio.grava(x)?'Minhas gravações':'Músicas avulsas'))+' · '+radTempo(x.dur)+'</small></span>'+
       (sem?'<b class="rdx-mudo">Falta enviar</b>':'<button class="btn bs" '+'onclick="pgPoe('+i+',true)">Tocar agora</button><button class="btn bs" onclick="pgPoe('+i+')">Pôr nos próximos</button>')+'</div>';
-  }).join('')+(n>max?'<p class="rdx-nada">E mais '+(n-max)+'. Escreva mais uma palavra do nome.</p>':n?'':'<p class="rdx-nada">Não achei nas suas músicas. Procure no YouTube, aqui embaixo.</p>');
+  }).join('')+(n>max?'<p class="rdx-nada">E mais '+(n-max)+'. Escreva mais uma palavra do nome.</p>':n?'':'<p class="rdx-nada">Não achei nas suas músicas. Procure no YouTube'+(window.pgTodas?'.':', aqui embaixo.')+'</p>');
   if(c._h!==h){c._h=h;c.innerHTML=h;} /* não redesenha à toa: a lista ficaria pulando enquanto ele rola */
 }
 
