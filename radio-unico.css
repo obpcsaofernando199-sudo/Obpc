@@ -88,3 +88,13 @@ html.un-aberto,html.un-aberto body{overflow:hidden!important}
 #aba-rad.un .un-centro .rdx-cab :is(.rdx-ch){min-width:0}#aba-rad.un .un-centro .rdx-cab input{width:26px}#aba-rad.un .un-centro .rdx-cab  select{grid-column:1/3;width:100%;margin:0}
 #aba-rad.un .un-centro #rad-grv-tit{grid-column:1/3}#aba-rad.un #rad-grv-ab{display:none}
 @media (min-width:1700px) and (min-height:850px){.un-meio{grid-template-columns:400px 180px minmax(0,1fr) 440px}.un-deck{min-height:150px}.un-menu button{font-size:1.08rem}}
+/* 31/12/2026, pedido do Pastor: botões menores em toda a tela da rádio */
+.pr-adm #aba-rad#aba-rad.un #un .btn{min-height:32px!important;padding:.1rem .65rem!important;font-size:.92rem;line-height:1.15}
+.pr-adm #aba-rad#aba-rad.un #un .un-teclas .btn{min-height:30px!important;padding:.1rem .3rem!important;font-size:.88rem}
+.pr-adm #aba-rad#aba-rad.un #un select{min-height:34px;padding-top:.1rem;padding-bottom:.1rem}
+#aba-rad.un .un-teclas :is(.rdx-fun,.ms-ef)>div,#aba-rad.un .un-teclas #rad-vin{gap:6px!important}
+#aba-rad.un #un .un-keys .ms-md button,#aba-rad.un #un .un-keys .gv-bt button{min-height:34px;font-size:1rem}#aba-rad.un #un .un-keys .ms-md b{font-size:1rem}
+#aba-rad.un #un :is(.dv-ok,.dv-fim){min-height:42px;font-size:1.05rem}
+#aba-rad.un .un-deck .rdx-cap{width:60px;height:60px}#aba-rad.un .un-deck .rdx-cap img{width:36px;height:36px}
+@media (min-width:1100px){.un-keys{grid-template-columns:220px minmax(0,1fr)}#aba-rad.gv.un .un-keys{grid-template-columns:220px minmax(0,1fr)}.un-menu button{max-height:36px}}
+@media (max-width:1099px){.pr-adm #aba-rad#aba-rad.un #un .btn,.pr-adm #aba-rad#aba-rad.un #un .un-teclas .btn{min-height:40px!important}.un-menu button,.un-menu .so-cel{min-height:50px}.pr-adm #aba-rad#aba-rad.un #un select{min-height:42px}}

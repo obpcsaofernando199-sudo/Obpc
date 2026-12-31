@@ -371,7 +371,7 @@ function radToca(ts){
   radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+x.nome+'" entrou no ar na rádio.');
 }
 var _radNoArUrl='';
-function radTocaUi(){document.querySelectorAll('.rdx-pl2').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});
+function radTocaUi(){document.querySelectorAll('.rdx-pl2').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url.split('|').indexOf(_radNoArUrl)>=0;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});
   document.querySelectorAll('.rdx-pl').forEach(function(b){var sim=!!_radNoArUrl&&b.dataset.url===_radNoArUrl;b.classList.toggle('on',sim);b.setAttribute('aria-label',sim?'Parar':'Tocar na rádio');});}
 /* um som de cada vez: ao tocar um áudio, os outros param, aqui e no site aberto em outra aba */
 var _radAba=null;try{_radAba=new BroadcastChannel('obpc-som');_radAba.onmessage=function(){radCala(null);};}catch(e){}
@@ -471,10 +471,21 @@ function radVinNome(n){n=n.replace(/^vinheta[\s\-_]*\d*[\s\-_]*/i,'').replace(/[
 function radVinTela(l){
   var c=document.getElementById('rad-vin'),ja={};if(!c)return;
   var h=radProntas().concat(l).filter(function(x){
-    if(x.tipo!=='vinheta'&&x.tipo!=='anuncio'||x.off&&!OBPCRadio.grava(x))return false;
+    if(x.tipo!=='vinheta'&&x.tipo!=='anuncio'||x.off&&!OBPCRadio.grava(x)||/^radio-musicas\/antigas\/.*campanha/.test(x.url))return false; /* as da campanha sem o endereço não têm tecla (pedido do Pastor, 31/12/2026) */
     var k=x.nome.toLowerCase().replace(/\s*\(\d+\)$/,'')+'|'+Math.round(x.dur);return ja[k]?false:ja[k]=true;
-  }).map(function(x){return '<button class="btn bs rdx-pl2" data-url="'+radEsc(x.url)+'" onclick="radToca('+x.ts+')">'+radEsc(radVinNome(x.nome))+'</button>';}).join('');
+  }),pares={},nomes=[];
+  /* a mesma vinheta em voz de homem e de mulher: uma tecla só, e a voz troca a cada toque (pedido do Pastor, 31/12/2026) */
+  h.forEach(function(x){var n=radVinNome(x.nome).replace(/, voz de (homem|mulher)$/,'').replace(/, relâmpago$/,'');if(!pares[n]){pares[n]=[];nomes.push(n);}pares[n].push(x);});
+  _radVinPar=nomes.map(function(n){return pares[n];});
+  h=nomes.map(function(n,i){return '<button class="btn bs rdx-pl2" data-url="'+radEsc(pares[n].map(function(x){return x.url;}).join('|'))+'" onclick="radVinVai('+i+')">'+radEsc(n)+'</button>';}).join('');
   if(c._h!==h){c.innerHTML=h;c._h=h;}
+}
+var _radVinPar=[];
+function radVinVai(i){
+  var p=_radVinPar[i],k,n;if(!p)return;
+  if(p.length<2)return radToca(p[0].ts);
+  if(!OBPCAoVivo.falando()&&!msGravar()&&p.some(function(x){return x.url===_radNoArUrl;}))return radPula(); /* tocar de novo enquanto está no ar: para */
+  k='vin-'+p[0].ts;n=((+radLembra(k)||0)+1)%p.length;radLembra(k,String(n));return radToca(p[n].ts);
 }
 var _radSoNomes=[];
 function radSoTela(l){
