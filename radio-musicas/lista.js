@@ -1,4 +1,4 @@
-/* O que já vem com a rádio, sem passar pelo painel. Só vinhetas faladas (26/12/2026, voz de computador; curta = relâmpago, 29/12/2026); louvores são só os que a igreja envia. Na fala, nunca a sigla: sempre "Igreja O Brasil para Cristo, do Jardim São Fernando" */
+/* O que já vem com a rádio, sem passar pelo painel. Vinhetas faladas e o hino oficial (26/12/2026, voz de computador; curta = relâmpago, 29/12/2026); louvores são só os que a igreja envia. Na fala, nunca a sigla: sempre "Igreja O Brasil para Cristo, do Jardim São Fernando" */
 var OBPC_RADIO_BASE=[
   {url:'radio-musicas/vinheta-radio-igreja-homem.mp3',nome:'Rádio da igreja, voz de homem',tipo:'vinheta',dur:10.71,ts:1,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/vinheta-cultos-homem.mp3',nome:'Horário dos cultos, voz de homem',tipo:'vinheta',dur:17.11,ts:2,ok:1,lista:'Vinhetas prontas'},
