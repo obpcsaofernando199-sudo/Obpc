@@ -21,18 +21,17 @@ var RPROPRIA=(function(){
     if(ouvinte.vivo)return;
     var n=agora();if(n&&n.pos<5)n.pos=0;_rErr=0;toca(n);
   }
-  /* efeito e igreja respondendo (31/12/2026): soa por cima do que estiver tocando, sem parar nada. Três tocadores, para um clique não cortar o outro */
-  var fx=[],fxUlt='',fxVez=0,fxSoa=0,fxAntes=1,SEMSOM='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+  /* efeito e igreja respondendo (31/12/2026): soa por cima do que estiver tocando, sem parar nem abaixar nada (pedido do Pastor). Os arquivos de radio-musicas/ar têm o volume médio dos louvores: dá para ouvir, sem destaque. Três tocadores, para um clique não cortar o outro */
+  var fx=[],fxUlt='',fxVez=0,SEMSOM='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
   for(var q=0;q<3;q++)(function(a){a.preload='auto';a.onended=a.onerror=function(){fxFim(a);};fx.push(a);})(new Audio());
-  function fxFim(a){if(!a.soa)return;a.soa=0;clearTimeout(a.lim);if(!--fxSoa&&!baixando)radio.volume=fxAntes;}
+  function fxFim(a){if(!a.soa)return;a.soa=0;clearTimeout(a.lim);}
   /* o celular só deixa tocar o que já foi tocado num toque da pessoa: aproveita o toque que ligou a rádio */
-  window.addEventListener('click',function(){if(!radioOn||fx.solto||fxSoa)return;fx.solto=1;fx.forEach(function(a){a.src=SEMSOM;var p=a.play();if(p&&p.catch)p.catch(function(){});});});
+  window.addEventListener('click',function(){if(!radioOn||fx.solto||fx.some(function(a){return a.soa;}))return;fx.solto=1;fx.forEach(function(a){a.src=SEMSOM;var p=a.play();if(p&&p.catch)p.catch(function(){});});});
   function efeito(m){
     var e=m&&m.ef;if(!e||!e.id||e.id===fxUlt)return;fxUlt=e.id;
     if(!radioOn||_rInt||o.paga()||radio.muted||Math.abs(hora()-e.t)>12000||!/^[a-z0-9-]+$/.test(e.n))return; /* velho: não toca atrasado */
     var a=fx[fxVez++%3];fxFim(a);
-    if(!baixando){if(!fxSoa)fxAntes=radio.volume;radio.volume=fxAntes*.45;}
-    fxSoa++;a.soa=1;a.src='radio-musicas/efeito-'+e.n+'.mp3';a.volume=fxSoa>1||!baixando?fxAntes:volAntes;a.lim=setTimeout(function(){fxFim(a);},25000);
+    a.soa=1;a.src='radio-musicas/ar/efeito-'+e.n+'.mp3';a.volume=baixando?volAntes:radio.volume;a.lim=setTimeout(function(){fxFim(a);},25000);
     var p=a.play();if(p&&p.catch)p.catch(function(){fxFim(a);});
   }
   function fxPara(){fx.forEach(function(a){if(a.soa){a.pause();fxFim(a);}});}
@@ -40,7 +39,7 @@ var RPROPRIA=(function(){
   var baixando=0,volAntes=1;
   function volta(){if(!baixando)return;clearInterval(baixando);baixando=0;radio.volume=volAntes;}
   function baixa(ok){
-    volta();volAntes=fxSoa?fxAntes:radio.volume;var n=0;
+    volta();volAntes=radio.volume;var n=0;
     baixando=setInterval(function(){
       if(++n<=20){radio.volume=volAntes*(1-n/20);return;}
       if(n===21)ok();
@@ -120,6 +119,8 @@ var RPROPRIA=(function(){
     da();
   }
   function da(){var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'&&atual)radioInterrompida(true);});}
+  /* a rádio aberta em duas abas (ou no aplicativo e no navegador) soava uma por cima da outra: toca só na última que ligou (31/12/2026) */
+  try{var abas=new BroadcastChannel('obpc-radio');radio.addEventListener('playing',function(){if(radioOn)abas.postMessage(1);});abas.onmessage=function(){if(radioOn)radioParar();};}catch(e){}
   o.efeito=efeito;
   o.mando=function(){carrega().catch(function(){});};
   o.louvores=function(){return lista.filter(function(x){return !x.off&&(x.tipo==='musica'||!x.tipo);});};

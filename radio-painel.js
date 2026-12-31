@@ -442,11 +442,16 @@ async function radComando(faz,ok){
 /* em que ponto a programação está, sem contar o que entrou por cima */
 function radPonto(t,m){return OBPCRadio.ponto(m,t);}
 function radJunta(m){return OBPCRadio.junta(radCfg(),m);}
+/* depois do que entrou pela tecla, a música volta de onde parou. Se ali havia outra vinheta (ou o louvor já estava acabando), vai direto para o louvor seguinte: nunca duas seguidas (31/12/2026) */
+function radVolta(t,m){
+  var p=radPonto(t,m),c=radJunta(m),a=OBPCRadio.agora(radLista(),c,p);
+  return a&&(['vinheta','anuncio','hora'].indexOf(a.item.tipo)>=0||a.item.dur-a.pos<25)?OBPCRadio.comeco(radLista(),c,p,true):p;
+}
 /* põe um item no ar já. Recado curto: depois a música continua de onde parou. Louvor ou palavra: depois vem o seguinte */
 /* doComeco: a lista acabou de mudar, então a música de antes já não é a mesma: depois vem outra, do começo */
 function radPoe(item,ok,doComeco){return radComando(function(t,m){
   var p=radPonto(t,m),curto=['hora','vinheta','anuncio','gravacao','devocional'].indexOf(item.tipo)>=0;
-  return {item:item,fim:t+Math.round(item.dur*1000),volta:curto&&!doComeco?p:OBPCRadio.comeco(radLista(),radJunta(m),p)};
+  return {item:item,fim:t+Math.round(item.dur*1000),volta:curto&&!doComeco?radVolta(t,m):OBPCRadio.comeco(radLista(),radJunta(m),p)};
 },ok);}
 async function radHoraJa(comTempo){
   if(OBPCAoVivo.falando()||msGravar()){if(!OBPCAoVivo.aberto())return pgToca({tipo:'hora'});try{var v=await OBPCVoz.monta(OBPCRadio.hora(),comTempo);pgToca({url:URL.createObjectURL(v.blob),nome:comTempo?'Hora certa e tempo':'Hora certa',tipo:'hora'});}catch(e){showToast('Não consegui montar a hora certa. Veja a internet.');}return;}
@@ -545,7 +550,7 @@ var _radUltRel='';
 function radCorta(id){
   var m=Object.assign({},radMando()),t=OBPCRadio.hora(),falou=m.vivo===id,v=falou?radProntas().filter(function(x){return x.curta&&!OBPCRadio.muda(x)&&x.url!==_radUltRel;}):[];delete m.vivo;delete m.prog;delete m.suave;
   Object.assign(m,{em:t,id:'s'+t.toString(36),corta:id},m.volta?{}:{t:t,fim:t});
-  if(v.length){v=v[Math.floor(Math.random()*v.length)];_radUltRel=v.url;Object.assign(m,{volta:radPonto(t,radMando()),t:t,fim:t+Math.round(v.dur*1000),item:{url:v.url,nome:v.nome,tipo:'vinheta',dur:v.dur}});}
+  if(v.length){v=v[Math.floor(Math.random()*v.length)];_radUltRel=v.url;Object.assign(m,{volta:radVolta(t,radMando()),t:t,fim:t+Math.round(v.dur*1000),item:{url:v.url,nome:v.nome,tipo:'vinheta',dur:v.dur}});}
   return m;
 }
 /* fim do devocional: ninguém é cortado. Quem ouve está uns 5 s atrás: escuta a despedida até o fim, passa a vinheta e a programação volta */
