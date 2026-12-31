@@ -1143,7 +1143,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <button class="btn bs" onclick="radHoraJa(false)">Hora certa</button>
       <button class="btn bs" onclick="radHoraJa(true)">Hora e tempo</button>
       <button class="btn bs" onclick="radPula()">Pular m&#250;sica</button>
-      <label><span>Playlist no ar</span><select id="rad-so" onchange="radSo(this.value==='-1'?null:_radSoNomes[+this.value])"></select></label>
+      <label><span>Playlist no ar</span><select id="rad-so" onchange="radSoPede(this)"></select></label><button class="btn bs" id="rad-so-volta" onclick="radSo(null)" hidden>Voltar todas</button>
     </div>
     <div class="rdx-vin" role="group" aria-label="Vinhetas que saem na hora na r&#225;dio"><b>Vinhetas: um toque e sai na r&#225;dio</b><div id="rad-vin"></div></div>
     </details>
@@ -1178,8 +1178,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
         <div class="dv-op"><label><span>Voz das mensagens</span><select id="dv-voz" onchange="radLembra('dvvoz',this.value)"><option value="">Uma vez homem, outra mulher</option><option value="homem">Homem</option><option value="mulher">Mulher</option></select></label><label><span>Fundo musical</span><select id="dv-fundo" onchange="radLembra('dvfundo',this.value)"><option value="hino">Hino Em Jesus amigo temos</option><option value="devocional">Devocional</option><option value="oracao">Ora&#231;&#227;o</option><option value="mensagem">Mensagem</option></select></label></div>
         <div class="dv-op dv-vol"><label><span>Volume do fundo na r&#225;dio</span><select data-fvol onchange="radFundoVol(this.value)"><option value="baixo">Baixo</option><option value="medio" selected>M&#233;dio</option><option value="alto">Alto</option></select></label><label><span>Volume no meu fone</span><select data-fone onchange="radFoneVol(this.value)"></select></label></div>
       </div>
-      <div class="ms-pp"><h4>Devocionais gravados</h4><p>Ou&#231;a e clique em Aprovar. S&#243; os aprovados entram na programa&#231;&#227;o, um de cada vez.</p>
-        <label class="ms-vz dv-cd"><span>Repetir na programa&#231;&#227;o</span><select id="dv-cada" onchange="radSalvaCfg()"><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="90">A cada 1 hora e meia</option><option value="120">A cada 2 horas</option><option value="180">A cada 3 horas</option><option value="240">A cada 4 horas</option><option value="0">N&#227;o repetir</option></select></label>
+      <div class="ms-pp"><h4>Devocionais gravados</h4><p>Ou&#231;a e clique em Aprovar. S&#243; os aprovados entram na programa&#231;&#227;o. O tempo entre eles fica em Programa&#231;&#227;o, "Minhas grava&#231;&#245;es".</p>
         <div id="dv-p"></div><div id="dv-l"></div></div>
     </details>
     <details class="ms pg-so" data-s="roteiro" open><summary><img src="icones/real/lapis.webp" alt="" width="40" height="40" loading="lazy"><b>Roteiro</b><small>Leia em letra grande</small></summary>
@@ -1257,6 +1256,7 @@ Acesse a qualquer hora, do seu celular"></textarea>
       <div><label for="rad-hora">Hora certa</label><select id="rad-hora" onchange="radSalvaCfg()"><option value="5">A cada 5 minutos</option><option value="10">A cada 10 minutos</option><option value="15">A cada 15 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
       <div><label for="rad-tempo">Previs&#227;o do tempo</label><select id="rad-tempo" onchange="radSalvaCfg()"><option value="10">A cada 10 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
       <div><label for="rad-palavra">Palavra ou serm&#227;o</label><select id="rad-palavra" onchange="radSalvaCfg()"><option value="2">A cada 2 louvores</option><option value="3">A cada 3 louvores</option><option value="4">A cada 4 louvores</option><option value="6">A cada 6 louvores</option><option value="10">A cada 10 louvores</option></select></div>
+      <div><label for="dv-cada">Minhas grava&#231;&#245;es</label><select id="dv-cada" onchange="radSalvaCfg()"><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="90">A cada 1 hora e meia</option><option value="120">A cada 2 horas</option><option value="180">A cada 3 horas</option><option value="240">A cada 4 horas</option><option value="360">A cada 6 horas</option><option value="0">N&#227;o repetir</option></select></div>
       <div><label for="rad-cada">Vinheta</label><select id="rad-cada" onchange="radSalvaCfg()"><option value="5">A cada 5 minutos</option><option value="10">A cada 10 minutos</option><option value="15">A cada 15 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="0">Desligada</option></select></div>
       <div><label for="rad-anuncio">An&#250;ncio</label><select id="rad-anuncio" onchange="radSalvaCfg()"><option value="15">A cada 15 minutos</option><option value="20">A cada 20 minutos</option><option value="30">A cada 30 minutos</option><option value="60">A cada 1 hora</option><option value="120">A cada 2 horas</option><option value="0">Desligado</option></select></div>
       <div><label for="rad-mist">Ordem</label><select id="rad-mist" onchange="radSalvaCfg()"><option value="1">Misturada, muda todo dia</option><option value="0">Na ordem da lista</option></select></div>
@@ -4411,14 +4411,14 @@ window.addEventListener('hashchange',vai);})();
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
 <link rel="stylesheet" href="radio-painel.css?v=121">
-<link rel="stylesheet" href="radio-unico.css?v=2">
+<link rel="stylesheet" href="radio-unico.css?v=3">
 <script src="radio-musicas/lista.js?v=9"></script>
 <script src="nuvem.js?v=7"></script>
 <script src="equipe-libera.js?v=1"></script>
-<script src="radio-propria.js?v=17"></script>
+<script src="radio-propria.js?v=18"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=20"></script>
-<script src="radio-painel.js?v=37"></script>
+<script src="radio-painel.js?v=38"></script>
 <script src="radio-youtube.js?v=6"></script>
 <script src="radio-programa.js?v=11"></script>
 <script src="radio-mesa.js?v=6"></script>
