@@ -6,7 +6,7 @@ var UN_MENU=[['musicas','harpa','Músicas'],['youtube','video','YouTube'],['pedi
 var _un=null,_unH='';
 (function(){
   var e=document.createElement('div');e.id='un';e.hidden=true;
-  e.innerHTML='<div class="un-top"><b>Rádio da igreja</b><span id="un-hora"></span><button class="btn bs" id="un-sai" onclick="unAbre(false)">Fechar o painel único</button></div>'+
+  e.innerHTML='<div class="un-top"><b>Rádio da igreja</b><span id="un-hora"></span><button class="btn bs" id="un-sai" onclick="unSai()">Voltar ao painel da igreja</button></div>'+
     '<div class="un-deck" id="un-deck"></div><div class="un-keys" id="un-keys"></div>'+
     '<div class="un-meio"><section class="un-seg un-cx"><h3>A seguir</h3><div class="un-rola"><div id="un-fila"></div><div id="un-lista"></div></div></section>'+
     '<div role="navigation" class="un-menu" aria-label="Partes da rádio">'+[['seguir','papel','A seguir','so-cel'],['teclas','sino','Vinhetas','so-cel']].concat(UN_MENU).map(function(m){return '<button data-u="'+m[0]+'" class="'+(m[3]||'')+'" onclick="unVai(\''+m[0]+'\')"><img src="icones/real/'+m[1]+'.webp" alt="" width="28" height="28"><span>'+m[2]+'</span></button>';}).join('')+'</div>'+
@@ -25,7 +25,7 @@ function unPecas(){
     ['un-p-gravacoes',pgE('gv-ed')],['un-p-gravacoes',pgE('ms-grv')],['un-p-gravacoes',pgE('rad-ouv')],
     ['un-p-devocional',d('devocional')],['un-p-programa',d('programa')],['un-p-roteiro',d('roteiro')],['un-p-mic',d('mic')],
     ['un-p-playlists',unCartao('rad-total')],['un-p-enviar',pgE('rad-nuvem')],['un-p-enviar',unCartao('rad-solte')],['un-p-horarios',unCartao('rad-hora')],
-    ['un-teclas',d('fundo')],['un-teclas',q('.rdx-vin')],['un',pgE('pg-quer')]];
+    ['un-teclas',q('.rdx-vin')],['un-teclas',d('fundo')],['un',pgE('pg-quer')]];
 }
 function unAbre(sim){
   if(!!_un===sim)return;
@@ -61,8 +61,19 @@ function unVai(q){
   /* fora do ar, "Tocar agora" no painel único vai direto para a rádio, sem microfone */
   var po=pgPoe;pgPoe=function(i,ja){var x=_pgAchou[i];if(_un&&ja&&x&&!OBPCAoVivo.falando()&&!msGravar()){radPoe({url:x.url,nome:x.nome,tipo:x.tipo,dur:x.dur},'"'+pgLimpo(x.nome)+'" entrou no ar na rádio.');return;}return po(i,ja);};
   /* trocar de aba do painel com ele aberto */
-  var vai=ir;ir=function(id,el){if(_un&&id!=='rad')unAbre(false);return vai.apply(this,arguments);};
+  var vai=ir;ir=function(id,el){
+    var de=document.querySelector('.aba.on');
+    if(_un&&id!=='rad'){unAbre(false);if(_un)return;} /* gravando ou com vídeo: fica aqui */
+    if(id==='rad'&&de&&de.id!=='aba-rad')_unDe=de.id.slice(4);
+    var r=vai.apply(this,arguments);if(id==='rad')unAuto();return r;
+  };
 })();
+/* 31/12/2026, pedido do Pastor: a página da rádio e a mesa de estúdio numa tela só. A aba da rádio já abre aqui. */
+var _unDe='dash';
+function unAuto(){if(!window.OBPC_RADIO_SEPARADA&&!_un&&pgE('aba-rad').classList.contains('on'))unAbre(true);}
+function unSai(){irPara(_unDe);}
+if(!window.OBPC_RADIO_SEPARADA){['pg-abre','un-abre'].forEach(function(i){pgE(i).hidden=true;pgE(i).style.setProperty('display','none','important');});}
+unAuto();
 /* ---- a seguir: a programação de verdade, com a hora em que cada coisa entra ---- */
 var UN_COR={musica:'Louvor',vinheta:'Vinheta',anuncio:'Anúncio',hora:'Hora certa',pregacao:'Palavra',gravacao:'Mensagem',devocional:'Devocional'};
 function unSegue(){
