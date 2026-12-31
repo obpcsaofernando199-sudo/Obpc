@@ -89,18 +89,28 @@
     var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5),pd=dev.length&&saco(dev,0,false,dia*11);
     var ultPal={};
     function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
-    /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo, para não virem todos juntos.
+    /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo.
        Entram no fim do louvor que estiver tocando, sem cortar. */
     function relogio(m,meio){var u=meio?0:-1;return function(){if(!m)return false;var k=Math.floor((t+(meio?m*30:0))/(m*60));if(k<=u)return false;u=k;return true;};}
-    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eRel=relogio(c.vinheta),eDev=relogio(c.devocional,true);
+    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eDev=relogio(c.devocional,true);
+    /* 31/12/2026, pedido do Pastor: nunca duas juntas. Entre um louvor e outro entra UMA só: a hora certa, a vinheta, o anúncio ou a gravação dele.
+       Quem ficou esperando entra depois do louvor seguinte; depois de uma hora certa é a vez de quem espera. A cada duas vinhetas vem uma relâmpago. */
+    var fila=[],ult='',nv=0;
+    function vence(q,e){if(e()&&fila.indexOf(q)<0)fila.push(q);}
+    var toca={
+      hora:function(){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});},
+      dev:function(){poe(pd());}, /* gravações do Pastor (mensagem e devocional): um tempo só para todas, uma de cada vez, revezando */
+      anu:function(){poe(pa());},
+      vin:function(){poe(pv&&(!pr||nv++%3<2)?pv():pr());}
+    };
+    function meio(){
+      if(pd)vence('dev',eDev);if(pa)vence('anu',eAnu);if(pv||pr)vence('vin',eVin);vence('hora',eHora);
+      var h=fila.indexOf('hora'),q=h>=0&&(ult!=='hora'||fila.length<2)?h:fila[0]==='hora'&&fila.length>1?1:0;
+      ult=fila.splice(q,1)[0]||'';if(ult)toca[ult]();
+    }
     while(t<86400&&out.length<20000){
-      if(pv&&eVin())poe(pv());
-      if(pa&&eAnu())poe(pa());
-      if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
-      if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
-      poe(pm());n++;
-      if(pd&&eDev()){poe(pd());continue;} /* gravações do Pastor (mensagem e devocional): um tempo só para todas, uma de cada vez, revezando (31/12/2026) */
-      if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=Math.max(7200,y.dur*6)){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas; a comprida (culto) espera mais */
+      meio();poe(pm());n++;
+      if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=Math.max(7200,y.dur*6)){ultPal[y.url]=t;meio();poe(y);}} /* a mesma palavra só volta depois de 2 horas; a comprida (culto) espera mais */
     }
     var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};
     return guardadas[k]=out;
