@@ -14,6 +14,8 @@ var _un=null,_unH='';
     '<section class="un-teclas un-cx"><h3>Vinhetas e efeitos</h3><div class="un-rola" id="un-teclas"></div></section></div>';
   pgE('rad-mesa').append(e);
   var r=document.createElement('time');r.id='un-resta';document.querySelector('#aba-rad .rdx-v1').append(r);
+  /* fundo da voz sempre à vista: põe, troca e tira enquanto fala (31/12/2026) */
+  var f=document.createElement('label');f.id='un-fl';f.innerHTML='<span>Fundo da minha voz</span><select id="un-fundo" onchange="radFundo(this.value)"><option value="">Sem fundo</option>'+[].map.call(document.querySelectorAll('.rdx-fun [data-f]'),function(b){return '<option value="'+b.dataset.f+'">'+b.textContent+'</option>';}).join('')+'</select>';pgE('rad-so').parentNode.before(f);
 })();
 function unCartao(id){return pgE(id).closest('.card');}
 /* o que vai para onde */

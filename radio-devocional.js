@@ -102,7 +102,7 @@ function dvLista(l){
   l=l.filter(function(x){return x.tipo==='devocional';}).sort(function(a,b){return b.ts-a.ts;});var lig=l.filter(function(x){return !x.off;}).length,fal=l.length-lig;
   if(!_dv)pgE('dv-n').textContent=fal?fal+(fal>1?' esperando a sua aprovação':' esperando a sua aprovação'):lig?lig+' na programação':'';
   var h=l.map(function(x){
-    var on=!x.off;return '<div class="rdx-gv'+(on?' on':'')+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label><small>'+radTempo(x.dur)+' · '+(on?'Aprovado, está na programação':'Ainda não aprovado')+'</small><div class="rdx-gb"><button class="btn bs" onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+(window.mxBotao?mxBotao(x.ts):'')+
+    var on=!x.off;return '<div class="rdx-gv'+(on?' on':'')+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label><small>'+radTempo(x.dur)+' · '+(on?'Aprovado, está na programação':'Ainda não aprovado')+'</small><div class="rdx-gb"><button class="btn bs" onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+(window.mxBotao?mxBotao(x):'')+
       '<button class="btn bs'+(on?'':' gv-ok')+'" onclick="radGrvLiga('+x.ts+','+!on+')">'+(on?'Tirar da programação':'Aprovar')+'</button><button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
   }).join('')||'<p class="rdx-nada">Nenhum devocional ainda. Quando você terminar um, ele aparece aqui.</p>';
   if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;}

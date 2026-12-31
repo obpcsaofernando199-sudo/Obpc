@@ -88,7 +88,7 @@ async function gvAcabou(antes,s){
   try{
     if(antes){
       if(s.taxa!==antes.taxa||!s.picos.length){if(s.picos.length)showToast('O microfone mudou: ficou só a gravação de antes.');n=antes;}
-      else{var c=await gvCorta(antes),sp=null;if(antes.sep&&s.sep){sp=await mxCorta(antes.sep,antes.a,antes.b);['seco','fundo'].forEach(function(q){sp[q]=new Blob([sp[q],s.sep[q]],{type:'audio/mpeg'});});if(antes.k!==undefined&&antes.k!==1)sp=null;}n=Object.assign({},antes,{blob:new Blob([c,s.blob],{type:'audio/mpeg'}),picos:antes.picos.slice(antes.a,antes.b).concat(s.picos),a:0,sep:sp});n.b=n.picos.length;}
+      else{var c=await gvCorta(antes),sp=null;if(antes.sep&&s.sep){sp=await mxCorta(antes.sep,antes.a,antes.b);['seco','fundo'].forEach(function(q){sp[q]=new Blob([sp[q],s.sep[q]],{type:'audio/mpeg'});});if(antes.k!==undefined&&antes.k!==1||antes.fd&&antes.fd!=='orig')sp=null;}n=Object.assign({},antes,{blob:new Blob([c,s.blob],{type:'audio/mpeg'}),picos:antes.picos.slice(antes.a,antes.b).concat(s.picos),a:0,sep:sp});n.b=n.picos.length;}
     }
   }catch(e){n=antes;showToast('Não deu para juntar. Ficou a gravação de antes.');}
   _gvEst='';if(!n.picos.length){_gv=null;gvTela();return;}
@@ -154,7 +154,7 @@ async function gvGuarda(){
   var bt=pgE('gv-guarda'),g=_gv;if(!g||bt.disabled)return;gvCala();gvTitulo();
   var ts=await radGrvGuarda({ts:g.ts,blob:await gvCorta(g),nome:g.nome,tipo:g.para?'vinheta':g.dv?'devocional':'gravacao'},bt);bt.textContent='Guardar em Minhas gravações';
   if(!ts)return;
-  if(g.sep)mxCorta(g.sep,g.a,g.b).then(function(p){mxGuarda(ts,p,g.k);}).catch(function(){});
+  if(g.sep)mxCorta(g.sep,g.a,g.b).then(function(p){mxGuarda(ts,p,g.k,g.fd);}).catch(function(){});
   gvTiraAqui(g.ts);_gv=null;_gvPara=0;pgE('rad-cron').textContent='00:00';gvTela();
   if(g.para)await prPoeVin(g.para,ts);else if(!g.dv)showToast('Guardada em Minhas gravações.');
 }
