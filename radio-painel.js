@@ -433,7 +433,7 @@ async function radComando(faz,ok){
   try{
     var t=OBPCRadio.hora(),m=radMando(),novo=await faz(t,m);
     if(!novo)return false;
-    novo=Object.assign({em:t,id:'m'+t.toString(36)+Math.random().toString(36).slice(2,5),t:t,fim:t},m&&m.so!=null?{so:m.so}:{},novo);
+    novo=Object.assign({em:t,id:'m'+t.toString(36)+Math.random().toString(36).slice(2,5),t:t,fim:t},OBPCRadio.so(m,t)!=null?{so:m.so}:{},novo);
     if(novo.so===null)delete novo.so;
     var r=await DB.s('radio_mando',novo);if(r)showToast(ok);radNoAr();radSoTela(radLista());return !!r;
   }catch(e){showToast('Não deu certo: '+(e&&e.message||'veja a internet')+'.');return false;}
@@ -466,6 +466,11 @@ async function radSo(so){
   },so==null?'Tocando todas as playlists.':'Tocando a playlist "'+(so||'Músicas avulsas')+'".');
   radSoTela(radLista());rndRad();
 }
+/* escolher uma playlist cala todas as outras: pergunta antes, para um toque sem querer não mudar a rádio (31/12/2026) */
+function radSoPede(s){
+  var n=_radSoNomes[+s.value];if(s.value==='-1')return radSo(null);
+  if(confirm('Tocar SÓ a playlist "'+(n||'Músicas avulsas')+'"?\n\nAs outras playlists e os sermões ficam de fora até a meia-noite.'))radSo(n);else radSoTela(radLista());
+}
 /* teclas das vinhetas e anúncios na mesa: um toque e sai na rádio. Nome curto: "vinheta-7-endereco" vira "Endereço" */
 function radVinNome(n){n=n.replace(/^vinheta[\s\-_]*\d*[\s\-_]*/i,'').replace(/[\-_]+/g,' ').replace(/\s*\(\d+\)$/,'').replace(/endereco/i,'endereço').replace(/horario/i,'horário').replace(/\bradio\b/i,'rádio').trim()||n;return n.charAt(0).toUpperCase()+n.slice(1);}
 function radVinTela(l){
@@ -490,8 +495,8 @@ function radVinVai(i){
 var _radSoNomes=[];
 function radSoTela(l){
   var s=document.getElementById('rad-so');if(!s||s===document.activeElement&&_radMandando)return;
-  var m=radMando();_radSoNomes=radListas(l.filter(function(x){return x.tipo!=='vinheta'&&x.tipo!=='anuncio';}));
-  var i=m&&m.so!=null?_radSoNomes.indexOf(m.so):-1;
+  var m=radMando();_radSoNomes=radListas(l.filter(function(x){return x.tipo!=='vinheta'&&x.tipo!=='anuncio'&&!OBPCRadio.grava(x);})); /* sempre as mesmas: com as gravações a lista mudava de posição e o toque caía na playlist vizinha */
+  var i=OBPCRadio.so(m)!=null?_radSoNomes.indexOf(m.so):-1,v=document.getElementById('rad-so-volta');v.hidden=i<0;v.style.setProperty('display',i<0?'none':'inline-flex','important');s.classList.toggle('so-um',i>=0);
   var h='<option value="-1">Todas as playlists</option>'+_radSoNomes.map(function(n,k){return '<option value="'+k+'">'+radEsc(n||'Músicas avulsas')+'</option>';}).join('');
   if(s._h!==h){s.innerHTML=h;s._h=h;}
   s.value=String(i);

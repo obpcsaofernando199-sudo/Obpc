@@ -98,3 +98,4 @@ html.un-aberto,html.un-aberto body{overflow:hidden!important}
 #aba-rad.un .un-deck .rdx-cap{width:60px;height:60px}#aba-rad.un .un-deck .rdx-cap img{width:36px;height:36px}
 @media (min-width:1100px){.un-keys{grid-template-columns:220px minmax(0,1fr)}#aba-rad.gv.un .un-keys{grid-template-columns:220px minmax(0,1fr)}.un-menu button{max-height:36px}}
 @media (max-width:1099px){.pr-adm #aba-rad#aba-rad.un #un .btn,.pr-adm #aba-rad#aba-rad.un #un .un-teclas .btn{min-height:40px!important}.un-menu button,.un-menu .so-cel{min-height:50px}.pr-adm #aba-rad#aba-rad.un #un select{min-height:42px}}
+#aba-rad select.so-um{background:#ffd9a0!important;outline:3px solid #d0661f;font-weight:800}

@@ -83,7 +83,7 @@
   /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
   function grade(l,c,dia,m){
     var k=dia+'#'+m+'#'+l.map(function(x){return x.nome;}).join('|');if(guardadas[k])return guardadas[k];
-    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao','devocional'].indexOf(x.tipo)<0;}),dev=l.filter(function(x){return x.tipo==='devocional';}),pal=l.filter(function(x){return x.tipo==='pregacao'||x.tipo==='gravacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
+    var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao','devocional'].indexOf(x.tipo)<0;}),dev=l.filter(function(x){return x.tipo==='devocional'||x.tipo==='gravacao';}),pal=l.filter(function(x){return x.tipo==='pregacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
     if(!mus.length){if(pal.length){mus=pal;pal=[];}else if(dev.length){mus=dev;dev=[];}else{mus=vin.concat(rel,anu);vin=anu=rel=[];}}
     vin=intercala(vin);
     var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5),pd=dev.length&&saco(dev,0,false,dia*11);
@@ -99,7 +99,7 @@
       if(pr&&eRel())poe(pr()); /* relâmpago: uns segundos, logo antes da hora certa ou do louvor */
       if(eHora()){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});}
       poe(pm());n++;
-      if(pd&&eDev()){poe(pd());continue;} /* devocional aprovado: um de cada vez, revezando */
+      if(pd&&eDev()){poe(pd());continue;} /* gravações do Pastor (mensagem e devocional): um tempo só para todas, uma de cada vez, revezando (31/12/2026) */
       if(pp&&n%c.palavra===0){var y=pp();if(ultPal[y.url]===undefined||t-ultPal[y.url]>=Math.max(7200,y.dur*6)){ultPal[y.url]=t;poe(y);}} /* a mesma palavra só volta depois de 2 horas; a comprida (culto) espera mais */
     }
     var ks=Object.keys(guardadas);if(ks.length>5)guardadas={};
@@ -142,25 +142,27 @@
   /* COMANDO DO PAINEL (radio_mando): vale para todos os ouvintes na mesma hora.
      {id, t (quando foi dado), item (o que entra já, no lugar da música), fim (quando o item acaba),
       volta (em que ponto da programação ela continua depois), so (tocar só esta playlist), vivo (id do ao vivo que começou)} */
-  function junta(cfg,m){return m&&m.so!=null?Object.assign({},cfg,{so:m.so}):cfg||{};}
+  /* a playlist única vale só até a meia-noite: em 30/12/2026 uma ficou presa sem o Pastor perceber */
+  function so(m,t){return m&&m.so!=null&&Math.floor(((t||hora())-FUSO)/DIA)<=Math.floor((m.fim-FUSO)/DIA)?m.so:null;}
+  function junta(cfg,m,t){var s=so(m,t);return s!=null?Object.assign({},cfg,{so:s}):cfg||{};}
   /* o ponto da programação no instante t. À meia-noite volta sozinha para o relógio normal */
   function ponto(m,t){
     if(!m||!m.volta||Math.floor((t-FUSO)/DIA)>Math.floor((m.fim-FUSO)/DIA))return t;
     return m.volta+Math.max(0,t-m.fim);
   }
   function noAr(v,cfg,m,t){
-    if(m&&m.item&&t<m.fim&&!morta(m.item.url))return {item:m.item,pos:Math.max(0,t-m.t)/1000,fixo:m.id,prox:(agora(v,junta(cfg,m),ponto(m,m.fim))||{}).item};
-    return agora(v,junta(cfg,m),ponto(m,t));
+    if(m&&m.item&&t<m.fim&&!morta(m.item.url))return {item:m.item,pos:Math.max(0,t-m.t)/1000,fixo:m.id,prox:(agora(v,junta(cfg,m,m.fim),ponto(m,m.fim))||{}).item};
+    return agora(v,junta(cfg,m,t),ponto(m,t));
   }
   /* o que vem depois de n */
   function depois(v,cfg,m,t,n){
     if(n&&n.fixo)return noAr(v,cfg,m,m&&n.fixo===m.id?Math.max(t,m.fim):t);
     if(m&&m.item&&t<m.fim&&!morta(m.item.url))return noAr(v,cfg,m,t);
-    return seguinte(v,junta(cfg,m),ponto(m,t),n);
+    return seguinte(v,junta(cfg,m,t),ponto(m,t),n);
   }
   /* hora certa do servidor: aparelho com relógio errado também acompanha a programação */
   var dif=0;
   function hora(){return Date.now()+dif;}
   function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
-  g.OBPCRadio={comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,grava:grava,tudo:tudo,muda:muda,confereNuvem:confereNuvem,sabeNuvem:function(v){return semCld||!!vistoCld&&!vendo||!lista(v).some(function(x){return CLD.test(x.url);});},semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
+  g.OBPCRadio={so:so,comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,grava:grava,tudo:tudo,muda:muda,confereNuvem:confereNuvem,sabeNuvem:function(v){return semCld||!!vistoCld&&!vendo||!lista(v).some(function(x){return CLD.test(x.url);});},semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);
