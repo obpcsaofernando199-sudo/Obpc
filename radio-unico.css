@@ -101,3 +101,7 @@ html.un-aberto,html.un-aberto body{overflow:hidden!important}
 #aba-rad select.so-um{background:#ffd9a0!important;outline:3px solid #d0661f;font-weight:800}
 /* 31/12/2026: mais efeitos e respostas da igreja: três por linha */
 #aba-rad.un #un .un-teclas .ms-ef>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* fundo da voz sempre à vista e fundo numa gravação pronta */
+#un-fl{display:none}#aba-rad.prog.un #un #un-fundo{display:block!important;min-height:34px;margin:0;min-width:0}
+.mc .mx-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;color:#fff1d6;font-weight:700;font-size:1.05rem}.mc .mx-l select{flex:1 1 240px;min-width:0;min-height:48px;margin:0;font-size:1.05rem}.mc #mx-av{color:#ffd68a;font-weight:700}
+.pr-adm #aba-rad#aba-rad.un #un .un-teclas .rdx-fun>div{grid-template-columns:repeat(3,minmax(0,1fr))}.un-teclas .rdx-fun .rdx-fvol{grid-column:1/-1}

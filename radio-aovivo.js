@@ -44,7 +44,7 @@
   }
   /* ---------- fundo musical ----------
      Só entra no que vai ao ar (ou no teste). No fone de quem fala sai só o fundo, sem atraso; a voz não volta. */
-  var FUNDOS={mensagem:121.90476,patrocinio:68.57143,oracao:142.22222,devocional:75.78948,leitura:96,hino:154.83871},_fundo={}; /* segundos de uma volta; o arquivo tem 0,15 s de sobra em cada ponta */
+  var FUNDOS={mensagem:121.90476,patrocinio:68.57143,oracao:142.22222,devocional:75.78948,leitura:96,hino:154.83871,graca:94.73684,santo:133.33333,adoracao:96,piano:99.31034,violao:91.42857,esperanca:101.05263,alegria:76.8,reflexao:87.27273},_fundo={}; /* segundos de uma volta; o arquivo tem 0,15 s de sobra em cada ponta */
   function abreFundo(ctx,nome){
     return _fundo[nome]||(_fundo[nome]=fetch('radio-musicas/fundo-'+nome+'.mp3').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){return ctx.decodeAudioData(b);}).catch(function(){_fundo[nome]=null;throw new Error('o fundo musical não abriu');}));
   }
@@ -339,5 +339,5 @@
     o.desliga=function(){o.ligado=false;clearTimeout(t);solta();};
     return o;
   }
-  g.OBPCAoVivo={gravado:gravado,toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,efeito:efeito,pausar:pausar,aberto:function(){return !!(F?F.m:G&&G.mesa&&G.m);},gravandoMesa:function(){return !!(G&&G.mesa);},ajuste:ajuste,fundo:fundo,ruido:ruido,fone:fone,foneVol:foneVol,separa:separa,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
+  g.OBPCAoVivo={fundos:FUNDOS,gravado:gravado,toca:toca,paraDeTocar:paraDeTocar,mudo:mudo,efeito:efeito,pausar:pausar,aberto:function(){return !!(F?F.m:G&&G.mesa&&G.m);},gravandoMesa:function(){return !!(G&&G.mesa);},ajuste:ajuste,fundo:fundo,ruido:ruido,fone:fone,foneVol:foneVol,separa:separa,volume:volume,falar:falar,parar:parar,sairTodos:sairTodos,estado:estado,falando:function(){return !!F;},qual:function(){return F?F.id:'';},gravar:gravar,pararGravacao:pararGravacao,gravando:function(){return !!G;},Ouvinte:Ouvinte};
 })(window);

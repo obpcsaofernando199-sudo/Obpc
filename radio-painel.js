@@ -328,7 +328,7 @@ async function radTira(l,fora){
 }
 function radApaga(ts){
   var o=radAcha(ts);if(!o||!confirm('Tirar "'+o.x.nome+'" da rádio e apagar da nuvem?'))return;
-  o.l.splice(o.i,1);radTira(o.l,[o.x]);
+  o.l.splice(o.i,1);radTira(o.l,o.x.url0?[o.x,{url:o.x.url0,ok:1}]:[o.x]);
 }
 /* tirar da rádio: para de tocar e vai para "Tiradas da rádio"; o arquivo fica na nuvem, então dá para pôr de volta quando quiser.
    Vale só naquela playlist, e "Enviar todas de uma vez" não a traz de volta (off:1) */
@@ -629,7 +629,7 @@ radLocBanco(function(b){return b.getAll();}).then(function(l){_radLoc=_radLoc.co
 /* ---- fundo musical da locução: um toque liga, outro desliga; FORA DO AR sempre desliga ---- */
 function radFundo(nome){
   if(nome&&nome===OBPCAoVivo.ajuste.fundo)nome='';
-  document.querySelectorAll('.rdx-fun button').forEach(function(b){var sim=!!nome&&b.dataset.f===nome;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});
+  document.querySelectorAll('.rdx-fun button').forEach(function(b){var sim=!!nome&&b.dataset.f===nome;b.classList.toggle('on',sim);b.setAttribute('aria-pressed',sim);});var fs=document.getElementById('un-fundo');if(fs)fs.value=nome||'';
   OBPCAoVivo.fundo(nome).catch(function(e){radFundo('');radSt('Sem fundo: '+e.message+'.',1);});
 }
 function radFundoVol(v){radLembra('fundovol2',v);document.querySelectorAll('select[data-fvol]').forEach(function(s){s.value=v;});OBPCAoVivo.volume(v);}
@@ -750,7 +750,7 @@ function radGrvTela(l){
     return '<div class="rdx-gv'+(on?' on':'')+'" data-g="'+x.ts+'"><label class="rdx-gt"><span>Título</span><input value="'+radEsc(x.nome)+'" maxlength="80" onchange="radGrvNome('+x.ts+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"></label>'+
       '<small>'+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · '+radTempo(x.dur)+'</small>'+
       '<div class="rdx-gb">'+(mudo?'<b class="rdx-mudo">Sem som</b>':'<button class="btn bs" data-o onclick="radGrvOuvir('+x.ts+')">'+(_radGrvOuve===x.ts?'Parar':'Ouvir')+'</button>'+
-      '<button class="btn bs rdx-gl" aria-pressed="'+on+'" onclick="radGrvLiga('+x.ts+','+!on+')"><i></i>'+(on?'Na programação':'Fora da programação')+'</button><button class="btn bs" onclick="radToca('+x.ts+')">Tocar na rádio agora</button>'+(window.mxBotao?mxBotao(x.ts):''))+
+      '<button class="btn bs rdx-gl" aria-pressed="'+on+'" onclick="radGrvLiga('+x.ts+','+!on+')"><i></i>'+(on?'Na programação':'Fora da programação')+'</button><button class="btn bs" onclick="radToca('+x.ts+')">Tocar na rádio agora</button>'+(window.mxBotao?mxBotao(x):''))+
       '<select aria-label="Toca como" onchange="radTipo('+x.ts+',this.value)">'+[['gravacao','Mensagem'],['devocional','Devocional'],['anuncio','Anúncio'],['vinheta','Vinheta']].map(function(t){return '<option value="'+t[0]+'"'+(t[0]===x.tipo?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</select>'+
       '<button class="rdx-x" onclick="radApaga('+x.ts+')">Excluir</button></div></div>';
   }).join('')||'<p class="rdx-nada">Ainda não há gravações. Depois de falar no ar, toque em "Guardar em Minhas gravações".</p>';
