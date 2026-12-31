@@ -2303,7 +2303,8 @@ function escutar(){
       /* a lista da rádio é grande e muda muito durante os envios: usa o que já chegou */
       try{var r=JSON.parse(ev.data);if(ev.type==='put'&&/^\/radio_(lista|cfg)$/.test(r.path)){D[r.path.slice(1)]=r.data;return;}
         /* comando do painel da rádio: obedece já */
-        if(ev.type==='put'&&r.path==='/radio_mando'){D.radio_mando=r.data;RPROPRIA.mando();return;}}catch(e){}
+        if(ev.type==='put'&&r.path==='/radio_mando'){D.radio_mando=r.data;RPROPRIA.mando();return;}
+        if(ev.type==='put'&&r.path==='/radio_mando/ef'){D.radio_mando=Object.assign({},D.radio_mando,{ef:r.data});RPROPRIA.efeito({ef:r.data});return;}}catch(e){}
       clearTimeout(t);t=setTimeout(carregar,1500);}
     es.addEventListener('put',mudou);es.addEventListener('patch',mudou);
     es.onerror=function(){primeiro=true;if(es.readyState===2)setTimeout(escutar,30000);};}catch(e){}
@@ -2320,7 +2321,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=14"></script>
+<script src="radio-casa.js?v=15"></script>
 <script src="radio-pedidos.js?v=1"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */

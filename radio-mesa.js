@@ -28,12 +28,24 @@ function msVe(q){var d=document.querySelector('details.ms[data-s="'+q+'"]');d.op
 function msVoz(p,alto){var n=p===undefined||p<.004?-1:p<.02?0:alto?2:1;[].forEach.call(pgE('ms-lv').children,function(e,i){e.classList.toggle('on',i===n);});}
 /* ---- efeitos ---- */
 /* glória, aleluia e amém: uma pessoa por vez, outra a cada clique; as 8 vozes passam todas antes de repetir */
-var _msVz=[],_msVzU=0;
-function msVozVez(){if(!_msVz.length){for(var i=1;i<9;i++)_msVz.splice(Math.floor(Math.random()*i),0,i);if(_msVz[0]===_msVzU)_msVz.push(_msVz.shift());}return _msVzU=_msVz.shift();}
+var _msVz={},_msVzU={};
+function msVozVez(n){var f=_msVz[n]=_msVz[n]||[];if(!f.length){for(var i=1;i<9;i++)f.splice(Math.floor(Math.random()*i),0,i);if(f[0]===_msVzU[n])f.push(f.shift());}return _msVzU[n]=f.shift();}
 function msEfeito(n){
-  if(!OBPCAoVivo.aberto()||_gvEst==='pausa'){showToast(_gvEst==='pausa'?'A gravação está em pausa.':msGravar()?'Clique em GRAVAR primeiro.':'Clique em NO AR primeiro.');return;}
-  if(/^(gloria|aleluia|amem)$/.test(n))n+='-'+msVozVez();
+  if(!OBPCAoVivo.aberto()&&!msGravar()&&_gvEst!=='pausa')return msEfSite(n); /* microfone desligado: vai direto para quem está ouvindo */
+  if(!OBPCAoVivo.aberto()||_gvEst==='pausa'){showToast(_gvEst==='pausa'?'A gravação está em pausa.':'Clique em GRAVAR primeiro. Para tocar na rádio, escolha AO VIVO.');return;}
+  n=msVozDe(n);
   OBPCAoVivo.efeito(n).catch(function(e){showToast('Não tocou: '+e.message+'.');});
+}
+
+function msVozDe(n){return /^(gloria|aleluia|amem|gloria-jesus|louvado|santo|fiel|creio|recebo|obrigado|jesus|espirito|bom)$/.test(n)?n+'-'+msVozVez(n):n;}
+/* 31/12/2026, pedido do Pastor: a tecla entra no ar mesmo sem o microfone. O site toca o efeito por cima da música, que só abaixa (radio-casa.js).
+   Vai dentro do comando que já vale (radio_mando.ef), sem trocar o que está tocando. */
+function msEfSite(n){
+  if(radCfg().paga){showToast('O site está na rádio paga. Mude para a gratuita primeiro.');return Promise.resolve(false);}
+  var b=document.activeElement&&document.activeElement.closest('.ms-ef .btn'),t=OBPCRadio.hora(),nome=b?b.textContent:'Efeito';
+  return fetch(FB+'/radio_mando/ef.json',{method:'PUT',body:JSON.stringify({id:'e'+t.toString(36)+Math.random().toString(36).slice(2,5),t:t,n:msVozDe(n)})}).then(function(r){
+    if(!r.ok)throw 0;showToast(nome+': na rádio.');return true;
+  }).catch(function(){showToast('Não foi. Veja a internet e toque de novo.');return false;});
 }
 
 /* ---- gravar ----

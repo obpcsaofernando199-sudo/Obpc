@@ -11,6 +11,7 @@ var RPROPRIA=(function(){
   function carrega(){return Promise.all([ler('radio_lista'),ler('radio_cfg'),ler('radio_mando')]).then(function(r){return OBPCRadio.confereNuvem(r[0]).then(function(){return r;});}).then(function(r){lista=OBPCRadio.lista(r[0]);var era=o.paga();cfg=r[1]||{};var mudou=leu&&era!==o.paga();veste();if(mudou&&radioOn){ouvinte.desliga();atual=null;_rErr=0;radioLuz(false);radioConecta();}obedece(r[2]);});}
   /* comando novo do painel (hora certa já, pular, trocar de playlist, gravação, ao vivo): vale na hora */
   function obedece(m){
+    efeito(m);
     if(mando&&(!m||(+m.em||0)<(+mando.em||0)))return; /* resposta atrasada: já temos um mais novo */
     var novo=leu&&m&&m.id&&(!mando||mando.id!==m.id);mando=m&&m.id?m:null;
     if(!novo||!radioOn||o.paga())return;
@@ -20,11 +21,26 @@ var RPROPRIA=(function(){
     if(ouvinte.vivo)return;
     var n=agora();if(n&&n.pos<5)n.pos=0;_rErr=0;toca(n);
   }
+  /* efeito e igreja respondendo (31/12/2026): soa por cima do que estiver tocando, sem parar nada. Três tocadores, para um clique não cortar o outro */
+  var fx=[],fxUlt='',fxVez=0,fxSoa=0,fxAntes=1,SEMSOM='data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+  for(var q=0;q<3;q++)(function(a){a.preload='auto';a.onended=a.onerror=function(){fxFim(a);};fx.push(a);})(new Audio());
+  function fxFim(a){if(!a.soa)return;a.soa=0;clearTimeout(a.lim);if(!--fxSoa&&!baixando)radio.volume=fxAntes;}
+  /* o celular só deixa tocar o que já foi tocado num toque da pessoa: aproveita o toque que ligou a rádio */
+  window.addEventListener('click',function(){if(!radioOn||fx.solto||fxSoa)return;fx.solto=1;fx.forEach(function(a){a.src=SEMSOM;var p=a.play();if(p&&p.catch)p.catch(function(){});});});
+  function efeito(m){
+    var e=m&&m.ef;if(!e||!e.id||e.id===fxUlt)return;fxUlt=e.id;
+    if(!radioOn||_rInt||o.paga()||radio.muted||Math.abs(hora()-e.t)>12000||!/^[a-z0-9-]+$/.test(e.n))return; /* velho: não toca atrasado */
+    var a=fx[fxVez++%3];fxFim(a);
+    if(!baixando){if(!fxSoa)fxAntes=radio.volume;radio.volume=fxAntes*.45;}
+    fxSoa++;a.soa=1;a.src='radio-musicas/efeito-'+e.n+'.mp3';a.volume=fxSoa>1||!baixando?fxAntes:volAntes;a.lim=setTimeout(function(){fxFim(a);},25000);
+    var p=a.play();if(p&&p.catch)p.catch(function(){fxFim(a);});
+  }
+  function fxPara(){fx.forEach(function(a){if(a.soa){a.pause();fxFim(a);}});}
   /* devocional: o louvor abaixa em 2 s antes de o ao vivo entrar (no iPhone o volume é só do aparelho: lá troca direto) */
   var baixando=0,volAntes=1;
   function volta(){if(!baixando)return;clearInterval(baixando);baixando=0;radio.volume=volAntes;}
   function baixa(ok){
-    volta();volAntes=radio.volume;var n=0;
+    volta();volAntes=fxSoa?fxAntes:radio.volume;var n=0;
     baixando=setInterval(function(){
       if(++n<=20){radio.volume=volAntes*(1-n/20);return;}
       if(n===21)ok();
@@ -104,6 +120,7 @@ var RPROPRIA=(function(){
     da();
   }
   function da(){var p=radio.play();if(p&&p.catch)p.catch(function(e){if(radioOn&&e&&e.name==='NotAllowedError'&&atual)radioInterrompida(true);});}
+  o.efeito=efeito;
   o.mando=function(){carrega().catch(function(){});};
   o.louvores=function(){return lista.filter(function(x){return !x.off&&(x.tipo==='musica'||!x.tipo);});};
   o.vivo=function(){return ouvinte.vivo;};
@@ -128,7 +145,7 @@ var RPROPRIA=(function(){
     radioMsg('♪ '+nm);
     try{navigator.mediaSession.metadata=new MediaMetadata({title:nm,artist:NOME,artwork:[{src:'favicon-512.png',sizes:'512x512',type:'image/png'}]});}catch(e){}
   };
-  o.desliga=function(){volta();ouvinte.desliga();OBPCYt.ouve(null);atual=null;veste();};
+  o.desliga=function(){fxPara();volta();ouvinte.desliga();OBPCYt.ouve(null);atual=null;veste();};
   /* sem o banco (internet ruim ou bloqueio), toca os hinos que já vêm com o site */
   var pronto=Promise.all([acertaHora(),Promise.race([carrega().catch(function(){}),new Promise(function(ok){setTimeout(ok,8000);})])]).then(function(){leu=true;veste();});
   setInterval(function(){carrega().catch(function(){});},5*60000);
@@ -136,7 +153,7 @@ var RPROPRIA=(function(){
   setInterval(function(){
     if(!radioOn||!leu||o.paga())return;
     fetch(FBR+'/radio_mando.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(m){
-      if(!m||!m.id||mando&&(mando.id===m.id||(+m.em||0)<=(+mando.em||0)))return;
+      efeito(m);if(!m||!m.id||mando&&(mando.id===m.id||(+m.em||0)<=(+mando.em||0)))return;
       D.radio_mando=m;
       if(aoVivo())return carrega();
       return carregar().then(carrega); /* sem o aviso ligado, a lista daqui também pode estar velha */
