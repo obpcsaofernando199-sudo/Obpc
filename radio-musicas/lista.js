@@ -13,7 +13,8 @@ var OBPC_RADIO_BASE=[
   {url:'radio-musicas/campanha-2027-homem.mp3',nome:'Campanha, horário e endereço, voz de homem',tipo:'vinheta',dur:24.82,ts:11,ok:1,lista:'Vinhetas prontas'},
   {url:'radio-musicas/campanha-2027-mulher.mp3',nome:'Campanha, horário e endereço, voz de mulher',tipo:'vinheta',dur:23.54,ts:12,ok:1,lista:'Vinhetas prontas'},
   /* hino oficial, cantado e inteiro; arquivo enviado pelo Pastor em 30/12/2026 para tocar entre as vinhetas */
-  {url:'radio-musicas/hino-desperta-brasil.mp3',nome:'Hino oficial Desperta Brasil',tipo:'vinheta',dur:133.2,ts:13,ok:1,lista:'Vinhetas prontas'}
+  {url:'radio-musicas/hino-desperta-brasil.mp3',nome:'Hino oficial Desperta Brasil',tipo:'vinheta',dur:133.2,ts:13,ok:1,lista:'Vinhetas prontas'},
+  {url:'radio-musicas/vinheta-pastor-empolgante.mp3',nome:'Pastor Sérgio, empolgante',tipo:'vinheta',dur:23.42,ts:14,ok:1,lista:'Vinhetas prontas'}
 ];
 /* vinhetas da igreja que estavam na Cloudinary desativada: a cópia fica no próprio site */
 var OBPC_RADIO_COPIAS={"neo6sjvkkwsxbjnhtpwv":"vinheta-7-endereco","mcqvkau7tttdtikmn4fr":"vinheta-6-campanha-horarios","zyuifijcrhbk0eucyxli":"vinheta-5-campanha-12-dias","dhbvpbkg3wdb51ual6d8":"vinheta-3-culto-de-quarta","dzrjhkc7kbnwtjtpcnw0":"vinheta-4-culto-de-domingo","rogvya5zwob5gvhkch7w":"vinheta-2-nossos-cultos","mxghwbv9ividu7tjw5cf":"vinheta-3-culto-de-quarta","awb2wk79jzinrved8yke":"vinheta-1-radio","sxhyq8giqy1bjqzlpfg8":"mensagem-26-12"};
