@@ -2,7 +2,7 @@
    Usa do painel.html: DB, showToast, mappApagaCloud, _dbEnvios. Regras da programação: radio-propria.js. */
 var RAD_TIPOS={musica:'Louvor',pregacao:'Palavra ou sermão',vinheta:'Vinheta',anuncio:'Anúncio',gravacao:'Gravação'};
 var RAD_MAX=100; /* MB por arquivo: limite do plano gratuito da nuvem */
-function radLista(){return OBPCRadio.lista(DB.g('radio_lista'));}
+function radLista(){OBPCRadio.festa(DB.g('aniversariantes'));return OBPCRadio.lista(DB.g('radio_lista'));}
 function radProntas(){return OBPCRadio.lista(OBPC_RADIO_BASE);} /* vinhetas que já vêm com a rádio: dá para ouvir e desligar, não para apagar */
 function radCfg(){return DB.g('radio_cfg')||{};}
 function radMando(){return DB.g('radio_mando');}
@@ -445,12 +445,12 @@ function radJunta(m){return OBPCRadio.junta(radCfg(),m);}
 /* depois do que entrou pela tecla, a música volta de onde parou. Se ali havia outra vinheta (ou o louvor já estava acabando), vai direto para o louvor seguinte: nunca duas seguidas (31/12/2026) */
 function radVolta(t,m){
   var p=radPonto(t,m),c=radJunta(m),a=OBPCRadio.agora(radLista(),c,p);
-  return a&&(['vinheta','anuncio','hora'].indexOf(a.item.tipo)>=0||a.item.dur-a.pos<25)?OBPCRadio.comeco(radLista(),c,p,true):p;
+  return a&&(['vinheta','anuncio','hora','aniv'].indexOf(a.item.tipo)>=0||a.item.dur-a.pos<25)?OBPCRadio.comeco(radLista(),c,p,true):p;
 }
 /* põe um item no ar já. Recado curto: depois a música continua de onde parou. Louvor ou palavra: depois vem o seguinte */
 /* doComeco: a lista acabou de mudar, então a música de antes já não é a mesma: depois vem outra, do começo */
 function radPoe(item,ok,doComeco){return radComando(function(t,m){
-  var p=radPonto(t,m),curto=['hora','vinheta','anuncio','gravacao','devocional'].indexOf(item.tipo)>=0;
+  var p=radPonto(t,m),curto=['hora','vinheta','anuncio','gravacao','devocional','aniv'].indexOf(item.tipo)>=0;
   return {item:item,fim:t+Math.round(item.dur*1000),volta:curto&&!doComeco?radVolta(t,m):OBPCRadio.comeco(radLista(),radJunta(m),p)};
 },ok);}
 async function radHoraJa(comTempo){

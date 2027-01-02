@@ -8,7 +8,7 @@ var RPROPRIA=(function(){
   var hora=OBPCRadio.hora,acertaHora=OBPCRadio.acertaHora;
   /* a página já recebe tudo do painel (D): só busca de novo se ela não estiver ligada */
   function ler(k){if(_ultCarga&&(aoVivo()||Date.now()-_ultCarga<3e5))return Promise.resolve(D[k]===undefined?null:D[k]);return fetch(FBR+'/'+k+'.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();});}
-  function carrega(){return Promise.all([ler('radio_lista'),ler('radio_cfg'),ler('radio_mando')]).then(function(r){return OBPCRadio.confereNuvem(r[0]).then(function(){return r;});}).then(function(r){lista=OBPCRadio.lista(r[0]);var era=o.paga();cfg=r[1]||{};var mudou=leu&&era!==o.paga();veste();if(mudou&&radioOn){ouvinte.desliga();atual=null;_rErr=0;radioLuz(false);radioConecta();}obedece(r[2]);});}
+  function carrega(){return Promise.all([ler('radio_lista'),ler('radio_cfg'),ler('radio_mando'),ler('aniversariantes').catch(function(){return null;})]).then(function(r){return OBPCRadio.confereNuvem(r[0]).then(function(){return r;});}).then(function(r){lista=OBPCRadio.lista(r[0]);OBPCRadio.festa(r[3]);var era=o.paga();cfg=r[1]||{};var mudou=leu&&era!==o.paga();veste();if(mudou&&radioOn){ouvinte.desliga();atual=null;_rErr=0;radioLuz(false);radioConecta();}obedece(r[2]);});}
   /* comando novo do painel (hora certa já, pular, trocar de playlist, gravação, ao vivo): vale na hora */
   function obedece(m){
     efeito(m);

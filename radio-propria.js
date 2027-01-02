@@ -4,7 +4,7 @@
    Dados no Firebase: radio_lista = [{url,nome,nome0,tipo,dur,ts,lista}] (nome0 só se o nome foi trocado)
    gravação feita no painel: grav:1 e off:1 (fora da programação) ou off:0 (na programação); aparece em "Minhas gravações"
    radio_cfg = {misturar, vinheta, anuncio, hora e tempo (de quantos em quantos minutos; 0 = desligado; o tempo vai junto com a hora), palavra (a cada quantos louvores), devocional (minutos), fora:[playlists desligadas], paga}
-   tipo: musica | pregacao | vinheta | gravacao | devocional (gravado na mesa, entra depois de aprovado: off:0) | anuncio | hora (falada, radio-voz.js) */
+   tipo: musica | pregacao | vinheta | gravacao | devocional (gravado na mesa, entra depois de aprovado: off:0) | anuncio | hora (falada, radio-voz.js) | aniv (parabéns do membro, de hora em hora só no dia dele, aniversario.js) */
 (function(g){
   'use strict';
   function lista(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]).filter(function(x){return x&&x.url&&x.dur>0;}).map(function(x){
@@ -15,6 +15,9 @@
     return x;
   });}
   /* músicas que já vêm com a rádio (radio-musicas/lista.js) e as do painel */
+  /* parabéns de hora em hora no dia do aniversário (02/01/2027): festa() recebe a lista de aniversariantes do painel */
+  var parab=[];
+  function festa(v){parab=g.OBPCAniv?g.OBPCAniv.itens(v):[];}
   function tudo(v){return lista(g.OBPC_RADIO_BASE).concat(lista(v));}
   /* 26/12/2026: por um defeito, o painel mandou músicas sem som (96 kbps, sem a marca ok). Elas não tocam; é preciso enviar de novo */
   /* 29/12/2026: a Cloudinary desativou a conta da igreja e nenhuma música de lá abre. Enquanto ela não responder, essas não entram na programação
@@ -47,7 +50,7 @@
       var k=(x.nome0||x.nome||x.url).toLowerCase().replace(/\s*\(\d+\)$/,'').trim()+'|'+Math.round(x.dur);
       return ja[k]?false:ja[k]=true;
     });
-    return semCld&&r.every(extra)?[]:r; /* só sobraram vinhetas: não ficam repetindo */
+    return semCld&&r.every(extra)||!r.length?[]:r.concat(parab); /* só sobraram vinhetas: não ficam repetindo */
   }
   /* embaralha sempre igual para o mesmo número (assim todos os aparelhos ficam iguais) */
   function mistura(l,semente){
@@ -83,29 +86,32 @@
   /* tudo o que toca num dia: [{item, ini (segundos desde a meia-noite)}] */
   function grade(l,c,dia,m){
     var k=dia+'#'+m+'#'+l.map(function(x){return x.nome;}).join('|');if(guardadas[k])return guardadas[k];
+    var d=new Date(dia*DIA),hoje=(d.getUTCMonth()+1)*100+d.getUTCDate(),par=l.filter(function(x){return x.tipo==='aniv'&&x.aniv===hoje;});l=l.filter(function(x){return x.tipo!=='aniv';});
     var mus=l.filter(function(x){return ['vinheta','anuncio','pregacao','gravacao','devocional'].indexOf(x.tipo)<0;}),dev=l.filter(function(x){return x.tipo==='devocional'||x.tipo==='gravacao';}),pal=l.filter(function(x){return x.tipo==='pregacao';}),vin=l.filter(function(x){return x.tipo==='vinheta'&&!x.curta;}),rel=l.filter(function(x){return x.curta;}),anu=l.filter(function(x){return x.tipo==='anuncio';});
     if(!mus.length){if(pal.length){mus=pal;pal=[];}else if(dev.length){mus=dev;dev=[];}else{mus=vin.concat(rel,anu);vin=anu=rel=[];}}
     vin=intercala(vin);
-    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5),pd=dev.length&&saco(dev,0,false,dia*11);
+    var out=[],t=0,n=0,pm=saco(mus,dia*3+1,c.mist,dia*97),pp=pal.length&&saco(pal,dia*3+2,c.mist,dia*31),pv=vin.length&&saco(vin,0,false,dia*7),pr=rel.length&&saco(rel,0,false,dia*3),pa=anu.length&&saco(anu,0,false,dia*5),pd=dev.length&&saco(dev,0,false,dia*11),pn=par.length&&saco(par,0,false,0);
     var ultPal={};
     function poe(x){out.push({item:x,ini:t});t+=Math.max(1,x.dur);}
     /* hora marcada: a hora certa e o tempo em cada volta do relógio (:00, :10, :20...), o anúncio e a vinheta no meio do intervalo.
        Entram no fim do louvor que estiver tocando, sem cortar. */
     function relogio(m,meio){var u=meio?0:-1;return function(){if(!m)return false;var k=Math.floor((t+(meio?m*30:0))/(m*60));if(k<=u)return false;u=k;return true;};}
-    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eDev=relogio(c.devocional,true);
+    var eHora=relogio(c.hora),eTempo=relogio(c.tempo),eAnu=relogio(c.anuncio,true),eVin=relogio(c.vinheta,true),eDev=relogio(c.devocional,true),eAniv=relogio(60/Math.max(1,par.length)); /* dois no mesmo dia: cada um uma vez por hora, revezando */
     /* 31/12/2026, pedido do Pastor: nunca duas juntas. Entre um louvor e outro entra UMA só: a hora certa, a vinheta, o anúncio ou a gravação dele.
        Quem ficou esperando entra depois do louvor seguinte; depois de uma hora certa é a vez de quem espera. A cada duas vinhetas vem uma relâmpago. */
     var fila=[],ult='',nv=0;
     function vence(q,e){if(e()&&fila.indexOf(q)<0)fila.push(q);}
     var toca={
       hora:function(){var cl=eTempo();poe({url:'hora',tipo:'hora',clima:cl,nome:cl?'Hora certa e tempo':'Hora certa',dur:cl?15:5});},
+      aniv:function(){poe(pn());},
       dev:function(){poe(pd());}, /* gravações do Pastor (mensagem e devocional): um tempo só para todas, uma de cada vez, revezando */
       anu:function(){poe(pa());},
       vin:function(){poe(pv&&(!pr||nv++%3<2)?pv():pr());}
     };
     function meio(){
       if(pd)vence('dev',eDev);if(pa)vence('anu',eAnu);if(pv||pr)vence('vin',eVin);vence('hora',eHora);
-      var h=fila.indexOf('hora'),q=h>=0&&(ult!=='hora'||fila.length<2)?h:fila[0]==='hora'&&fila.length>1?1:0;
+      if(pn&&eAniv())fila.unshift('aniv'); /* os parabéns passam na frente */
+      var h=fila.indexOf('hora'),q=fila[0]==='aniv'?0:h>=0&&(ult!=='hora'||fila.length<2)?h:fila[0]==='hora'&&fila.length>1?1:0;
       ult=fila.splice(q,1)[0]||'';if(ult)toca[ult]();
     }
     while(t<86400&&out.length<20000){
@@ -145,7 +151,7 @@
     var c=conf(cfg),m=marca(l,c),a=agora(v,cfg,t),dia=a.dia,i=a.i+1,gr=grade(l,c,dia,m);
     for(var k=0;k<200;k++,i++){
       if(i>=gr.length){dia++;i=0;gr=grade(l,c,dia,m);}
-      if(!so_louvor||['vinheta','anuncio','hora'].indexOf(gr[i].item.tipo)<0)break;
+      if(!so_louvor||['vinheta','anuncio','hora','aniv'].indexOf(gr[i].item.tipo)<0)break;
     }
     return dia*DIA+FUSO+Math.ceil(gr[i].ini*1000);
   }
@@ -174,5 +180,5 @@
   var dif=0;
   function hora(){return Date.now()+dif;}
   function acertaHora(){var t0=Date.now();return fetch(location.pathname+'?h='+t0,{method:'HEAD',cache:'no-store'}).then(function(r){var d=Date.parse(r.headers.get('date')||'');if(d)dif=d+500-(t0+Date.now())/2;}).catch(function(){});}
-  g.OBPCRadio={so:so,comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,grava:grava,tudo:tudo,muda:muda,confereNuvem:confereNuvem,sabeNuvem:function(v){return semCld||!!vistoCld&&!vendo||!lista(v).some(function(x){return CLD.test(x.url);});},semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
+  g.OBPCRadio={festa:festa,so:so,comeco:comeco,junta:junta,ponto:ponto,noAr:noAr,depois:depois,hora:hora,acertaHora:acertaHora,lista:lista,grava:grava,tudo:tudo,muda:muda,confereNuvem:confereNuvem,sabeNuvem:function(v){return semCld||!!vistoCld&&!vendo||!lista(v).some(function(x){return CLD.test(x.url);});},semNuvem:function(){return semCld;},agora:agora,seguinte:seguinte,conf:conf,grade:function(v,cfg,t){var l=ativas(v,cfg),c=conf(cfg);return l.length?grade(l,c,Math.floor((t-FUSO)/DIA),marca(l,c)):[];}};
 })(typeof window!=='undefined'?window:globalThis);
