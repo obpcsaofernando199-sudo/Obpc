@@ -659,7 +659,8 @@ footer li a{display:inline-flex;align-items:center}
   .atalhos{grid-template-columns:repeat(auto-fit,minmax(150px,210px))!important;justify-content:center!important}
 }
 .rtv-som[hidden]{display:none!important}
-.aniv-hoje-bts{display:flex;justify-content:center;margin-top:.4rem}
+.aniv-hoje-bts{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:.4rem}
+#aniv-hoje-baixa{display:contents}
 #aniv-hoje-img{background:#0C1328;min-height:200px}
 /* aviso de quem chega pelo link da rádio */
 #radio-porta{position:fixed;inset:0;z-index:99999;width:100%;border:0;margin:0;padding:24px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-family:inherit;color:#fff1d6;background:linear-gradient(rgba(20,9,2,.35),rgba(20,9,2,.72)),url(fotos-real/parede-m.webp) center/cover #2a1507}
@@ -827,7 +828,7 @@ footer li a{display:inline-flex;align-items:center}
   <section class="sec revela" id="aniv-hoje-sec" hidden>
     <div class="sec-cab"><div class="cab-ic"><svg class="ic3d sec-ic ic-r" viewBox="0 0 24 24" aria-hidden="true"><image href="icones/real/aniv.webp" width="24" height="24"/></svg><div><small>Hoje é dia de festa</small><h2>Feliz <em>aniversário!</em></h2></div></div></div>
     <figure class="aniv-banner" id="aniv-hoje-fig"><img id="aniv-hoje-img" alt="" onclick="abrirFoto(this.src)"></figure>
-    <div class="aniv-hoje-bts"><button class="bt bt-wpp" onclick="anivHojeEnviar(this)">📲 Mandar parabéns no WhatsApp</button></div>
+    <div class="aniv-hoje-bts"><button class="bt bt-wpp" onclick="anivHojeEnviar(this)">📲 Mandar parabéns no WhatsApp</button><span id="aniv-hoje-baixa"></span></div>
   </section>
 
   <!-- VÍDEOS DAS NOSSAS REDES: um vídeo atrás do outro, sempre passando (sem som até a pessoa tocar) -->
@@ -1057,7 +1058,9 @@ footer li a{display:inline-flex;align-items:center}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="radio-musicas/lista.js?v=10"></script>
-<script src="radio-propria.js?v=19"></script>
+<script src="aniversarios/lista.js?v=1"></script>
+<script src="aniversario.js?v=1"></script>
+<script src="radio-propria.js?v=20"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=21"></script>
 <script src="radio-youtube.js?v=6"></script>
@@ -1797,6 +1800,8 @@ function renovarBanner(tipo,b,cx){
 function rAnivHoje(){
   var l=anivHojeLista(),sec=document.getElementById('aniv-hoje-sec');if(!sec)return;
   if(!l.length){sec.hidden=true;_anvH.ass='';return;}
+  /* banner com áudio: um vídeo para cada aniversariante do dia */
+  var bx=document.getElementById('aniv-hoje-baixa'),hb=JSON.stringify(l);if(bx._h!==hb){bx._h=hb;bx.textContent='';l.forEach(function(a){var b=document.createElement('button');b.className='bt bt-ouro';b.textContent='Baixar o banner com áudio'+(l.length>1?': '+OBPCAniv.curto(a.nm):'');b.onclick=function(){OBPCAniv.baixa(a,b).then(function(r){if(r)toast('Pronto! O vídeo está nos seus downloads.');},function(e){toast('Não deu para baixar: '+(e&&e.message||'tente de novo')+'.');});};bx.appendChild(b);});}
   var nomes=l.map(function(a){return String(a.nm).trim().split(/\s+/).filter(function(w,i){return i===0||!/^(da|de|do|das|dos|e)$/i.test(w);}).slice(0,2).join(' ');});
   var nome=nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes[0];
   var ass=new Date().toDateString()+'|'+nome;sec.hidden=false;if(_anvH.ass===ass)return;_anvH.ass=ass;_anvH.nome=nome;
@@ -2321,7 +2326,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&(!a
    O das notificações antigo não é trocado, para não desligar os avisos. */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.getRegistration().then(function(r){var w=r&&(r.active||r.waiting||r.installing);if(w&&!/\/sw(-midia)?\.js(\?|$)/.test(w.scriptURL))return;navigator.serviceWorker.register('sw.js').catch(function(){});}).catch(function(){});}catch(e){}}
 </script>
-<script src="radio-casa.js?v=16"></script>
+<script src="radio-casa.js?v=17"></script>
 <script src="radio-pedidos.js?v=1"></script>
 <script>
 /* ── 23/11/2026 (moldura do vídeo, fotos inteiras e podcast) ── */

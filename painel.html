@@ -2132,7 +2132,7 @@ function addPas(){
 }
 function rndPas(){var l=DB.g('palavras')||[];var c=document.getElementById('lista-pas');if(!c)return;c.innerHTML=l.map(function(p,i){return '<div class="card" style="margin-bottom:.5rem"><div style="font-weight:700;font-size:.88rem">'+(p.urg?'<span style="background:#e11d48;color:#fff;font-size:.65rem;font-weight:800;border-radius:4px;padding:2px 6px;margin-right:6px">🚨 URGENTE</span>':'')+p.tit+'</div><div style="font-size:.78rem;color:var(--muted);margin:.2rem 0">'+p.aut+' | '+p.dt+'</div>'+(p.txt?'<div style="font-size:.68rem;font-weight:700;color:#b45309;margin-top:.3rem">🌐 Este texto aparece no site (index)</div><p style="font-size:.82rem;margin:.1rem 0 .3rem">'+p.txt+'</p>':'')+pasMidiasHtml(p,i)+'<div style="text-align:right;margin-top:.4rem;display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end">'+(p.txt?'<button class="btn bsm" style="background:#b45309;color:#fff" onclick="pasLimparTexto('+i+')">🧹 Limpar texto do site</button>':'')+'<button class="btn bd bsm" onclick="del(\'palavras\','+i+',rndPas)">&#128465; Excluir</button><button class="btn bsm" style="background:'+(p.urg?'#64748b':'#e11d48')+';color:#fff" onclick="pasUrgente('+i+')">'+(p.urg?'Tirar urgente':'🚨 Urgente')+'</button><button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPas('+i+')">&#9998; Editar</button> <button class="btn bsm" style="background:#0C1328;color:#fff" onclick="edtPasEstudio('+i+')">&#127916; Est&#250;dio</button> <button class="btn bsm" style="background:#25D366;color:#fff" onclick="pasCompTV('+i+')">&#128228; TV</button></div></div>';}).join('');}
 function addAnv(){var nm=(document.getElementById('anv-nm').value||'').trim();if(!nm){alert('Informe o nome.');return;}var l=DB.g('aniversariantes')||[];var gen=document.getElementById('anv-gen')?document.getElementById('anv-gen').value:'m';l.push({nm:nm,dt:document.getElementById('anv-dt').value,fn:document.getElementById('anv-fn').value,tel:document.getElementById('anv-tel').value,foto:_i['anv-foto']||'',gen:gen});DB.s('aniversariantes',l);_i['anv-foto']='';['anv-nm','anv-tel','anv-fn'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});var dtEl=document.getElementById('anv-dt');if(dtEl)dtEl.value='';document.getElementById('anv-foto-pv').innerHTML='';showToast('🎂 Cadastrado!');rndAnv();}
-function rndAnv(){var l=DB.g('aniversariantes')||[];var c=document.getElementById('lista-anv');if(!c)return;var hoje=new Date();var hM=hoje.getMonth();var hD=hoje.getDate();c.innerHTML=l.map(function(a,i){var niver='';var dt=a.dt||'';var nm=a.nm||'';if(dt){var p=dt.split('-');var dM=parseInt(p[1])-1;var dD=parseInt(p[2]);if(dM===hM&&dD===hD)niver='🎂 HOJE É O ANIVERSÁRIO!';}return '<div class="'+(niver?'anv-hoje-card':'')+'" style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center">'+(niver?'<div style="background:#E11D2E;color:#fff;font-size:.72rem;font-weight:800;border-radius:20px;padding:3px 8px;margin-bottom:.3rem">'+niver+'</div>':'')+'<img src="'+(a.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+a.fn+'</div>'+(dt?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+dt.split('-').reverse().join('/')+'</div>':'')+'<button class="btn bd bsm" style="margin-top:.4rem" onclick="del(\'aniversariantes\','+i+',rndAnv)">&#128465;</button><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtAnv('+i+')">&#9998;</button></div>';}).join('');try{anvAlerta();rndAnvDatas();}catch(e){}}
+function rndAnv(){var l=DB.g('aniversariantes')||[];var c=document.getElementById('lista-anv');if(!c)return;var hoje=new Date();var hM=hoje.getMonth();var hD=hoje.getDate();c.innerHTML=l.map(function(a,i){var niver='';var dt=a.dt||'';var nm=a.nm||'';if(dt){var p=dt.split('-');var dM=parseInt(p[p.length-2])-1;var dD=parseInt(p[p.length-1]);if(dM===hM&&dD===hD)niver='🎂 HOJE É O ANIVERSÁRIO!';}return '<div class="'+(niver?'anv-hoje-card':'')+'" style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center">'+(niver?'<div style="background:#E11D2E;color:#fff;font-size:.72rem;font-weight:800;border-radius:20px;padding:3px 8px;margin-bottom:.3rem">'+niver+'</div>':'')+'<img src="'+(a.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+a.fn+'</div>'+(dt?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+dt.split('-').reverse().join('/')+'</div>':'')+'<button class="btn bd bsm" style="margin-top:.4rem" onclick="del(\'aniversariantes\','+i+',rndAnv)">&#128465;</button><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtAnv('+i+')">&#9998;</button>'+(dt?'<button class="btn bsm" style="background:#8A5A10;color:#fff;margin-top:.3rem;width:100%" onclick="anvVideo('+i+',this)">Banner com áudio</button>':'')+'</div>';}).join('');try{anvAlerta();rndAnvDatas();}catch(e){}}
 function addOb(){var l=DB.g('obreiros')||[];l.push({nm:document.getElementById('ob-nm').value,fn:document.getElementById('ob-fn').value,tel:document.getElementById('ob-tel').value,foto:_i['ob-foto']||''});DB.s('obreiros',l);_i['ob-foto']='';['ob-nm','ob-tel'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('ob-foto-pv').innerHTML='';rndOb();}
 function rndOb(){var l=DB.g('obreiros')||[];var c=document.getElementById('lista-ob');if(!c)return;c.innerHTML=l.map(function(o,i){var nm=o.nm||'';return '<div style="background:#fff;border-radius:10px;padding:.9rem;box-shadow:0 1px 5px rgba(0,0,0,.07);text-align:center"><img src="'+(o.foto||'https://ui-avatars.com/api/?name='+encodeURIComponent(nm)+'&background=1E3A5F&color=fff')+'" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--azul2);margin-bottom:.4rem"><div style="font-weight:700;font-size:.83rem">'+nm+'</div><div style="font-size:.72rem;color:var(--azul2)">'+o.fn+'</div>'+(o.tel?'<div style="font-size:.7rem;color:var(--muted);margin-top:.2rem">'+o.tel+'</div>':'')+'<div style="display:flex;gap:.3rem;justify-content:center;margin-top:.4rem"><button class="btn bsm" style="background:#0C1328;color:#fff;padding:.3rem .6rem" onclick="edtOb('+i+')">✏️</button><button class="btn bd bsm" style="padding:.3rem .6rem" onclick="del(\'obreiros\','+i+',rndOb)">🗑️</button></div></div>';}).join('');var cnt=document.getElementById('cnt-ob');if(cnt)cnt.textContent=l.length;}
 
@@ -2773,10 +2773,15 @@ function rndAnvDatas(){
   var ord=l.map(function(a,i){return {a:a,i:i};}).filter(function(o){return o.a&&o.a.nm;}).sort(function(x,y){return (x.a.dt?1:0)-(y.a.dt?1:0)||String(x.a.nm).localeCompare(String(y.a.nm),'pt-BR');});
   var falta=ord.filter(function(o){return !o.a.dt;}).length;
   c.innerHTML=(falta?'<p style="margin:0 0 .5rem;color:#B3121F;font-weight:700">Faltam '+falta+' data(s).</p>':'<p style="margin:0 0 .5rem;color:#1a7f37;font-weight:700">✅ Todos têm data.</p>')+
-    '<div style="display:grid;gap:.4rem">'+ord.map(function(o){return '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.45rem .6rem;border-radius:10px;background:'+(o.a.dt?'rgba(0,0,0,.03)':'#FFF1F2')+'"><span style="flex:1 1 180px;font-weight:600">'+String(o.a.nm).replace(/</g,'&lt;')+'</span><input type="date" data-anv-i="'+o.i+'" value="'+(o.a.dt||'')+'" style="flex:0 0 170px;max-width:100%"></div>';}).join('')+'</div>';
+    '<div style="display:grid;gap:.4rem">'+ord.map(function(o){return '<div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.45rem .6rem;border-radius:10px;background:'+(o.a.dt?'rgba(0,0,0,.03)':'#FFF1F2')+'"><span style="flex:1 1 180px;font-weight:600">'+String(o.a.nm).replace(/</g,'&lt;')+'</span><input type="date" data-anv-i="'+o.i+'" value="'+anvDtCampo(o.a.dt)+'" style="flex:0 0 170px;max-width:100%"></div>';}).join('')+'</div>';
 }
+/* data sem ano (02/01/2027): guarda só mês-dia. O campo de data exige um ano: usa 2000, que ao salvar sai de novo */
+function anvDtCampo(d){return /^\d\d-\d\d$/.test(d||'')?'2000-'+d:d||'';}
+function anvDtGuarda(d){return String(d||'').replace(/^2000-/,'');}
+/* banner com a felicitação falada, em vídeo (aniversario.js) */
+function anvVideo(i,bt){var a=typeof i==='number'?anvLista()[i]:i;if(!a)return;OBPCAniv.baixa(a,bt).then(function(r){if(r)showToast('Pronto! O vídeo está nos seus downloads.');},function(e){showToast('Não deu para baixar: '+(e&&e.message||'tente de novo')+'.');});}
 function anvSalvarDatas(){
-  var l=anvLista(),mud=0;document.querySelectorAll('#anv-datas input[data-anv-i]').forEach(function(inp){var i=+inp.getAttribute('data-anv-i');if(l[i]&&(l[i].dt||'')!==inp.value){l[i].dt=inp.value;mud++;}});
+  var l=anvLista(),mud=0;document.querySelectorAll('#anv-datas input[data-anv-i]').forEach(function(inp){var i=+inp.getAttribute('data-anv-i');if(l[i]&&anvDtCampo(l[i].dt)!==inp.value){l[i].dt=anvDtGuarda(inp.value);mud++;}});
   if(!mud){showToast('Nenhuma data mudou.');return;}
   DB.s('aniversariantes',l);showToast('✅ '+mud+' data(s) salvas!');rndAnv();
 }
@@ -2812,7 +2817,7 @@ function anvAlerta(){
   if(hoje.length)html+='<b class="t">🎂 HOJE é aniversário de '+(hoje.length>1?hoje.length+' pessoas':'1 pessoa')+'! Não esqueça de dar os parabéns.</b><div class="pess">'+hoje.map(function(a){return '<span>'+esc2(a.nm)+(a.fn?' · '+esc2(a.fn):'')+'</span>'+zap(a);}).join('')+'</div>';
   else html+='<b class="t">🎂 Amanhã tem aniversário!</b>';
   if(amanha.length)html+='<div class="amanha">Amanhã: '+amanha.map(function(a){return esc2(a.nm);}).join(', ')+'</div>';
-  if(hoje.length)html+='<button type="button" onclick="anvMandarBanner(this)" style="margin-right:.4rem">📲 Mandar o banner no grupo</button>';
+  if(hoje.length)html+='<button type="button" onclick="anvMandarBanner(this)" style="margin-right:.4rem">📲 Mandar o banner no grupo</button>'+hoje.map(function(a,i){return '<button type="button" onclick="anvVideo(window._anvHoje['+i+'],this)" style="margin-right:.4rem">Baixar o banner com áudio'+(hoje.length>1?': '+esc2(OBPCAniv.curto(a.nm)):'')+'</button>';}).join('');
   html+='<button type="button" onclick="anvIrLista()">Ver aniversariantes</button>';
   box.innerHTML=html;box.hidden=false;
   box.style.background=hoje.length?'':'linear-gradient(135deg,#A85B00,#6E3A00)';box.style.borderColor=hoje.length?'':'#FFB04D';box.style.animation=hoje.length?'':'none';
@@ -3785,6 +3790,7 @@ function salvarEdit(){
   function aplicar(obj){Object.keys(valoresCampos).forEach(function(k){obj[k]=valoresCampos[k];});
     /* vídeos do Estúdio guardam o título e a descrição com outro nome: sem isto, a mudança não aparecia no site */
     if(chave==='videos'){if('titulo' in obj)obj.titulo=obj.tit;if('desc' in obj)obj.desc=obj.dsc;}
+    if(chave==='aniversariantes')obj.dt=anvDtGuarda(obj.dt);
     return obj;}
   function gravou(p){if(typeof depois==='function')depois();Promise.resolve(p).then(function(r){if(r)showToast('\u2705 Salvo no site!');});}
   // Buscar array atualizado do Firebase para não sobrescrever com localStorage desatualizado
@@ -3806,7 +3812,7 @@ function salvarEdit(){
 }
 /* atalhos por seção */
 function edtAnv(i){var o=DB.g('aniversariantes')[i]||{};abrirEdit('aniversariantes',i,[
-  {id:'anv-nm-e',lb:'Nome',val:o.nm},{id:'anv-fn-e',lb:'Função',val:o.fn},{id:'anv-dt-e',lb:'Data',val:o.dt,tp:'date'}
+  {id:'anv-nm-e',lb:'Nome',val:o.nm},{id:'anv-fn-e',lb:'Função',val:o.fn},{id:'anv-dt-e',lb:'Data',val:anvDtCampo(o.dt),tp:'date'}
 ],rndAnv,o.ts);}
 function delAnv(i){if(!confirm('Excluir este aniversariante?'))return;var l=DB.g('aniversariantes')||[];l.splice(i,1);DB.s('aniversariantes',l);rndAnv();showToast('\uD83D\uDDD1\uFE0F Excluído!');}
 function edtAv(i){var o=DB.g('avisos')[i]||{};abrirEdit('avisos',i,[
@@ -4413,20 +4419,22 @@ window.addEventListener('hashchange',vai);})();
 <link rel="stylesheet" href="painel-real.css?v=4">
 <link rel="stylesheet" href="painel-madeira.css?v=6">
 <link rel="stylesheet" href="radio-painel.css?v=121">
-<link rel="stylesheet" href="radio-unico.css?v=5">
+<link rel="stylesheet" href="radio-unico.css?v=6">
 <script src="radio-musicas/lista.js?v=10"></script>
 <script src="nuvem.js?v=7"></script>
 <script src="equipe-libera.js?v=1"></script>
-<script src="radio-propria.js?v=19"></script>
+<script src="aniversarios/lista.js?v=1"></script>
+<script src="aniversario.js?v=1"></script>
+<script src="radio-propria.js?v=20"></script>
 <script src="radio-voz.js?v=1"></script>
 <script src="radio-aovivo.js?v=21"></script>
-<script src="radio-painel.js?v=40"></script>
+<script src="radio-painel.js?v=41"></script>
 <script src="radio-youtube.js?v=6"></script>
 <script src="radio-programa.js?v=11"></script>
 <script src="radio-mesa.js?v=8"></script>
 <script src="radio-devocional.js?v=4"></script>
 <script src="radio-confere.js?v=2"></script>
-<script src="radio-unico.js?v=3"></script>
+<script src="radio-unico.js?v=4"></script>
 <script src="som-na-radio.js?v=2"></script>
 <script src="versao.js" defer></script>
 </body>

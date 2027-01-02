@@ -77,7 +77,7 @@ function unSai(){irPara(_unDe);}
 if(!window.OBPC_RADIO_SEPARADA){['pg-abre','un-abre'].forEach(function(i){pgE(i).hidden=true;pgE(i).style.setProperty('display','none','important');});}
 unAuto();
 /* ---- a seguir: a programação de verdade, com a hora em que cada coisa entra ---- */
-var UN_COR={musica:'Louvor',vinheta:'Vinheta',anuncio:'Anúncio',hora:'Hora certa',pregacao:'Palavra',gravacao:'Mensagem',devocional:'Devocional'};
+var UN_COR={musica:'Louvor',vinheta:'Vinheta',anuncio:'Anúncio',hora:'Hora certa',pregacao:'Palavra',gravacao:'Mensagem',devocional:'Devocional',aniv:'Aniversário'};
 function unSegue(){
   if(!_un||document.hidden)return;
   var ar=OBPCAoVivo.falando()||msGravar(),h='';pgE('un').classList.toggle('com-fila',ar||_pg.fila.length>0);

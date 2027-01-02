@@ -47,7 +47,7 @@ html.un-aberto,html.un-aberto body{overflow:hidden!important}
 #aba-rad .un-seg .rdx-nada{color:#fff1d6}#aba-rad #un-fila .rdx-nada{color:#2a1a08}
 .un-l{display:grid;grid-template-columns:52px minmax(0,1fr);gap:.5rem;align-items:center;margin-bottom:4px;padding:5px 8px;border-left:6px solid #c9a050;border-radius:5px;background:#fff6e0;color:#2a1a08}
 .un-l time{font:1.05rem "Share Tech Mono",monospace;color:#5d4218}.un-l span{min-width:0;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.un-l small{display:block;font-size:.9rem;font-weight:600;color:#5d4218}
-.un-l.t-vinheta{border-color:#2f7bbf}.un-l.t-hora{border-color:#8a8a8a}.un-l.t-anuncio{border-color:#d0661f}.un-l:is(.t-pregacao,.t-gravacao,.t-devocional){border-color:#7a3fa0}
+.un-l.t-vinheta{border-color:#2f7bbf}.un-l.t-hora{border-color:#8a8a8a}.un-l.t-anuncio{border-color:#d0661f}.un-l:is(.t-pregacao,.t-gravacao,.t-devocional){border-color:#7a3fa0}.un-l.t-aniv{border-color:#c79a40}
 .un-l.on{background:#1c6a22;border-color:#7ddc3a;color:#fff}.un-l.on :is(time,small){color:#e2ffd9}
 /* peças que mudaram de lugar */
 #aba-rad.un #un .ms>summary{display:none!important}#aba-rad.prog #un .ms{margin:0;padding:0}
